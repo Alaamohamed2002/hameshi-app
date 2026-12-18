@@ -162,7 +162,9 @@
   });
 
   function onCard(action) {
-    if (action === 'new-note') { returnView = 'home'; openSheet(styleSheet); return; }
+    /* a note started from the home shortcut belongs to the notes list: that is where
+       the editor's back button (and the phone's) takes her afterwards */
+    if (action === 'new-note') { returnView = 'notes'; openSheet(styleSheet); return; }
     if (action === 'templates') { showView('templates'); return; }
     if (action === 'notes')     { showView('notes'); return; }
     toast(t('لسه مش جاهز — بس الفكرة متسجّلة.', 'Not ready yet — the idea is logged.'));
@@ -207,7 +209,8 @@
   $$('.navlink[href="#"], .brand').forEach(a => {
     a.addEventListener('click', (e) => {
       e.preventDefault();
-      showView('home');
+      if (currentScreen() === 'home') return;
+      backTo({ screen: 'home' });
     });
   });
 
@@ -225,7 +228,74 @@
   const papersPage = $('#papersPage');
   const notesPage = $('#notesPage');
 
-  function showView(name) {
+  /* ---------------- phone back button: history that stays inside the app ----------------
+     Android's back button used to leave the site and lose her place. Every screen change
+     now adds one history entry, and back walks the app's own screens before the browser
+     is ever allowed to leave: editor → notes list → home. Forward still works, because
+     each entry carries everything needed to draw that screen again. */
+  let appDepth = 0;      /* entries we pushed above the one she arrived on */
+  let navEcho = null;    /* a screen an in-app back already drew: its popstate is a no-op */
+  let writeFrom = 'notes';   /* the screen the editor was opened from */
+
+  function currentScreen() {
+    if (!writePage.hidden) return 'write';
+    if (!notesPage.hidden) return 'notes';
+    if (!papersPage.hidden) return 'papers';
+    const tp = document.getElementById('templatesPage');
+    if (tp && !tp.hidden) return 'templates';
+    return 'home';
+  }
+
+  function screenState() {
+    if (currentScreen() === 'write') {
+      return { screen: 'write', id: currentId || null, from: writeFrom, style: notePaper.dataset.style || 'cream' };
+    }
+    return { screen: currentScreen() };
+  }
+
+  function stateKey(s) { return s ? (s.screen + (s.id ? ':' + s.id : '')) : ''; }
+
+  function pushScreen(state) {
+    appDepth += 1;
+    try { history.pushState({ hameshi: state, d: appDepth }, '', location.pathname + location.search); } catch (e) {}
+  }
+
+  /* draw a screen without touching history: used by popstate and by the in-app back links */
+  function renderScreen(state) {
+    const st = state || { screen: 'home' };
+    if (st.screen === 'write') { resumeWrite(st); return; }
+    if (!writePage.hidden) commitWrite();   /* leaving the editor through back still saves it */
+    showView(st.screen, { quiet: true });
+  }
+
+  /* an in-app back link: draw where she is going, then let history catch up */
+  function backTo(target) {
+    const to = target || { screen: 'home' };
+    renderScreen(to);
+    if (appDepth > 0) {
+      navEcho = stateKey(to);
+      history.back();
+      /* if the popstate never lands, do not let the echo swallow a later one */
+      setTimeout(() => { navEcho = null; }, 900);
+    }
+  }
+
+  window.addEventListener('popstate', e => {
+    const s = e.state;
+    appDepth = (s && typeof s.d === 'number') ? s.d : 0;
+    const st = (s && s.hameshi) || { screen: 'home' };
+    if (navEcho && navEcho === stateKey(st)) { navEcho = null; return; }
+    navEcho = null;
+    renderScreen(st);
+  });
+
+  (function initHistory() {
+    const s = history.state;
+    if (s && s.hameshi) { appDepth = typeof s.d === 'number' ? s.d : 0; return; }
+    try { history.replaceState({ hameshi: { screen: 'home' }, d: 0 }, '', location.pathname + location.search); } catch (e) {}
+  })();
+
+  function showView(name, opts) {
     const view = (name === 'papers' || name === 'notes' || name === 'templates') ? name : 'home';
     homeView.hidden = view !== 'home';
     papersPage.hidden = view !== 'papers';
@@ -244,6 +314,7 @@
       page.classList.add('is-in');
       if (animate) { try { sessionStorage.setItem('hameshi.list.landed', '1'); } catch (e) {} }
     }
+    if (!(opts && opts.quiet)) pushScreen({ screen: view });
   }
 
   $('#allPapers').addEventListener('click', () => {
@@ -252,11 +323,11 @@
   });
 
   $('#papersBack').addEventListener('click', () => {
-    showView(returnView);
+    backTo({ screen: returnView });
     setTimeout(() => openSheet(styleSheet), 120);
   });
 
-  $('#notesBack').addEventListener('click', () => showView('home'));
+  $('#notesBack').addEventListener('click', () => backTo({ screen: 'home' }));
   ['#notesNew', '#emptyNew'].forEach(sel => {
     const btn = $(sel);
     if (btn) btn.addEventListener('click', () => { returnView = 'notes'; openSheet(styleSheet); });
@@ -438,12 +509,22 @@
       notes.unshift(Object.assign({ id: currentId, at: Date.now() }, data));
     }
     writeNotes(notes);
+    /* a brand new note has just been given an id: keep the history entry able to reopen it */
+    const hs = history.state;
+    if (hs && hs.hameshi && hs.hameshi.screen === 'write') {
+      try {
+        history.replaceState({ hameshi: Object.assign({}, hs.hameshi, { id: currentId }), d: hs.d },
+          '', location.pathname + location.search);
+      } catch (e) {}
+    }
     const rec = notes.find(x => x.id === currentId);
     if (rec && window.HameshiSync && window.HameshiSync.enabled) window.HameshiSync.save(rec);
   }
 
-  function openWrite(style, id) {
+  function openWrite(style, id, opts) {
     const note = id ? notes.find(n => n.id === id) : null;
+    /* where she came from decides what the editor's back button lands on */
+    if (!(opts && opts.keepFrom)) writeFrom = currentScreen();
     currentId = note ? note.id : null;
     const key = (note && note.style) || style || 'cream';
     notePaper.className = 'paper__page wnote pp-' + key;
@@ -473,21 +554,57 @@
     saveLabel.textContent = t('محفوظ', 'Saved');
     window.scrollTo(0, 0);
     setTimeout(() => { noteText.focus({ preventScroll: true }); }, 260);
+    if (!(opts && opts.quiet)) {
+      /* the editor always backs onto a list screen, never straight out to home */
+      const back = editorBackTarget(writeFrom);
+      if (back !== writeFrom) pushScreen({ screen: back });
+      pushScreen(screenState());
+    }
   }
 
-  function closeWrite() {
+  /* the screen the editor's back button (and the phone's) returns to */
+  function editorBackTarget(from) {
+    if (from === 'papers' || from === 'templates') return from;
+    if (returnView === 'papers' || returnView === 'templates') return returnView;
+    return 'notes';
+  }
+
+  /* forward navigation into the editor: rebuild the screen from its history entry */
+  function resumeWrite(state) {
+    if (!writePage.hidden) return;
+    writeFrom = state.from || 'notes';
+    returnView = writeFrom;
+    openWrite(state.style || 'cream', state.id || null, { quiet: true, keepFrom: true });
+  }
+
+  /* leave the editor: save, hide it, and keep the write history entry's note id current */
+  function commitWrite() {
     if (dirty) { clearTimeout(saveTimer); dirty = false; commitNote(); }
     body.classList.remove('is-writing');
     writePage.hidden = true;
-    const back = returnView;
     returnView = 'home';
-    showView(back);
+  }
+
+  function closeWrite() {
+    const target = editorBackTarget(writeFrom);
+    commitWrite();
+    backTo({ screen: target });
   }
 
 
   /* ---------------- rich editor: core ---------------- */
   const doc = noteText;
   const wtools = $('#wtools');
+
+  /* A toolbar tap must not move focus. On a phone, anything that focuses the editor again
+     reopens the keyboard over the line she is writing, so a control only restores focus
+     when the editor already had it: tapping with the keyboard closed leaves it closed. */
+  let editorHadFocusAtTap = true;
+  function focusEditorIfWanted() {
+    if (!editorHadFocusAtTap) return false;
+    if (!doc.contains(document.activeElement)) doc.focus({ preventScroll: true });
+    return true;
+  }
   const undoStack = [], redoStack = [];
   let lastSnap = '', restoring = false, snapTimer = null;
 
@@ -524,9 +641,20 @@
   }
   doc.addEventListener('input', () => { clearTimeout(snapTimer); snapTimer = setTimeout(pushSnap, 320); });
 
+  /* While a toolbar command runs with the editor idle, the note is changed without placing
+     a live caret. On a phone a selection inside the editable is what brings the keyboard
+     back, so an idle editor only gets a saved range: the next command still lands on it. */
+  let quietEdit = false;
+  function setLiveSel(r) {
+    if (!r) return false;
+    if (quietEdit) { savedRange = r.cloneRange ? r.cloneRange() : r; return false; }
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    return true;
+  }
+
   function caretEnd() {
     const r = document.createRange(); r.selectNodeContents(doc); r.collapse(false);
-    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    setLiveSel(r);
   }
   function applySnap(s) {
     restoring = true;
@@ -588,7 +716,7 @@
     return r;
   }
   function anchorEl() {
-    const r = currentRange();
+    const r = activeRange();
     if (!r) return null;
     const n = r.startContainer;
     return n.nodeType === 1 ? n : n.parentElement;
@@ -605,7 +733,7 @@
     span.appendChild(r.extractContents());
     r.insertNode(span);
     const nr = document.createRange(); nr.selectNodeContents(span);
-    const s = window.getSelection(); s.removeAllRanges(); s.addRange(nr);
+    setLiveSel(nr);
     pushSnap();
     doc.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
@@ -687,7 +815,7 @@
   const BLOCK_RE = /^(DIV|P|H1|H2|UL|OL|BLOCKQUOTE|PRE|HR)$/;
   const isInline = n => n && (n.nodeType !== 1 || !BLOCK_RE.test(n.tagName));
   function topBlock() {
-    const r = currentRange();
+    const r = activeRange();
     if (!r) return null;
     let n = r.startContainer;
     if (n === doc) n = doc.childNodes[Math.min(r.startOffset, doc.childNodes.length - 1)] || null;
@@ -734,10 +862,10 @@
     const r = document.createRange();
     r.selectNodeContents(node);
     r.collapse(!atEnd);
-    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    setLiveSel(r);
   }
   function toggleList(type) {
-    doc.focus();
+    focusEditorIfWanted();
     const b = topBlock();
     if (!b) return false;
     pushSnap();
@@ -831,7 +959,7 @@
   /* ---------------- blocks: image, PDF card, code ---------------- */
   let savedRange = null;
   const rememberRange = () => { const r = currentRange(); savedRange = r ? r.cloneRange() : null; };
-  const restoreRange = () => { doc.focus(); if (savedRange) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(savedRange); } };
+  const restoreRange = () => { focusEditorIfWanted(); if (savedRange) setLiveSel(savedRange); };
   const LH = () => parseFloat(getComputedStyle(doc).getPropertyValue('--lh')) || 30;
   function fit(blk) {
     const img = blk.querySelector('img');
@@ -1279,7 +1407,7 @@
     if (!any) return false;
     const nr = document.createRange();
     nr.setStartBefore(touched[0]); nr.setEndAfter(touched[touched.length - 1]);
-    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(nr);
+    setLiveSel(nr);
     sizePicked = size;
     snapAll();
     pushSnap();
@@ -1477,9 +1605,27 @@
     });
   }
   if (wtools) {
+    /* every control that acts on the note, in the bar and inside its popovers */
+    const TOOL_HIT = '.wtool,.chip,.fontrow,.sizerow,.swatch,.sizeset__b,[data-pop],[data-hist]';
+
+    /* read the tap before anything can move it: was the editor focused, and what was selected */
+    const noteToolTap = () => {
+      editorHadFocusAtTap = doc.contains(document.activeElement) || document.activeElement === doc;
+      const r = currentRange();
+      if (r) savedRange = r.cloneRange();
+    };
+    /* touchstart runs before the browser moves focus on Android; it only observes, so the
+       button's own click still fires */
+    wtools.addEventListener('touchstart', noteToolTap, { passive: true });
     wtools.addEventListener('pointerdown', e => {
-      if (e.target.closest('.wtool,.chip,.fontrow,.sizerow,.swatch,.sizeset__b')) e.preventDefault();
+      if (!e.target.closest(TOOL_HIT)) return;
+      noteToolTap();
+      e.preventDefault();   /* no focus steal, no dropped selection, no keyboard */
     });
+    /* once the tap's work is done, unrelated flows get the normal focus behaviour back */
+    wtools.addEventListener('click', () => { setTimeout(() => { editorHadFocusAtTap = true; quietEdit = false; }, 0); });
+    /* a command tapped while the editor was idle changes the note without a live caret */
+    wtools.addEventListener('click', () => { quietEdit = !editorHadFocusAtTap; });
     wtools.addEventListener('click', e => {
       const hb = e.target.closest('[data-hist]');
       if (hb) { if (hb.dataset.hist === 'undo') undo(); else redo(); return; }
