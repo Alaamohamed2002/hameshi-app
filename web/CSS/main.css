@@ -1709,3 +1709,21 @@ html[data-theme="dark"] .catnew__add{color:#1D1A16;background:#F2E9DA}
   .pblock[data-shape="budget"] .pblock__left,
   .pblock[data-shape="budget"] .pblock__hint{text-align:start}
 }
+
+/* sketch tools: pen width and ink tone, inside the toolbar's draw group */
+.skink{margin-top:6px}
+.skw{
+  width:42px;height:38px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb, var(--ink) 6%, transparent);border:1px solid var(--line-2);color:var(--ink);
+  transition:background .2s,border-color .2s,color .2s;
+}
+.skw i{display:block;width:var(--d);height:var(--d);border-radius:999px;background:currentColor}
+.skw.is-on{background:color-mix(in srgb, var(--orange) 20%, transparent);border-color:transparent;color:var(--orange)}
+.skc{
+  width:36px;height:36px;border-radius:999px;border:1px solid var(--line-2);
+  transition:box-shadow .2s,transform .2s;
+}
+.skc[data-ink="ink"]{background:#2A241C}
+.skc[data-ink="orange"]{background:var(--orange)}
+.skc.is-on{box-shadow:0 0 0 2px var(--bg-2),0 0 0 4px var(--orange)}
+.wtool--sketch.is-on{background:color-mix(in srgb, var(--orange) 22%, transparent);color:var(--orange)}

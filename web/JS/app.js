@@ -165,6 +165,7 @@
     /* a note started from the home shortcut belongs to the notes list: that is where
        the editor's back button (and the phone's) takes her afterwards */
     if (action === 'new-note') { returnView = 'notes'; openSheet(styleSheet); return; }
+    if (action === 'sketch') { returnView = 'notes'; openWrite('cream', null, { sketch: true }); return; }
     if (action === 'templates') { showView('templates'); return; }
     if (action === 'notes')     { showView('notes'); return; }
     toast(t('لسه مش جاهز — بس الفكرة متسجّلة.', 'Not ready yet — the idea is logged.'));
@@ -175,7 +176,9 @@
   const loginSheet = $('#loginSheet');
   let lastFocus = null;
 
-  function openSheet(sheet) {
+  function openSheet(sheet, opts) {
+    if (!sheet) return;
+    if (sheetStack.indexOf(sheet) === -1) sheetStack.push(sheet);
     lastFocus = document.activeElement;
     sheet.hidden = false;
     void sheet.offsetWidth;
@@ -183,13 +186,23 @@
     document.body.style.overflow = 'hidden';
     const focusable = $('.xbtn, button:not(:disabled), input', sheet);
     if (focusable) setTimeout(() => focusable.focus({ preventScroll: true }), 80);
+    /* the open sheet is one history entry of its own, so the phone's back closes it */
+    if (!(opts && opts.quiet)) pushScreen(screenState());
   }
 
-  function closeSheet(sheet) {
+  /* opts.quiet: closed by the history itself, so no entry to walk back
+     opts.then :  what to do once the entry has been popped (navigating away) */
+  function closeSheet(sheet, opts) {
+    if (!sheet) return;
+    const i = sheetStack.indexOf(sheet);
+    if (i > -1) sheetStack.splice(i, 1);
     sheet.classList.remove('is-open');
     document.body.style.overflow = '';
     setTimeout(() => { sheet.hidden = true; }, 420);
     if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    if (opts && opts.quiet) return;
+    if (opts && typeof opts.then === 'function') afterSheet = opts.then;
+    if (appDepth > 0) history.back();
   }
 
   $$('[data-close]').forEach(el => {
@@ -203,7 +216,8 @@
     if (e.key !== 'Escape') return;
     if (body.classList.contains('is-writing')) { closeWrite(); return; }
     if (!panel.hidden) { closePanel(); return; }
-    $$('.sheet').forEach(s => { if (!s.hidden) closeSheet(s); });
+    if (sheetStack.length) { closeSheet(sheetStack[sheetStack.length - 1]); return; }
+    $$('.sheet').forEach(s => { if (!s.hidden) closeSheet(s, { quiet: true }); });
   });
 
   $$('.navlink[href="#"], .brand').forEach(a => {
@@ -236,6 +250,8 @@
   let appDepth = 0;      /* entries we pushed above the one she arrived on */
   let navEcho = null;    /* a screen an in-app back already drew: its popstate is a no-op */
   let writeFrom = 'notes';   /* the screen the editor was opened from */
+  const sheetStack = []; /* sheets open right now, oldest first: each owns a history entry */
+  let afterSheet = null; /* the step to run once a closed sheet's entry has been popped */
 
   function currentScreen() {
     if (!writePage.hidden) return 'write';
@@ -257,14 +273,33 @@
 
   function pushScreen(state) {
     appDepth += 1;
-    try { history.pushState({ hameshi: state, d: appDepth }, '', location.pathname + location.search); } catch (e) {}
+    try {
+      history.pushState({ hameshi: state, d: appDepth, sheets: sheetStack.map(s => s.id) },
+        '', location.pathname + location.search);
+    } catch (e) {}
+  }
+
+  /* the sheets a history entry carries: back closes what it did not have open,
+     forward reopens what it did */
+  function syncSheets(want) {
+    const ids = want || [];
+    while (sheetStack.length && ids.indexOf(sheetStack[sheetStack.length - 1].id) === -1) {
+      closeSheet(sheetStack[sheetStack.length - 1], { quiet: true });
+    }
+    ids.forEach(id => {
+      if (sheetStack.some(s => s.id === id)) return;
+      const el = document.getElementById(id);
+      if (el) openSheet(el, { quiet: true });
+    });
   }
 
   /* draw a screen without touching history: used by popstate and by the in-app back links */
   function renderScreen(state) {
     const st = state || { screen: 'home' };
     if (st.screen === 'write') { resumeWrite(st); return; }
-    if (!writePage.hidden) commitWrite();   /* leaving the editor through back still saves it */
+    const wasWriting = !writePage.hidden;
+    if (wasWriting) commitWrite();   /* leaving the editor through back still saves it */
+    if (!wasWriting && currentScreen() === st.screen) return;   /* already there */
     showView(st.screen, { quiet: true });
   }
 
@@ -284,9 +319,12 @@
     const s = e.state;
     appDepth = (s && typeof s.d === 'number') ? s.d : 0;
     const st = (s && s.hameshi) || { screen: 'home' };
-    if (navEcho && navEcho === stateKey(st)) { navEcho = null; return; }
-    navEcho = null;
-    renderScreen(st);
+    syncSheets(s && s.sheets);
+    const next = afterSheet;
+    afterSheet = null;
+    if (navEcho && navEcho === stateKey(st)) { navEcho = null; }
+    else { navEcho = null; renderScreen(st); }
+    if (next) next();
   });
 
   (function initHistory() {
@@ -318,8 +356,7 @@
   }
 
   $('#allPapers').addEventListener('click', () => {
-    closeSheet(styleSheet);
-    setTimeout(() => showView('papers'), 260);
+    closeSheet(styleSheet, { then: () => showView('papers') });
   });
 
   $('#papersBack').addEventListener('click', () => {
@@ -365,8 +402,9 @@
   function startWriting() {
     if (!picked) return;
     const style = picked.dataset.style || 'cream';
-    openWrite(style);
-    if (!styleSheet.hidden) closeSheet(styleSheet);
+    /* the sheet's history entry is popped first, then the editor opens on top of it */
+    if (!styleSheet.hidden) closeSheet(styleSheet, { then: () => openWrite(style) });
+    else openWrite(style);
   }
 
   startBtns.forEach(b => b.addEventListener('click', startWriting));
@@ -498,7 +536,7 @@
       html: clean.innerHTML || '',
       margin: marginNote.value,
       style: notePaper.dataset.style || 'cream',
-      ink: inkStrokes.map(s => ({ w: s.w, pts: s.pts }))
+      ink: inkStrokes.map(s => ({ w: s.w, c: s.c || '', pts: s.pts }))
     };
     if (!data.title && !data.body.trim() && !data.margin.trim() && !data.ink.length) return;
     if (currentId) {
@@ -553,7 +591,8 @@
     saveState.classList.add('is-saved');
     saveLabel.textContent = t('محفوظ', 'Saved');
     window.scrollTo(0, 0);
-    setTimeout(() => { noteText.focus({ preventScroll: true }); }, 260);
+    if (opts && opts.sketch) inkToggle('pen');   /* a sketch note opens ready to draw, keyboard down */
+    else setTimeout(() => { noteText.focus({ preventScroll: true }); }, 260);
     if (!(opts && opts.quiet)) {
       /* the editor always backs onto a list screen, never straight out to home */
       const back = editorBackTarget(writeFrom);
@@ -610,7 +649,7 @@
 
   function snapNow() {
     const ink = (typeof inkStrokes !== 'undefined' && inkStrokes) ? inkStrokes : [];
-    return { html: doc.innerHTML, ink: JSON.stringify(ink.map(s => ({ w: s.w, pts: s.pts }))) };
+    return { html: doc.innerHTML, ink: JSON.stringify(ink.map(s => ({ w: s.w, c: s.c || '', pts: s.pts }))) };
   }
   function snapKey(s) {
     /* focus rings, fade state and selection are transient: they must not create history steps */
@@ -663,7 +702,7 @@
     try {
       const ink = JSON.parse(s.ink || '[]');
       if (typeof inkStrokes !== 'undefined') {
-        inkStrokes = ink.map(x => ({ w: x.w || 2.6, pts: (x.pts || []).map(q => [q[0], q[1]]) }));
+        inkStrokes = ink.map(x => ({ w: x.w || 4, c: x.c || '', pts: (x.pts || []).map(q => [q[0], q[1]]) }));
         if (typeof inkRender === 'function') inkRender();
       }
     } catch (e) {}
@@ -798,6 +837,7 @@
       case 'code': insertCode(); return true;
       case 'rect': case 'circle': case 'arrow': case 'line': return insertShape(name);
       case 'pen': case 'eraser': return inkToggle(name);
+      case 'sketch': return inkToggle('pen');
       case 'note': return insertCallout();
       case 'table': return openTableSheet();
       case 'progress': return openProgressSheet(null);
@@ -1503,7 +1543,21 @@
   const inkDoneBtn = $('#inkDone');
   var inkStrokes = [];
   var inkTool = null;
+  var inkWidth = 4;        /* 2 thin · 4 medium · 8 thick */
+  var inkTone = 'ink';     /* ink · orange, from the app's own palette */
   var liveStroke = null, livePath = null;
+
+  const cssVar = (el, name, fallback) => {
+    const v = el ? (getComputedStyle(el).getPropertyValue(name) || '').trim() : '';
+    return v || fallback;
+  };
+  /* resolved when the stroke starts, so the colour is a real value that survives the export */
+  const inkColour = () => inkTone === 'orange' ? cssVar(root, '--orange', '#C4712A') : cssVar(notePaper, '--pp-ink', '#2A241C');
+
+  function paintInkTools() {
+    $$('.skw', wtools).forEach(b => b.classList.toggle('is-on', +b.dataset.w === inkWidth));
+    $$('.skc', wtools).forEach(b => b.classList.toggle('is-on', b.dataset.ink === inkTone));
+  }
 
   const inkRTL = () => getComputedStyle(doc).direction === 'rtl';
   function inkBox() { return { r: inkLayer.getBoundingClientRect(), W: inkLayer.clientWidth, H: inkLayer.clientHeight }; }
@@ -1527,10 +1581,12 @@
   }
   function inkRender() {
     if (!inkLayer) return;
-    inkLayer.innerHTML = inkStrokes.map(s => '<path d="' + inkD(s) + '" stroke-width="' + s.w + '"/>').join('');
+    inkLayer.innerHTML = inkStrokes.map(s =>
+      '<path d="' + inkD(s) + '" style="stroke:' + (s.c || '#2A241C') + ';stroke-width:' + (s.w || 4) + '"/>'
+    ).join('');
   }
   function inkLoad(note) {
-    inkStrokes = (((note && note.ink) || []).map(s => ({ w: s.w || 2.6, pts: (s.pts || []).map(p => [p[0], p[1]]) })));
+    inkStrokes = (((note && note.ink) || []).map(s => ({ w: s.w || 4, c: s.c || '', pts: (s.pts || []).map(p => [p[0], p[1]]) })));
     liveStroke = null; livePath = null;
     inkOff();
     inkRender();
@@ -1555,6 +1611,12 @@
       c.classList.toggle('is-on', act);
       c.setAttribute('aria-pressed', String(act));
     });
+    /* the bar's own sketch button shows whether drawing is on */
+    if (wtools) wtools.querySelectorAll('.wtool--sketch').forEach(b => {
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    paintInkTools();
     if (on) { try { getSelection().removeAllRanges(); } catch (e) {} doc.blur(); }
   }
   function inkToggle(name) { inkTool = inkTool === name ? null : name; inkApply(); return true; }
@@ -1566,9 +1628,9 @@
       ev.preventDefault();
       try { inkLayer.setPointerCapture(ev.pointerId); } catch (e) {}
       if (inkTool === 'eraser') { inkErase(ev); return; }
-      liveStroke = { w: 2.6, pts: [inkPt(ev)] };
+      liveStroke = { w: inkWidth, c: inkColour(), pts: [inkPt(ev)] };
       livePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      livePath.setAttribute('stroke-width', liveStroke.w);
+      livePath.setAttribute('style', 'stroke:' + liveStroke.c + ';stroke-width:' + liveStroke.w);
       livePath.setAttribute('d', inkD(liveStroke));
       inkLayer.appendChild(livePath);
     });
@@ -1644,6 +1706,10 @@
       }
       const sw = e.target.closest('.swatch');
       if (sw) { if (!sw.dataset.color) return; runCmd('color', { color: sw.dataset.color }); return; }
+      const wBtn = e.target.closest('.skw');
+      if (wBtn) { inkWidth = parseInt(wBtn.dataset.w, 10) || 4; paintInkTools(); closePops(); return; }
+      const cBtn = e.target.closest('.skc');
+      if (cBtn) { inkTone = cBtn.dataset.ink === 'orange' ? 'orange' : 'ink'; paintInkTools(); closePops(); return; }
       const sc = e.target.closest('.sizeset__b');
       if (sc) { applySize(sc.dataset.size); closePops(); return; }
       const fr = e.target.closest('.fontrow');

@@ -164,7 +164,7 @@
       </span>
     </button>
 
-    <button class="card card--soon" data-action="soon" style="--i:3">
+    <button class="card" data-action="sketch" style="--i:3">
       <span class="card__inner">
         <span class="card__glow"></span>
         <span class="card__top">
@@ -174,7 +174,6 @@
               <path d="M17.2 3.4 20.6 6.8 17.2 10.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
             </svg>
           </span>
-          <span class="badge" data-ar="قريبًا" data-en="Soon">قريبًا</span>
         </span>
         <span class="card__body">
           <span class="card__text">
@@ -469,6 +468,7 @@
       <button class="wtool" data-cmd="italic" aria-label="italic" title="مائل"><i>I</i></button>
       <button class="wtool wtool--label" data-pop="font" aria-expanded="false" aria-controls="fontPop"><span data-ar="الخط" data-en="Font">الخط</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="wtool" data-cmd="image" aria-label="image" title="صورة"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.6" stroke="currentColor" stroke-width="1.6"/><circle cx="8.6" cy="9.8" r="1.6" stroke="currentColor" stroke-width="1.5"/><path d="m4.6 17 4.8-4.4 3.6 3.2 2.9-2.4 3.5 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="wtool wtool--sketch" data-cmd="sketch" aria-label="رسم" title="ارسم بإيدك" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.7 7.3l3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
       <button class="wtool wtool--more" data-pop="more" aria-label="more" aria-expanded="false" aria-controls="morePop"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="6" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="18" cy="12" r="1.6" fill="currentColor"/></svg></button>
     </div>
 
@@ -551,6 +551,17 @@
           <div class="moregroup__items">
             <button class="chip" data-cmd="pen" aria-pressed="false"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z"/><path d="M13.7 7.3l3 3"/></svg><span data-ar="قلم" data-en="Pen">قلم</span></button>
             <button class="chip" data-cmd="eraser" aria-pressed="false"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 19.8h11M6.3 15.4l7.7-7.7a2 2 0 0 1 2.8 0l1.5 1.5a2 2 0 0 1 0 2.8l-6 6H9.3z"/></svg><span data-ar="ممحاة" data-en="Eraser">ممحاة</span></button>
+          </div>
+          <p class="moregroup__title moregroup__title--sub" data-ar="سُمك القلم" data-en="Pen width">سُمك القلم</p>
+          <div class="moregroup__items skink" id="inkWidths">
+            <button class="skw" data-w="2" aria-label="رفيع" title="رفيع"><i style="--d:4px"></i></button>
+            <button class="skw is-on" data-w="4" aria-label="متوسط" title="متوسط"><i style="--d:8px"></i></button>
+            <button class="skw" data-w="8" aria-label="تخين" title="تخين"><i style="--d:14px"></i></button>
+          </div>
+          <p class="moregroup__title moregroup__title--sub" data-ar="لون الرسم" data-en="Ink colour">لون الرسم</p>
+          <div class="moregroup__items skink" id="inkTones">
+            <button class="skc is-on" data-ink="ink" aria-label="حبر" title="حبر"></button>
+            <button class="skc" data-ink="orange" aria-label="برتقالي" title="برتقالي"></button>
           </div>
         </div>
       </div>
