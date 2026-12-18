@@ -328,9 +328,8 @@
   });
 
   (function initHistory() {
-    const s = history.state;
-    if (s && s.hameshi) { appDepth = typeof s.d === 'number' ? s.d : 0; return; }
-    try { history.replaceState({ hameshi: { screen: 'home' }, d: 0 }, '', location.pathname + location.search); } catch (e) {}
+    /* a reload always starts on the home screen, so the entry she lands on says exactly that */
+    try { history.replaceState({ hameshi: { screen: 'home' }, d: 0, sheets: [] }, '', location.pathname + location.search); } catch (e) {}
   })();
 
   function showView(name, opts) {
