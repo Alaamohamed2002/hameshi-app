@@ -296,7 +296,7 @@ body.is-ready .hero__title .line:nth-child(2) > span{transform:none;transition-d
 body.is-ready .hero__sub{animation:riseIn .9s var(--ease) .58s forwards}
 
 .hero__meta{
-  margin-block-start:20px;display:inline-flex;align-items:center;gap:9px;
+  margin-block-start:20px;display:inline-flex;align-items:center;gap:9px;max-width:100%;
   font-size:.82rem;color:var(--muted);
   padding:6px 14px 6px 10px;border-radius:999px;
   border:1px solid var(--line);
@@ -304,6 +304,7 @@ body.is-ready .hero__sub{animation:riseIn .9s var(--ease) .58s forwards}
   opacity:0;transform:translateY(12px);
 }
 body.is-ready .hero__meta{animation:riseIn .9s var(--ease) .68s forwards}
+.hero__meta > span:last-child{min-width:0;overflow-wrap:anywhere;text-align:start}
 .hero__meta .dot{
   width:6px;height:6px;border-radius:999px;background:var(--orange);
   box-shadow:0 0 0 0 var(--orange);
@@ -1658,3 +1659,21 @@ html[data-theme="dark"] .catnew__add{color:#1D1A16;background:#F2E9DA}
 .pfield__l{font-size:.74rem;color:var(--muted)}
 .prow{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 .pfield__hint{margin:0 0 14px;font-size:.72rem;color:var(--muted);line-height:1.5}
+
+/* progress shape: the ring (course and budget keep the bar) */
+.pblock__ringrow{display:flex;align-items:center;gap:16px;margin:2px 0 2px}
+.pblock__ring{position:relative;flex:none;width:104px;height:104px}
+.pblock__ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.pblock__ring .rg-track{fill:none;stroke:color-mix(in srgb,var(--pp-ink,var(--ink)) 13%,transparent);stroke-width:13}
+.pblock__ring .rg-fill{fill:none;stroke:var(--orange);stroke-width:13;stroke-linecap:round;transition:stroke-dasharray .3s}
+.pblock__ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.pblock__ring-pct{font-size:1.6rem;font-weight:700;line-height:1.05;letter-spacing:.01em}
+.pblock__ring-cap{font-size:.66rem;line-height:1.2;color:color-mix(in srgb,var(--pp-ink,var(--ink)) 55%,transparent)}
+.pblock__ringtxt{flex:1;min-width:0}
+.pblock__ringtxt p{margin:0;font-size:1rem;font-weight:600;line-height:1.7;text-wrap:balance}
+@media (max-width:420px){
+  .pblock__ring{width:96px;height:96px}
+  .pblock__ring-pct{font-size:1.45rem}
+  .pblock__ringtxt p{font-size:.94rem}
+}
+.hero__meta.is-empty .dot{display:none}

@@ -1649,8 +1649,42 @@
     names.forEach(n => mk(n === UNCAT ? t('من غير تصنيف', 'No category') : n, n));
   }
 
+  /* the hero line is the account's own newest note, never a sample */
+  const heroMeta = $('#heroMeta'), heroLast = $('#heroLast');
+  function heroAgo(at) {
+    const secs = Math.max(0, Math.round((Date.now() - at) / 1000));
+    if (secs < 60) return t('دلوقتي', 'just now');
+    const mins = Math.round(secs / 60);
+    if (mins < 60) return mins === 1 ? t('من دقيقة', 'a minute ago') : t('من ' + num(mins) + ' دقايق', mins + ' min ago');
+    const hrs = Math.round(mins / 60);
+    if (hrs < 24) return hrs === 1 ? t('من ساعة', 'an hour ago') : t('من ' + num(hrs) + ' ساعات', hrs + ' h ago');
+    const days = Math.round(hrs / 24);
+    if (days === 1) return t('امبارح', 'yesterday');
+    if (days < 7) return t('من ' + num(days) + ' أيام', days + ' days ago');
+    return new Date(at).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'long' });
+  }
+  function renderHeroLast() {
+    if (!heroLast) return;
+    const latest = notes.slice().sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+    const has = !!(latest && (latest.title || latest.preview || latest.body));
+    let ar, en;
+    if (has) {
+      const title = latest.title || t('نوتة من غير عنوان', 'Untitled note');
+      ar = 'آخر ملاحظة: ' + title + ' · ' + heroAgo(latest.at || Date.now());
+      en = 'Last note: ' + title + ' · ' + heroAgo(latest.at || Date.now());
+    } else {
+      ar = 'لسه مفيش ملاحظات. أول سطر مستنيك.';
+      en = 'No notes yet. Your first line is waiting.';
+    }
+    heroLast.setAttribute('data-ar', ar);
+    heroLast.setAttribute('data-en', en);
+    heroLast.textContent = lang === 'en' ? en : ar;
+    if (heroMeta) heroMeta.classList.toggle('is-empty', !has);
+  }
+
   function renderNotes() {
     if (!noteStack) return;
+    renderHeroLast();
     const all = notes.slice().sort((a, b) => b.at - a.at);
     const q = searchQ.trim().toLowerCase();
     const list = all.filter(n => {
@@ -1802,26 +1836,52 @@
   function renderPBlock(el) {
     if (!el || !el.classList || !el.classList.contains('pblock')) return;
     const d = pRead(el), m = pMath(d), txt = pText(d, m);
-    el.innerHTML =
+    const head =
       '<div class="pblock__top">' +
         '<span class="pblock__name"></span>' +
         '<button class="pblock__chip" type="button">' +
           '<span class="pblock__chip-t"></span>' +
           '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9.5l6 5.5 6-5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
         '</button>' +
-      '</div>' +
-      '<div class="pblock__row">' +
-        '<span class="pblock__track"><i></i></span>' +
-        '<span class="pblock__pct"></span>' +
-      '</div>' +
-      '<p class="pblock__left"></p>' +
-      (txt.hint ? '<p class="pblock__hint"></p>' : '');
+      '</div>';
+    let body;
+    if (d.shape === 'progress') {
+      /* progress reads as a ring: the percentage sits in the middle, the sentence beside it */
+      const R = 45.5, C = 2 * Math.PI * R, dash = (m.pct / 100) * C;
+      body =
+        '<div class="pblock__ringrow">' +
+          '<span class="pblock__ring">' +
+            '<svg viewBox="0 0 104 104" aria-hidden="true">' +
+              '<circle class="rg-track" cx="52" cy="52" r="' + R + '"></circle>' +
+              '<circle class="rg-fill" cx="52" cy="52" r="' + R + '" stroke-dasharray="' + dash.toFixed(1) + ' ' + C.toFixed(1) + '"></circle>' +
+            '</svg>' +
+            '<span class="pblock__ring-c"><b class="pblock__ring-pct"></b><span class="pblock__ring-cap"></span></span>' +
+          '</span>' +
+          '<div class="pblock__ringtxt"><p></p></div>' +
+        '</div>' +
+        (txt.hint ? '<p class="pblock__hint"></p>' : '');
+    } else {
+      body =
+        '<div class="pblock__row">' +
+          '<span class="pblock__track"><i></i></span>' +
+          '<span class="pblock__pct"></span>' +
+        '</div>' +
+        '<p class="pblock__left"></p>' +
+        (txt.hint ? '<p class="pblock__hint"></p>' : '');
+    }
+    el.innerHTML = head + body;
     el.querySelector('.pblock__name').textContent = d.name || pChipLabel(d.shape);
     el.querySelector('.pblock__chip-t').textContent = pChipLabel(d.shape);
     el.querySelector('.pblock__chip').setAttribute('aria-label', t('افتحي الأرقام', 'Open the numbers'));
-    el.querySelector('.pblock__pct').textContent = m.pct + '%';
-    el.querySelector('.pblock__track i').style.width = m.pct + '%';
-    el.querySelector('.pblock__left').textContent = txt.left;
+    if (d.shape === 'progress') {
+      el.querySelector('.pblock__ring-pct').textContent = m.pct + '%';
+      el.querySelector('.pblock__ring-cap').textContent = t('خلصت', 'Done');
+      el.querySelector('.pblock__ringtxt p').textContent = txt.left;
+    } else {
+      el.querySelector('.pblock__pct').textContent = m.pct + '%';
+      el.querySelector('.pblock__track i').style.width = m.pct + '%';
+      el.querySelector('.pblock__left').textContent = txt.left;
+    }
     if (txt.hint) el.querySelector('.pblock__hint').textContent = txt.hint;
   }
 
