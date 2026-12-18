@@ -1739,6 +1739,8 @@
     ['سبتمبر', 'September'], ['أكتوبر', 'October'], ['نوفمبر', 'November'], ['ديسمبر', 'December']
   ];
   const num = v => lang === 'en' ? String(v) : arNum(v);
+  /* Arabic counted noun: 1 واحد، 2 مثنى، 3–10 جمع، 11 وأكثر مفرد */
+  const arCount = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : (n >= 3 && n <= 10 ? few : many);
 
   function monthLabel(d) { const m = MONTHS[d.getMonth()]; return (lang === 'en' ? m[1] : m[0]) + ' ' + num(d.getFullYear()); }
 
@@ -1821,22 +1823,24 @@
 
   function pText(d, m) {
     if (d.shape === 'course') {
-      const left = t('فاضلك ' + m.left + ' دروس من ' + m.total, m.left + ' lessons left of ' + m.total);
+      const lessonWord = arCount(m.left, 'درس واحد', 'درسان', num(m.left) + ' دروس', num(m.left) + ' درس');
+      const left = t('فاضلك ' + lessonWord + ' من ' + num(m.total), m.left + ' lessons left of ' + m.total);
       let hint = '';
       if (d.week > 0 && m.left > 0) {
         const weeks = Math.ceil(m.left / d.week);
-        hint = t('بمعدل ' + d.week + ' في الأسبوع، تخلصي في ' + weeks + ' أسابيع',
+        const span = arCount(weeks, 'أسبوع واحد', 'أسبوعين', num(weeks) + ' أسابيع', num(weeks) + ' أسبوع');
+        hint = t('بمعدل ' + num(d.week) + ' في الأسبوع، تخلصي في ' + span,
                  d.week + ' a week, done in ' + weeks + ' weeks');
       }
       return { left: left, hint: hint };
     }
     if (d.shape === 'budget') {
       return {
-        left: t('فاضلك ' + m.left + ' من ' + m.total, m.left + ' left of ' + m.total),
-        hint: t('صرفت ' + m.done + ' لحد دلوقتي', 'spent ' + m.done + ' so far')
+        left: t('فاضلك ' + num(m.left) + ' من ' + num(m.total), m.left + ' left of ' + m.total),
+        hint: t('صرفت ' + num(m.done) + ' لحد دلوقتي', 'spent ' + m.done + ' so far')
       };
     }
-    return { left: t('فاضلك ' + m.left + ' من ' + m.total, m.left + ' left of ' + m.total), hint: '' };
+    return { left: t('فاضلك ' + num(m.left) + ' من ' + num(m.total), m.left + ' left of ' + m.total), hint: '' };
   }
 
   function pChipLabel(shape) {
@@ -1890,10 +1894,10 @@
     mid.className = 'pblock__sring-c';
     const numEl = document.createElement('b');
     numEl.className = 'pblock__sring-n';
-    numEl.textContent = String(done);
+    numEl.textContent = num(done);
     const ofEl = document.createElement('span');
     ofEl.className = 'pblock__sring-of';
-    ofEl.textContent = t('من ' + m.total, 'of ' + m.total);
+    ofEl.textContent = t('من ' + num(m.total), 'of ' + m.total);
     mid.appendChild(numEl); mid.appendChild(ofEl);
     wrap.appendChild(mid);
     box.appendChild(wrap);
@@ -1944,7 +1948,7 @@
     el.querySelector('.pblock__chip-t').textContent = pChipLabel(d.shape);
     el.querySelector('.pblock__chip').setAttribute('aria-label', t('افتحي الأرقام', 'Open the numbers'));
     if (d.shape === 'progress') {
-      el.querySelector('.pblock__ring-pct').textContent = m.pct + '%';
+      el.querySelector('.pblock__ring-pct').textContent = num(m.pct) + (lang === 'en' ? '%' : '٪');
       el.querySelector('.pblock__ring-cap').textContent = t('خلصت', 'Done');
       el.querySelector('.pblock__ringtxt p').textContent = txt.left;
     } else if (d.shape === 'course') {
