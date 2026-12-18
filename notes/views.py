@@ -12,11 +12,22 @@ from django.utils import translation
 from .models import Note, Category, plain_preview
 
 
+def static_version():
+    """A stamp that changes on every deploy, so a phone never runs a cached bundle."""
+    newest = 0
+    for rel in ('index.html', 'CSS/main.css', 'JS/app.js', 'JS/sync.js', 'JS/scene.js'):
+        try:
+            newest = max(newest, int((settings.WEB_DIR / rel).stat().st_mtime))
+        except OSError:
+            pass
+    return str(newest or 1)
+
+
 @login_required
 @ensure_csrf_cookie
 def app_shell(request):
     html = (settings.WEB_DIR / 'index.html').read_text(encoding='utf-8')
-    return HttpResponse(html)
+    return HttpResponse(html.replace('__V__', static_version()))
 
 
 def category_for(user, name):

@@ -639,7 +639,7 @@
      when the editor already had it: tapping with the keyboard closed leaves it closed. */
   let editorHadFocusAtTap = true;
   function focusEditorIfWanted() {
-    if (!editorHadFocusAtTap) return false;
+    if (!editorHadFocusAtTap || quietEdit) return false;
     if (!doc.contains(document.activeElement)) doc.focus({ preventScroll: true });
     return true;
   }
@@ -683,11 +683,19 @@
      a live caret. On a phone a selection inside the editable is what brings the keyboard
      back, so an idle editor only gets a saved range: the next command still lands on it. */
   let quietEdit = false;
+  let pendingInsertQuiet = false;   /* an insert started from a closed editor stays quiet until it lands */
   function setLiveSel(r) {
     if (!r) return false;
     if (quietEdit) { savedRange = r.cloneRange ? r.cloneRange() : r; return false; }
     const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     return true;
+  }
+  /* an idle editor gets no selection at all: a caret inside the editable is what
+     brings the phone's keyboard back, even when nothing called focus() */
+  function dropLiveCaret() {
+    if (!quietEdit) return;
+    const s = getSelection();
+    if (s && s.rangeCount && s.anchorNode && doc.contains(s.anchorNode)) s.removeAllRanges();
   }
 
   function caretEnd() {
@@ -831,8 +839,8 @@
         return wrapSel({ fontSize: next + 'px' });
       }
       case 'ul': case 'ol': case 'chk': return toggleList(name);
-      case 'image': rememberRange(); imgInput.click(); return true;
-      case 'pdf': rememberRange(); pdfInput.click(); return true;
+      case 'image': rememberRange(); pendingInsertQuiet = !editorHadFocusAtTap; imgInput.click(); return true;
+      case 'pdf': rememberRange(); pendingInsertQuiet = !editorHadFocusAtTap; pdfInput.click(); return true;
       case 'code': insertCode(); return true;
       case 'rect': case 'circle': case 'arrow': case 'line': return insertShape(name);
       case 'pen': case 'eraser': return inkToggle(name);
@@ -997,7 +1005,9 @@
 
   /* ---------------- blocks: image, PDF card, code ---------------- */
   let savedRange = null;
-  const rememberRange = () => { const r = currentRange(); savedRange = r ? r.cloneRange() : null; };
+  /* keep the range the command should act on: a tap that dropped the live selection
+     must not also throw away the one we already saved */
+  const rememberRange = () => { const r = currentRange(); if (r) savedRange = r.cloneRange(); };
   const restoreRange = () => { focusEditorIfWanted(); if (savedRange) setLiveSel(savedRange); };
   const LH = () => parseFloat(getComputedStyle(doc).getPropertyValue('--lh')) || 30;
   function fit(blk) {
@@ -1031,6 +1041,9 @@
   function schedulePush() { clearTimeout(pushT); pushT = setTimeout(() => { pushT = null; pushSnap(); }, 240); }
   function changed() { schedulePush(); doc.dispatchEvent(new Event('input', { bubbles: true })); }
   function insertBlock(el, focusCode) {
+    /* a block inserted from a closed editor must not put a caret (or a keyboard) back */
+    const wasQuiet = quietEdit;
+    if (pendingInsertQuiet) quietEdit = true;
     restoreRange();
     const b = currentRange() ? topBlock() : null;
     pushSnap();
@@ -1042,6 +1055,8 @@
     if (focusCode) placeCaret(el.querySelector('code'), true); else placeCaret(nx, false);
     fitAll();
     changed();
+    if (pendingInsertQuiet) { pendingInsertQuiet = false; dropLiveCaret(); }
+    quietEdit = wasQuiet;
   }
   const imgInput = $('#imgInput'), pdfInput = $('#pdfInput');
   function readFile(file, asUrl) {
@@ -1684,7 +1699,11 @@
       e.preventDefault();   /* no focus steal, no dropped selection, no keyboard */
     });
     /* once the tap's work is done, unrelated flows get the normal focus behaviour back */
-    wtools.addEventListener('click', () => { setTimeout(() => { editorHadFocusAtTap = true; quietEdit = false; }, 0); });
+    wtools.addEventListener('click', () => { setTimeout(() => {
+      dropLiveCaret();
+      editorHadFocusAtTap = true;
+      quietEdit = false;
+    }, 0); });
     /* a command tapped while the editor was idle changes the note without a live caret */
     wtools.addEventListener('click', () => { quietEdit = !editorHadFocusAtTap; });
     wtools.addEventListener('click', e => {

@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="assets/mn-icon.png" />
 <link rel="stylesheet" href="assets/fonts/gf.css" />
 <link rel="stylesheet" href="assets/fonts/extra.css" />
-<link rel="stylesheet" href="CSS/main.css" />
+<link rel="stylesheet" href="CSS/main.css?v=__V__" />
 </head>
 <body>
 
@@ -457,8 +457,8 @@
   <button class="inkdone" id="inkDone" type="button" hidden data-ar="خلصت" data-en="Done">خلصت</button>
 
   <!-- editor toolbar: top on wide screens, bottom on narrow -->
-  <input type="file" id="imgInput" accept="image/*" hidden>
-  <input type="file" id="pdfInput" accept="application/pdf" hidden>
+  <input type="file" id="imgInput" accept="image/*" hidden tabindex="-1" aria-hidden="true">
+  <input type="file" id="pdfInput" accept="application/pdf" hidden tabindex="-1" aria-hidden="true">
   <div class="wtools" id="wtools" role="toolbar" aria-label="tools">
     <div class="wtools__row">
       <button class="wtool wtool--hist" data-hist="undo" aria-label="تراجع" title="تراجع" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6.5 19.5 11 15 15.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 11h-8.3a5.3 5.3 0 0 0 0 10.6H14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -850,8 +850,8 @@
 <div class="toast" id="toast" role="status" aria-live="polite"><span></span></div>
 
 <script src="vendor/three.min.js"></script>
-<script src="JS/scene.js"></script>
-<script src="/JS/sync.js"></script>
-  <script src="JS/app.js"></script>
+<script src="JS/scene.js?v=__V__"></script>
+<script src="/JS/sync.js?v=__V__"></script>
+  <script src="JS/app.js?v=__V__"></script>
 </body>
 </html>
