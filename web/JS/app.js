@@ -302,6 +302,7 @@
 
 
   const NOTES_KEY = 'hameshi.notes';
+  const NOTES_OWNER_KEY = 'hameshi.notes.owner';
   const LEGACY_KEY = 'hameshi.note';
 
   const PAPER_NAMES = {
@@ -343,10 +344,21 @@
   function writeNotes(list) {
     try { localStorage.setItem(NOTES_KEY, JSON.stringify(list)); } catch (e) {}
   }
+  /* the cache belongs to one account: notes never cross between accounts in one browser */
+  function readNotesOwner() { try { return localStorage.getItem(NOTES_OWNER_KEY) || ''; } catch (e) { return ''; } }
+  function writeNotesOwner(key) { try { localStorage.setItem(NOTES_OWNER_KEY, key || ''); } catch (e) {} }
 
   let notes = readNotes();
   window.HameshiBoot = {
     notes: () => notes,
+    owner: () => readNotesOwner(),
+    stamp(key) { writeNotesOwner(key); },
+    reset(key) {
+      notes = [];
+      writeNotes(notes);
+      writeNotesOwner(key || '');
+      if (typeof renderNotes === 'function') renderNotes();
+    },
     replace(note) { const i = notes.findIndex(x => x.id === note.id); if (i > -1) notes[i] = note; },
     add(note) { if (note && !notes.some(x => x.id === note.id)) notes.unshift(note); writeNotes(notes); if (typeof renderNotes === 'function') renderNotes(); },
     apply(list) {
@@ -1833,6 +1845,60 @@
     return t('تقدّم', 'Progress');
   }
 
+  /* the course reads as one ring cut into a slice per lesson */
+  function renderCourseRing(box, m) {
+    if (!box) return;
+    box.textContent = '';
+    const n = m.total;
+    if (n < 1) { box.hidden = true; return; }
+    box.hidden = false;
+    const done = Math.min(m.done, n);
+    const cx = 60, cy = 60, R = 48;
+    const slot = 360 / n;
+    /* the dash keeps most of its slot, with a gap wide enough to read as a slice */
+    const dash = Math.max(slot * 0.62, Math.min(slot * 0.62 + 0.6, slot - 1.4));
+    const pt = (deg, r) => {
+      const rad = (deg - 90) * Math.PI / 180;
+      return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+    };
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 120 120');
+    svg.setAttribute('aria-hidden', 'true');
+    const ink = 'var(--pp-ink,var(--ink))';
+    const pale = 'color-mix(in srgb, var(--pp-ink,var(--ink)) 17%, transparent)';
+    const step = Math.min(26, 640 / n);
+    for (let i = 0; i < n; i++) {
+      const a0 = i * slot + (slot - dash) / 2;
+      const a1 = a0 + dash;
+      const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R);
+      const big = dash > 180 ? 1 : 0;
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) +
+        'A' + R + ' ' + R + ' 0 ' + big + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2));
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke-width', '11');
+      path.setAttribute('stroke', i < done ? ink : (i === done ? 'var(--orange)' : pale));
+      path.setAttribute('class', 'sring-slice');
+      path.style.animationDelay = (i * step).toFixed(0) + 'ms';
+      svg.appendChild(path);
+    }
+    const wrap = document.createElement('span');
+    wrap.className = 'pblock__sring';
+    wrap.appendChild(svg);
+    const mid = document.createElement('span');
+    mid.className = 'pblock__sring-c';
+    const numEl = document.createElement('b');
+    numEl.className = 'pblock__sring-n';
+    numEl.textContent = String(done);
+    const ofEl = document.createElement('span');
+    ofEl.className = 'pblock__sring-of';
+    ofEl.textContent = t('من ' + m.total, 'of ' + m.total);
+    mid.appendChild(numEl); mid.appendChild(ofEl);
+    wrap.appendChild(mid);
+    box.appendChild(wrap);
+  }
+
   function renderPBlock(el) {
     if (!el || !el.classList || !el.classList.contains('pblock')) return;
     const d = pRead(el), m = pMath(d), txt = pText(d, m);
@@ -1860,12 +1926,16 @@
           '<div class="pblock__ringtxt"><p></p></div>' +
         '</div>' +
         (txt.hint ? '<p class="pblock__hint"></p>' : '');
-    } else {
+    } else if (d.shape === 'course') {
+      /* the course reads as a path: one dot per lesson on a shallow arc */
       body =
-        '<div class="pblock__row">' +
-          '<span class="pblock__track"><i></i></span>' +
-          '<span class="pblock__pct"></span>' +
-        '</div>' +
+        '<div class="pblock__sringwrap"></div>' +
+        '<p class="pblock__left"></p>' +
+        (txt.hint ? '<p class="pblock__hint"></p>' : '');
+    } else {
+      /* budget reads as a bar: the spent part solid, the rest a bare hairline, no number beside it */
+      body =
+        '<div class="pblock__bar"><span class="pblock__barfill"></span></div>' +
         '<p class="pblock__left"></p>' +
         (txt.hint ? '<p class="pblock__hint"></p>' : '');
     }
@@ -1877,10 +1947,14 @@
       el.querySelector('.pblock__ring-pct').textContent = m.pct + '%';
       el.querySelector('.pblock__ring-cap').textContent = t('خلصت', 'Done');
       el.querySelector('.pblock__ringtxt p').textContent = txt.left;
-    } else {
-      el.querySelector('.pblock__pct').textContent = m.pct + '%';
-      el.querySelector('.pblock__track i').style.width = m.pct + '%';
+    } else if (d.shape === 'course') {
+      renderCourseRing(el.querySelector('.pblock__sringwrap'), m);
       el.querySelector('.pblock__left').textContent = txt.left;
+    } else {
+      const fill = el.querySelector('.pblock__barfill');
+      fill.style.width = '0%';
+      el.querySelector('.pblock__left').textContent = txt.left;
+      requestAnimationFrame(() => { fill.style.width = m.pct + '%'; });
     }
     if (txt.hint) el.querySelector('.pblock__hint').textContent = txt.hint;
   }

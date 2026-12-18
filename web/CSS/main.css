@@ -1677,3 +1677,35 @@ html[data-theme="dark"] .catnew__add{color:#1D1A16;background:#F2E9DA}
   .pblock__ringtxt p{font-size:.94rem}
 }
 .hero__meta.is-empty .dot{display:none}
+
+/* ---------- course block: the ring, cut into a slice per lesson ---------- */
+.pblock__sringwrap{display:flex;justify-content:center;margin:4px 0 12px}
+.pblock__sring{position:relative;width:112px;height:112px;flex:none}
+.pblock__sring svg{display:block;width:100%;height:100%}
+.sring-slice{animation:sringIn .3s ease-out both}
+@keyframes sringIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sring-slice{animation:none}}
+.pblock__sring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pblock__sring-n{font-size:2rem;font-weight:700;line-height:1;color:var(--pp-ink,var(--ink));letter-spacing:.01em}
+.pblock__sring-of{font-size:.78rem;line-height:1.2;color:color-mix(in srgb,var(--pp-ink,var(--ink)) 55%,transparent)}
+@media (max-width:419px){
+  .pblock__sring{width:104px;height:104px}
+  .pblock__sring-n{font-size:1.8rem}
+}
+@media (min-width:760px){
+  .pblock[data-shape="course"] .pblock__sringwrap{justify-content:flex-start}
+  .pblock[data-shape="course"] .pblock__sring{width:160px;height:160px}
+  .pblock[data-shape="course"] .pblock__sring-n{font-size:2.5rem}
+  .pblock[data-shape="course"] .pblock__sring-of{font-size:.86rem}
+  .pblock[data-shape="course"] .pblock__left,
+  .pblock[data-shape="course"] .pblock__hint{text-align:start}
+}
+
+/* ---------- budget block: the bar ---------- */
+.pblock__bar{position:relative;display:flex;align-items:center;height:14px;margin:10px 0 0}
+.pblock__bar::before{content:'';position:absolute;inset-inline:0;top:50%;height:2px;transform:translateY(-50%);border-radius:2px;background:color-mix(in srgb,var(--pp-ink,var(--ink)) 20%,transparent)}
+.pblock__barfill{position:relative;height:14px;border-radius:7px;background:var(--pp-ink,var(--ink));transition:width .5s var(--ease)}
+@media (min-width:760px){
+  .pblock[data-shape="budget"] .pblock__left,
+  .pblock[data-shape="budget"] .pblock__hint{text-align:start}
+}
