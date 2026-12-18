@@ -1,0 +1,13 @@
+from django.urls import path, include, re_path
+from django.views.static import serve
+from django.conf import settings
+from notes import views
+
+urlpatterns = [
+    path('', views.app_shell, name='app'),
+    path('accounts/', include('notes.auth_urls')),
+    path('api/', include('notes.urls')),
+    # in development the app's own files are served straight from web/; with DEBUG off WhiteNoise
+    # serves the collected copies, so nothing here depends on DEBUG being on
+    re_path(r'^(?P<path>(CSS|JS|assets|vendor)/.*)$', serve, {'document_root': settings.WEB_DIR}),
+]

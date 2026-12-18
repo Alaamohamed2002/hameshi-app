@@ -1,0 +1,80 @@
+import re
+from django.conf import settings
+from django.db import models
+
+
+def plain_preview(html, limit=160):
+    """Plain text for the list screen: no tags, no styles, one line."""
+    text = re.sub(r'<(script|style)[^>]*>.*?</\\1>', ' ', html or '', flags=re.S | re.I)
+    text = re.sub(r'<[^>]+>', ' ', text)
+    text = (text.replace('&nbsp;', ' ').replace('&amp;', '&')
+                .replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"').replace('&#39;', "'"))
+    text = re.sub(r'\\s+', ' ', text).strip()
+    return text[:limit]
+
+
+class Category(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='categories')
+    name = models.CharField(max_length=60)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('owner', 'name')
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class Note(models.Model):
+    """One note. The editor's document is stored whole, as JSON, never flattened."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notes')
+    client_id = models.CharField(max_length=40)
+    title = models.CharField(max_length=200, blank=True, default='')
+    style = models.CharField(max_length=20, blank=True, default='cream')
+    # {"v": 1, "html": "...", "ink": [{"w": 2.6, "pts": [[x, y], ...]}], "margin": "..."}
+    doc = models.JSONField(default=dict)
+    preview = models.CharField(max_length=200, blank=True, default='')
+    # a note never disappears with its category: deleting one leaves the note uncategorised
+    category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.SET_NULL, related_name='notes')
+    rev = models.PositiveIntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('owner', 'client_id')
+        ordering = ['-updated_at']
+        indexes = [models.Index(fields=['owner', '-updated_at'])]
+
+    def save(self, *args, **kwargs):
+        if not self.preview:
+            self.preview = plain_preview((self.doc or {}).get('html', ''))
+        super().save(*args, **kwargs)
+
+    def summary(self):
+        """What the list screen gets: no document, so her slow connection is not dragged."""
+        return {
+            'id': self.client_id,
+            'title': self.title,
+            'preview': self.preview,
+            'style': self.style,
+            'category': self.category.name if self.category_id else '',
+            'rev': self.rev,
+            'at': int(self.updated_at.timestamp() * 1000),
+        }
+
+    def full(self):
+        return {
+            'id': self.client_id,
+            'title': self.title,
+            'style': self.style,
+            'category': self.category.name if self.category_id else '',
+            'doc': self.doc,
+            'rev': self.rev,
+            'created_at': int(self.created_at.timestamp() * 1000),
+            'at': int(self.updated_at.timestamp() * 1000),
+        }
+
+    def __str__(self):
+        return f'{self.title or "(بلا عنوان)"} — {self.owner}'

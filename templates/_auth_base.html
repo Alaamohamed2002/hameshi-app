@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>هامشي</title><style>
+:root{--cream:#F6EFE3;--paper:#FBF6EC;--ink:#221E19;--orange:#C4712A;--line:#E0D3BE;--muted:#7C746A}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--cream);color:var(--ink);
+ font-family:"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;direction:rtl;padding:24px}
+.card{width:100%;max-width:380px;background:var(--paper);border:1px solid var(--line);border-radius:22px;
+ padding:28px 24px;box-shadow:0 18px 40px rgba(34,30,25,.08)}
+.brand{font-size:1.5rem;font-weight:700;margin:0 0 4px}
+.sub{margin:0 0 22px;color:var(--muted);font-size:.9rem;line-height:1.6}
+label{display:block;font-size:.82rem;color:var(--muted);margin:14px 0 6px}
+input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 14px;
+ font:inherit;color:var(--ink)}
+input:focus{outline:2px solid color-mix(in srgb, var(--orange) 55%, transparent);border-color:var(--orange)}
+button{width:100%;height:48px;margin-top:22px;border:0;border-radius:14px;background:var(--ink);color:var(--paper);
+ font:inherit;font-weight:700;cursor:pointer}
+button:hover{background:var(--orange)}
+.err{margin:12px 0 0;color:#8A3B2E;font-size:.85rem}
+.foot{margin:18px 0 0;font-size:.85rem;color:var(--muted);text-align:center}
+a{color:var(--orange)}
+.helptext,.errorlist{font-size:.78rem;color:var(--muted);margin:6px 0 0;padding:0;list-style:none}
+</style></head>
+<body><main class="card">
+<h1 class="brand">هامشي</h1>
+{% block body %}{% endblock %}
+</main></body></html>

@@ -1,0 +1,13 @@
+{% extends "_auth_base.html" %}
+{% block body %}
+<p class="sub">ادخلي بحسابك علشان ملاحظاتك تفتح معاك في أي مكان.</p>
+<form method="post" action="/accounts/login/">{% csrf_token %}
+  <label for="id_username">الإيميل</label>
+  {{ form.username }}
+  <label for="id_password">كلمة السر</label>
+  {{ form.password }}
+  {% if form.errors %}<p class="err">الإيميل أو كلمة السر مش مظبوطين.</p>{% endif %}
+  <button type="submit">دخول</button>
+</form>
+<p class="foot">معندكيش حساب؟ <a href="/accounts/signup/">اعملي حساب</a></p>
+{% endblock %}

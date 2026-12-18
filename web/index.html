@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>هامشي — دفترك الشخصي</title>
+<meta name="description" content="هامشي: دفتر واحد لكل أفكارك، براحة للعين ومساحة تتنفّس." />
+<meta name="theme-color" content="#131110" />
+<link rel="icon" href="assets/mn-icon.png" />
+<link rel="apple-touch-icon" href="assets/mn-icon.png" />
+<link rel="stylesheet" href="assets/fonts/gf.css" />
+<link rel="stylesheet" href="assets/fonts/extra.css" />
+<link rel="stylesheet" href="CSS/main.css" />
+</head>
+<body>
+
+<!-- ============ background stack ============ -->
+<div class="bg" aria-hidden="true">
+  <div class="bg__wash"></div>
+  <canvas class="bg__gl" id="gl"></canvas>
+  <div class="bg__rule"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+</div>
+
+<!-- ============ nav ============ -->
+<header class="nav" id="nav">
+  <a class="brand" href="#">
+    <img class="brand__mark" src="assets/mn-icon.png" alt="" width="34" height="34" />
+    <span class="brand__name" data-ar="هامشي" data-en="Hameshi">هامشي</span>
+  </a>
+
+  <nav class="nav__links" aria-label="main">
+    <a class="navlink is-active" href="#" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
+    <button class="navlink navlink--btn" id="settingsBtn" aria-expanded="false" aria-controls="settingsPanel" data-ar="الإعدادات" data-en="Settings">الإعدادات</button>
+  </nav>
+
+  <div class="nav__actions">
+    <button class="btn btn--ghost" id="loginBtn" data-ar="دخول" data-en="Log in">دخول</button>
+
+    <div class="seg" role="group" aria-label="language">
+      <button class="seg__opt is-on" data-lang="ar">ع</button>
+      <button class="seg__opt" data-lang="en">EN</button>
+      <span class="seg__pill"></span>
+    </div>
+
+    <button class="toggle" id="themeBtn" aria-label="theme">
+      <svg class="toggle__sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      <svg class="toggle__moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="pop" id="settingsPanel" hidden>
+    <div class="pop__row">
+      <span data-ar="الوضع الليلي" data-en="Dark mode">الوضع الليلي</span>
+      <button class="switch" id="swTheme" role="switch" aria-checked="true"><i></i></button>
+    </div>
+    <div class="pop__row">
+      <span data-ar="اللغة" data-en="Language">اللغة</span>
+      <div class="seg seg--sm" role="group">
+        <button class="seg__opt is-on" data-lang="ar">عربي</button>
+        <button class="seg__opt" data-lang="en">English</button>
+        <span class="seg__pill"></span>
+      </div>
+    </div>
+    <div class="pop__row">
+      <span data-ar="تقليل الحركة" data-en="Reduce motion">تقليل الحركة</span>
+      <button class="switch" id="swMotion" role="switch" aria-checked="false"><i></i></button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ main ============ -->
+<main class="wrap" id="homeView">
+
+  <section class="hero">
+    <p class="hero__eyebrow" data-ar="دفترك الشخصي" data-en="Your personal notebook">دفترك الشخصي</p>
+    <h1 class="hero__title">
+      <span class="line"><span data-ar="اكتب على الهامش،" data-en="Write in the margin,">اكتب على الهامش،</span></span>
+      <span class="line"><span data-ar="وخلّي الفكرة تكبر." data-en="let the idea grow.">وخلّي الفكرة تكبر.</span></span>
+    </h1>
+    <p class="hero__sub" data-ar="مكان واحد لكل ملاحظاتك، براحة للعين ومساحة تتنفّس."
+       data-en="One place for every note. Easy on the eye, room to breathe.">مكان واحد لكل ملاحظاتك، براحة للعين ومساحة تتنفّس.</p>
+    <div class="hero__meta">
+      <span class="dot"></span>
+      <span data-ar="آخر ملاحظة: أفكار لمقال عن القهوة · من ١٢ دقيقة" data-en="Last note: coffee essay ideas · 12 min ago">آخر ملاحظة: أفكار لمقال عن القهوة · من ١٢ دقيقة</span>
+    </div>
+  </section>
+
+  <section class="grid" aria-label="services">
+
+    <button class="card card--accent" data-action="new-note" style="--i:0">
+      <span class="card__inner">
+        <span class="card__glow"></span>
+        <span class="card__top">
+          <span class="ico">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4.5 5.5A2 2 0 0 1 6.5 3.5h8l5 5v12a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-15Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M14.2 3.7v5h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="m9 16.4 5.6-5.6 1.9 1.9-5.6 5.6-2.4.5.5-2.4Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+          </span>
+        </span>
+        <span class="card__body">
+          <span class="card__text">
+            <span class="card__title" data-ar="نوتة جديدة" data-en="New note">نوتة جديدة</span>
+            <span class="card__desc" data-ar="صفحة فاضية مستنياك، تختار ورقها وتكتب." data-en="A blank page, waiting for you to pick its paper.">صفحة فاضية مستنياك، تختار ورقها وتكتب.</span>
+          </span>
+          <span class="card__arrow">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </span>
+      </span>
+    </button>
+
+    <button class="card " data-action="notes" style="--i:1">
+      <span class="card__inner">
+        <span class="card__glow"></span>
+        <span class="card__top">
+          <span class="ico">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="4.2" y="3.4" width="15.6" height="17.2" rx="2.4" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M8 8.4h8M8 12h8M8 15.6h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+            </svg>
+          </span>
+        </span>
+        <span class="card__body">
+          <span class="card__text">
+            <span class="card__title" data-ar="ملاحظاتي" data-en="My notes">ملاحظاتي</span>
+            <span class="card__desc" data-ar="كل اللي كتبته، مرتّب وارجع له في ثانية." data-en="Everything you wrote, in order, one tap away.">كل اللي كتبته، مرتّب وارجع له في ثانية.</span>
+          </span>
+          <span class="card__arrow">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </span>
+      </span>
+    </button>
+
+    <button class="card " data-action="templates" style="--i:2">
+      <span class="card__inner">
+        <span class="card__glow"></span>
+        <span class="card__top">
+          <span class="ico">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3.2" y="3.2" width="8.4" height="8.4" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
+              <rect x="12.4" y="3.2" width="8.4" height="8.4" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
+              <rect x="3.2" y="12.4" width="8.4" height="8.4" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M13.2 16.6h6.8M16.6 13.2v6.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"/>
+            </svg>
+          </span>
+        </span>
+        <span class="card__body">
+          <span class="card__text">
+            <span class="card__title" data-ar="القوالب" data-en="Templates">القوالب</span>
+            <span class="card__desc" data-ar="قوالب جاهزة تبدأ بيها بدل الصفحة الفاضية." data-en="Ready-made starting points, so you never start blank.">قوالب جاهزة تبدأ بيها بدل الصفحة الفاضية.</span>
+          </span>
+          <span class="card__arrow">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </span>
+      </span>
+    </button>
+
+    <button class="card card--soon" data-action="soon" style="--i:3">
+      <span class="card__inner">
+        <span class="card__glow"></span>
+        <span class="card__top">
+          <span class="ico">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3.6 16.4c3-4.6 5.4 2.2 8.2-1.6 2.1-2.8 3.6-6.2 3.6-6.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              <path d="M17.2 3.4 20.6 6.8 17.2 10.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+            </svg>
+          </span>
+          <span class="badge" data-ar="قريبًا" data-en="Soon">قريبًا</span>
+        </span>
+        <span class="card__body">
+          <span class="card__text">
+            <span class="card__title" data-ar="الرسوم" data-en="Sketches">الرسوم</span>
+            <span class="card__desc" data-ar="ارسم على الهامش بإيدك، جنب الكلام." data-en="Draw in the margin, right next to the words.">ارسم على الهامش بإيدك، جنب الكلام.</span>
+          </span>
+          <span class="card__arrow">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </span>
+      </span>
+    </button>
+
+  </section>
+
+  <footer class="foot">
+    <span data-ar="هامشي · نموذج تجريبي" data-en="Hameshi · prototype">هامشي · نموذج تجريبي</span>
+  </footer>
+</main>
+
+<!-- ============ papers page (full page, not a modal) ============ -->
+<main class="wrap page-papers" id="papersPage" hidden>
+  <div class="papers-head">
+    <button class="backlink" id="papersBack">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-ar="رجوع" data-en="Back">رجوع</span>
+    </button>
+    <p class="papers-eyebrow" data-ar="الورق" data-en="Paper">الورق</p>
+    <h1 class="papers-title" data-ar="كل الأوراق" data-en="All papers">كل الأوراق</h1>
+    <p class="papers-sub" data-ar="سبع ورق، كلهم من نفس عالم هامشي. اختاري اللي تحبي تكتبي عليه وابدئي."
+       data-en="Seven papers, all in the Hameshi world. Pick the one you like writing on and start.">سبع ورق، كلهم من نفس عالم هامشي. اختاري اللي تحبي تكتبي عليه وابدئي.</p>
+  </div>
+
+  <section class="paper-grid" id="paperGrid" aria-label="papers">
+
+      <button class="paper paper--lg" data-style="cream" style="--i:0">
+        <span class="paper__frame">
+          <span class="paper__page pp-cream">
+            <span class="pg__margin"></span>
+            <span class="pg__body">
+              <span class="pg__title" data-ar="أفكار لمقال عن القهوة" data-en="Notes on a coffee essay">أفكار لمقال عن القهوة</span>
+              <span class="pg__text" data-ar="القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع." data-en="Coffee in Cairo is not just a drink, it is a morning ritual that starts before anything else. The whole idea sits in the first sip: who makes it, and what waits at the other side of the cup.">القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع.</span>
+            </span>
+          </span>
+          <span class="paper__check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.8 9.6 17.4 19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="paper__meta">
+          <span class="paper__name" data-ar="ورق كريمي" data-en="Cream paper">ورق كريمي</span>
+          <span class="paper__note" data-ar="سطور منقّطة وتباعد مريح" data-en="Dotted rules, roomy leading">سطور منقّطة وتباعد مريح</span>
+        </span>
+      </button>
+
+      <button class="paper paper--lg" data-style="warm" style="--i:1">
+        <span class="paper__frame">
+          <span class="paper__page pp-warm">
+            <span class="pg__margin"></span>
+            <span class="pg__body">
+              <span class="pg__title" data-ar="أفكار لمقال عن القهوة" data-en="Notes on a coffee essay">أفكار لمقال عن القهوة</span>
+              <span class="pg__text" data-ar="القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع. أسأل: مين اللي بيحضّر؟ وليه بيحضّر بالطريقة دي؟ أسماء المحلات القديمة في القاهرة تستاهل فقرة لوحدها. آخر سطر: الفنجان مش حاجة عابرة، هو بداية الكلام." data-en="Coffee in Cairo is not just a drink, it is a morning ritual that starts before anything else. The whole idea sits in the first sip: who makes it, and what waits at the other side of the cup. The new places open onto a quiet room, and that is what sets them apart from coffee at home. Why does time slow down with the first cup? Maybe the smell opens something in the head before the words come. Chapters: the house, the shop, the street. Ask: who makes it, and why that way? The old café names in Cairo deserve a paragraph of their own. Last line: the cup is not a passing thing, it is where the talking starts.">القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع. أسأل: مين اللي بيحضّر؟ وليه بيحضّر بالطريقة دي؟ أسماء المحلات القديمة في القاهرة تستاهل فقرة لوحدها. آخر سطر: الفنجان مش حاجة عابرة، هو بداية الكلام.</span>
+            </span>
+          </span>
+          <span class="paper__check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.8 9.6 17.4 19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="paper__meta">
+          <span class="paper__name" data-ar="ورق دافئ" data-en="Warm paper">ورق دافئ</span>
+          <span class="paper__note" data-ar="أغمق شوية، وخط أصغر وتباعد أضيق" data-en="Deeper tone, smaller type, tighter leading">أغمق شوية، وخط أصغر وتباعد أضيق</span>
+        </span>
+      </button>
+
+      <button class="paper paper--lg" data-style="wide" style="--i:2">
+        <span class="paper__frame">
+          <span class="paper__page pp-wide">
+            <span class="pg__margin"></span>
+            <span class="pg__body">
+              <span class="pg__title" data-ar="أفكار لمقال عن القهوة" data-en="Notes on a coffee essay">أفكار لمقال عن القهوة</span>
+              <span class="pg__text" data-ar="القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع." data-en="Coffee in Cairo is not just a drink, it is a morning ritual that starts before anything else. The whole idea sits in the first sip: who makes it, and what waits at the other side of the cup.">القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع.</span>
+            </span>
+          </span>
+          <span class="paper__check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.8 9.6 17.4 19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="paper__meta">
+          <span class="paper__name" data-ar="هامش واسع" data-en="Wide margin">هامش واسع</span>
+          <span class="paper__note" data-ar="عمود فاضي على الجناب لملاحظاتك" data-en="An empty side column for your own notes">عمود فاضي على الجناب لملاحظاتك</span>
+        </span>
+      </button>
+
+      <button class="paper paper--lg" data-style="broad" style="--i:3">
+        <span class="paper__frame">
+          <span class="paper__page pp-broad">
+            <span class="pg__margin"></span>
+            <span class="pg__body">
+              <span class="pg__title" data-ar="أفكار لمقال عن القهوة" data-en="Notes on a coffee essay">أفكار لمقال عن القهوة</span>
+              <span class="pg__text" data-ar="قايمة قصيرة قبل ما أبدأ: أول حاجة الفنجان، وبعدين الناس اللي حواليه، وبعدين الشارع اللي فيه المحل. كل واحدة فيهم تستاهل صفحة." data-en="A short list before I start: the first cup, then the desk, then the street.">قايمة قصيرة قبل ما أبدأ: أول حاجة الفنجان، وبعدين الناس اللي حواليه، وبعدين الشارع اللي فيه المحل. كل واحدة فيهم تستاهل صفحة.</span>
+            </span>
+          </span>
+          <span class="paper__check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.8 9.6 17.4 19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="paper__meta">
+          <span class="paper__name" data-ar="مسطّر عريض" data-en="Broad ruled">مسطّر عريض</span>
+          <span class="paper__note" data-ar="سطور بعيدة، للخط الكبير" data-en="Wide lines, made for big handwriting">سطور بعيدة، للخط الكبير</span>
+        </span>
+      </button>
+
+      <button class="paper paper--lg" data-style="dot" style="--i:4">
+        <span class="paper__frame">
+          <span class="paper__page pp-dot">
+            <span class="pg__margin"></span>
+            <span class="pg__body">
+              <span class="pg__title" data-ar="أفكار لمقال عن القهوة" data-en="Notes on a coffee essay">أفكار لمقال عن القهوة</span>
+              <span class="pg__text" data-ar="القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع." data-en="Coffee in Cairo is not just a drink, it is a morning ritual that starts before anything else. The whole idea sits in the first sip: who makes it, and what waits at the other side of the cup.">القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع.</span>
+            </span>
+          </span>
+          <span class="paper__check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.8 9.6 17.4 19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="paper__meta">
+          <span class="paper__name" data-ar="ورق نقطي" data-en="Dot grid">ورق نقطي</span>
+          <span class="paper__note" data-ar="نقط بدل السطور، حرية أكتر" data-en="Dots instead of lines, more freedom">نقط بدل السطور، حرية أكتر</span>
+        </span>
+      </button>
+
+      <button class="paper paper--lg" data-style="grid" style="--i:5">
+        <span class="paper__frame">
+          <span class="paper__page pp-grid">
+            <span class="pg__margin"></span>
+            <span class="pg__body">
+              <span class="pg__title" data-ar="أفكار لمقال عن القهوة" data-en="Notes on a coffee essay">أفكار لمقال عن القهوة</span>
+              <span class="pg__text" data-ar="قايمة قصيرة قبل ما أبدأ: أول حاجة الفنجان، وبعدين الناس اللي حواليه، وبعدين الشارع اللي فيه المحل. كل واحدة فيهم تستاهل صفحة." data-en="A short list before I start: the first cup, then the desk, then the street.">قايمة قصيرة قبل ما أبدأ: أول حاجة الفنجان، وبعدين الناس اللي حواليه، وبعدين الشارع اللي فيه المحل. كل واحدة فيهم تستاهل صفحة.</span>
+            </span>
+          </span>
+          <span class="paper__check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.8 9.6 17.4 19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="paper__meta">
+          <span class="paper__name" data-ar="مربّعات" data-en="Graph">مربّعات</span>
+          <span class="paper__note" data-ar="مربّعات خفيفة للرسوم والحسابات" data-en="Light squares for sketches and sums">مربّعات خفيفة للرسوم والحسابات</span>
+        </span>
+      </button>
+
+      <button class="paper paper--lg" data-style="blank" style="--i:6">
+        <span class="paper__frame">
+          <span class="paper__page pp-blank">
+            <span class="pg__margin"></span>
+            <span class="pg__body">
+              <span class="pg__title" data-ar="أفكار لمقال عن القهوة" data-en="Notes on a coffee essay">أفكار لمقال عن القهوة</span>
+              <span class="pg__text" data-ar="ورق سادة، مفيش خطوط. اللي بيحب يكتب بحرية، أو يرسم، أو يسيبه فاضي ويرجعله بعدين. نفس لون الورق ونفس الملمس، بس من غير سطور." data-en="A short list before I start: the first cup, then the desk, then the street.">ورق سادة، مفيش خطوط. اللي بيحب يكتب بحرية، أو يرسم، أو يسيبه فاضي ويرجعله بعدين. نفس لون الورق ونفس الملمس، بس من غير سطور.</span>
+            </span>
+          </span>
+          <span class="paper__check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.8 9.6 17.4 19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="paper__meta">
+          <span class="paper__name" data-ar="ورق سادة" data-en="Blank paper">ورق سادة</span>
+          <span class="paper__note" data-ar="نفس الورق، من غير سطور" data-en="Same paper, no rules">نفس الورق، من غير سطور</span>
+        </span>
+      </button>
+
+  </section>
+
+  <div class="papers-foot">
+    <p class="sheet__hint" id="styleHintPage" data-ar="لسه مختارتش ورق." data-en="No paper picked yet.">لسه مختارتش ورق.</p>
+    <button class="btn btn--primary" id="startBtnPage" disabled>
+      <span data-ar="ابدأ الكتابة" data-en="Start writing">ابدأ الكتابة</span>
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</main>
+
+<!-- ============ templates page ============ -->
+<main class="wrap page-templates" id="templatesPage" hidden>
+  <div class="papers-head">
+    <button class="backlink" id="templatesBack">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-ar="رجوع" data-en="Back">رجوع</span>
+    </button>
+    <p class="papers-eyebrow" data-ar="البداية" data-en="Starting points">البداية</p>
+    <h1 class="papers-title" data-ar="قوالب جاهزة" data-en="Ready-made templates">قوالب جاهزة</h1>
+    <p class="papers-sub" data-ar="اختاري قالب، يفتح نوتة كاملة تقدري تكتبي فيها من أول سطر."
+       data-en="Pick a template. It opens a full note you can write in from the first line.">اختاري قالب، يفتح نوتة كاملة تقدري تكتبي فيها من أول سطر.</p>
+  </div>
+
+  <section class="tpl-grid" id="tplGrid" aria-label="templates"></section>
+
+  <button class="tpl-own" id="tplOwn" type="button">
+    <span class="tpl-own__ic" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M5 4.5h9.5L19 9v10.5H5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 4.5V9h4.5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+    </span>
+    <span class="tpl-own__txt">
+      <span class="tpl-own__t" data-ar="حوّلي نوتة لقالب" data-en="Turn a note into a template">حوّلي نوتة لقالب</span>
+      <span class="tpl-own__d" data-ar="اختاري نوتة من ملاحظاتك وتتحفظ كقالب." data-en="Pick one of your notes and it is saved as a template.">اختاري نوتة من ملاحظاتك وتتحفظ كقالب.</span>
+    </span>
+    <span class="tpl-own__go" aria-hidden="true">‹</span>
+  </button>
+</main>
+
+<!-- ============ notes page (a stack of papers, not a list) ============ -->
+<main class="wrap page-notes" id="notesPage" hidden>
+  <div class="notes-head">
+    <button class="backlink" id="notesBack">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-ar="رجوع" data-en="Back">رجوع</span>
+    </button>
+    <p class="papers-eyebrow" data-ar="دفاترك" data-en="Your notebooks">دفاترك</p>
+    <h1 class="papers-title" data-ar="ملاحظاتي" data-en="My notes">ملاحظاتي</h1>
+    <p class="papers-sub" data-ar="كل نوتة على الورق اللي كتبتيه عليه. دوسي على أي واحدة تفتح زي ما سيبتيها."
+       data-en="Every note, on the paper you wrote it on. Tap one and it opens where you left it.">كل نوتة على الورق اللي كتبتيه عليه. دوسي على أي واحدة تفتح زي ما سيبتيها.</p>
+  </div>
+
+  <div class="notes-find">
+    <input class="notes-find__input" id="noteSearch" type="search" inputmode="search"
+           placeholder="دوّري في ملاحظاتك" data-ph-ar="دوّري في ملاحظاتك" data-ph-en="Search your notes"
+           aria-label="بحث">
+    <div class="catchips" id="catChips" role="tablist" aria-label="التصنيفات"></div>
+  </div>
+
+  <section class="note-stack" id="noteStack" aria-label="notes"></section>
+
+  <section class="notes-empty" id="notesEmpty" hidden>
+    <div class="empty-sheet">
+      <span class="paper__page pp-cream">
+        <span class="pg__margin"></span>
+        <span class="pg__body">
+          <span class="empty-sheet__mark" aria-hidden="true"><b></b><i></i></span>
+          <span class="empty-sheet__text" data-ar="الصفحة لسه فاضية، ومستنياك."
+             data-en="The page is still blank, waiting for you.">الصفحة لسه فاضية، ومستنياك.</span>
+        </span>
+      </span>
+    </div>
+    <p class="notes-empty__sub" data-ar="أول نوتة بتاعتك تبدأ من هنا. اختار ورقك واكتب."
+       data-en="Your first note starts here. Pick your paper and write.">أول نوتة بتاعتك تبدأ من هنا. اختار ورقك واكتب.</p>
+    <button class="btn btn--primary" id="emptyNew">
+      <span data-ar="نوتة جديدة" data-en="New note">نوتة جديدة</span>
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </section>
+
+  <div class="notes-foot">
+    <button class="btn btn--primary" id="notesNew">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      <span data-ar="نوتة جديدة" data-en="New note">نوتة جديدة</span>
+    </button>
+  </div>
+</main>
+
+<!-- ============ writing screen ============ -->
+<main class="write" id="writePage" hidden>
+  <div class="wbar">
+    <button class="wbar__back" id="writeBack">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-ar="رجوع" data-en="Back">رجوع</span>
+    </button>
+
+    <input class="wbar__title" id="noteTitle" aria-label="title" spellcheck="false" placeholder="العنوان" data-ph-ar="العنوان" data-ph-en="Title" />
+
+    <button class="wbar__save" id="saveState" type="button" aria-label="save">
+      <i></i>
+      <span data-ar="محفوظ" data-en="Saved">محفوظ</span>
+    </button>
+
+    <button class="wbar__cat" id="catBtn" type="button" aria-label="التصنيف" title="التصنيف">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.6 12.4 11 6a2 2 0 0 1 1.4-.6h5.2a2 2 0 0 1 2 2v5.2a2 2 0 0 1-.6 1.4l-6.4 6.4a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="15.4" cy="8.6" r="1.3" fill="currentColor"/></svg>
+      <span class="wbar__catname" id="catBtnName"></span>
+    </button>
+
+    <button class="wbar__as" id="saveAs" type="button">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.6v9.4M8.4 10.6 12 14.2l3.6-3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 16.4v1.9a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2v-1.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span data-ar="حفظ باسم" data-en="Save as">حفظ باسم</span>
+    </button>
+  </div>
+
+  <div class="write__stage">
+    <div class="paper__page wnote pp-cream" id="notePaper">
+      <div class="pg__margin">
+        <textarea class="wnote__mnote" id="marginNote" spellcheck="false" data-ph-ar="هامش" data-ph-en="Margin" placeholder="هامش"></textarea>
+      </div>
+      <div class="pg__body">
+        <div class="wnote__text doc" id="noteText" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="false" data-ph-ar="اكتب من أول سطر…" data-ph-en="Start on the first line…" data-ph="اكتب من أول سطر…"></div>
+        <svg class="inklayer" id="inkLayer" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+    </div>
+  </div>
+
+
+  <button class="inkdone" id="inkDone" type="button" hidden data-ar="خلصت" data-en="Done">خلصت</button>
+
+  <!-- editor toolbar: top on wide screens, bottom on narrow -->
+  <input type="file" id="imgInput" accept="image/*" hidden>
+  <input type="file" id="pdfInput" accept="application/pdf" hidden>
+  <div class="wtools" id="wtools" role="toolbar" aria-label="tools">
+    <div class="wtools__row">
+      <button class="wtool wtool--hist" data-hist="undo" aria-label="تراجع" title="تراجع" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6.5 19.5 11 15 15.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 11h-8.3a5.3 5.3 0 0 0 0 10.6H14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="wtool wtool--hist" data-hist="redo" aria-label="إعادة" title="إعادة" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 6.5 4.5 11 9 15.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 11h8.3a5.3 5.3 0 0 1 0 10.6H10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <span class="wtool__div" aria-hidden="true"></span>
+      <button class="wtool" data-cmd="bold" aria-label="bold" title="عريض"><b>B</b></button>
+      <button class="wtool" data-cmd="italic" aria-label="italic" title="مائل"><i>I</i></button>
+      <button class="wtool wtool--label" data-pop="font" aria-expanded="false" aria-controls="fontPop"><span data-ar="الخط" data-en="Font">الخط</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="wtool" data-cmd="image" aria-label="image" title="صورة"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.6" stroke="currentColor" stroke-width="1.6"/><circle cx="8.6" cy="9.8" r="1.6" stroke="currentColor" stroke-width="1.5"/><path d="m4.6 17 4.8-4.4 3.6 3.2 2.9-2.4 3.5 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="wtool wtool--more" data-pop="more" aria-label="more" aria-expanded="false" aria-controls="morePop"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="6" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="18" cy="12" r="1.6" fill="currentColor"/></svg></button>
+    </div>
+
+    <div class="wtools__pop wtools__pop--font" id="fontPop" hidden>
+      <p class="wtools__pop-title" data-ar="شكل الخط" data-en="Typeface">شكل الخط</p>
+      <div class="fontlist">
+        <button class="fontrow" data-font="'IBM Plex Sans Arabic',sans-serif" style="font-family:'IBM Plex Sans Arabic'"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'IBM Plex Sans Arabic'" data-ar="خط الواجهة" data-en="Interface">خط الواجهة</span></button>
+        <button class="fontrow" data-font="'Amiri',serif" style="font-family:'Amiri'"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Amiri'" data-ar="أميري" data-en="Amiri">أميري</span></button>
+        <button class="fontrow" data-font="'Cairo',sans-serif" style="font-family:'Cairo'"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Cairo'" data-ar="القاهرة" data-en="Cairo">القاهرة</span></button>
+        <button class="fontrow" data-font="'Reem Kufi',sans-serif" style="font-family:'Reem Kufi'"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Reem Kufi'" data-ar="ريم كوفي" data-en="Reem Kufi">ريم كوفي</span></button>
+        <button class="fontrow" data-font="'Aref Ruqaa',serif" style="font-family:'Aref Ruqaa'"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Aref Ruqaa'" data-ar="عارف رقعة" data-en="Aref Ruqaa">عارف رقعة</span></button>
+      </div>
+      <p class="wtools__pop-title wtools__pop-title--sep" data-ar="حجم الخط" data-en="Text size">حجم الخط</p>
+      <div class="sizeset" id="sizeSet">
+          <button class="sizeset__b" data-size="10">10</button>
+          <button class="sizeset__b" data-size="12">12</button>
+          <button class="sizeset__b" data-size="14">14</button>
+          <button class="sizeset__b" data-size="16">16</button>
+          <button class="sizeset__b" data-size="18">18</button>
+          <button class="sizeset__b" data-size="20">20</button>
+          <button class="sizeset__b" data-size="24">24</button>
+          <button class="sizeset__b" data-size="28">28</button>
+          <button class="sizeset__b" data-size="32">32</button>
+          <button class="sizeset__b" data-size="40">40</button>
+          <button class="sizeset__b" data-size="48">48</button>
+      </div>
+    </div>
+
+    <div class="wtools__pop wtools__pop--more" id="morePop" hidden>
+      <p class="wtools__pop-title" data-ar="كل الأدوات" data-en="All tools">كل الأدوات</p>
+      <div class="moregroups">
+        <div class="moregroup">
+          <p class="moregroup__title" data-ar="الشكل" data-en="Looks">الشكل</p>
+          <div class="moregroup__items">
+            <button class="chip" data-cmd="underline"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.6 9.2h10.8" stroke-width="3.1"/><path d="M4.4 16h15.2"/></svg><span data-ar="خط تحت" data-en="Underline">خط تحت</span></button>
+            <button class="chip" data-cmd="strike"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 12h10" stroke-width="3.1"/><path d="M3 12h18"/></svg><span data-ar="يتوسطه خط" data-en="Strikethrough">يتوسطه خط</span></button>
+            <button class="chip" data-cmd="highlight"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19.4h14"/><path d="M8 16.2 16.6 7.6" stroke-width="3.4"/></svg><span data-ar="تظليل" data-en="Highlight">تظليل</span></button>
+            <button class="chip" data-cmd="align-start"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M8 12h12M11.5 17.5h8.5"/></svg><span data-ar="لليمين" data-en="Start">لليمين</span></button>
+            <button class="chip" data-cmd="align-center"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9 12h6M6.5 17.5h11"/></svg><span data-ar="وسط" data-en="Centre">وسط</span></button>
+            <button class="chip" data-cmd="align-end"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M4 12h12M4 17.5h8.5"/></svg><span data-ar="للشمال" data-en="End">للشمال</span></button>
+          </div>
+          <p class="moregroup__title moregroup__title--sub" data-ar="لون النص" data-en="Text colour">لون النص</p>
+          <div class="swatches" id="swatches">
+            <button class="swatch" data-color="#2A241C" style="--sw:#2A241C" aria-label="charcoal"></button>
+            <button class="swatch" data-color="#C4712A" style="--sw:#C4712A" aria-label="orange"></button>
+            <button class="swatch" data-color="#7C746A" style="--sw:#7C746A" aria-label="grey"></button>
+            <button class="swatch" data-color="#8A3B2E" style="--sw:#8A3B2E" aria-label="deep red"></button>
+            <label class="swatch swatch--any" id="anyColor" style="--sw:#2A241C" title="أي لون">
+              <input type="color" id="colorInput" value="#2A241C" aria-label="أي لون">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            </label>
+          </div>
+        </div>
+        <div class="moregroup">
+          <p class="moregroup__title" data-ar="قوائم" data-en="Lists">قوائم</p>
+          <div class="moregroup__items">
+            <button class="chip" data-cmd="ul"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.4" cy="7" r="1.5" fill="currentColor" stroke="none"/><circle cx="5.4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="5.4" cy="17" r="1.5" fill="currentColor" stroke="none"/><path d="M9.8 7h9.6M9.8 12h9.6M9.8 17h9.6"/></svg><span data-ar="نقاط" data-en="Bullets">نقاط</span></button>
+            <button class="chip" data-cmd="ol"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><text x="2.6" y="9.6" font-size="8" font-weight="600" fill="currentColor" stroke="none">1</text><text x="2.6" y="19.8" font-size="8" font-weight="600" fill="currentColor" stroke="none">2</text><path d="M10 7.2h9.4M10 17.4h9.4"/></svg><span data-ar="أرقام" data-en="Numbers">أرقام</span></button>
+            <button class="chip" data-cmd="chk"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.4" y="4.4" width="6.4" height="6.4" rx="1.7"/><path d="M5.1 7.6l1.4 1.4 2.3-2.7"/><path d="M12.8 7.6h7"/><rect x="3.4" y="13.6" width="6.4" height="6.4" rx="1.7"/><path d="M12.8 16.8h7"/></svg><span data-ar="مهام" data-en="Checklist">مهام</span></button>
+          </div>
+        </div>
+        <div class="moregroup">
+          <p class="moregroup__title" data-ar="إدراج" data-en="Insert">إدراج</p>
+          <div class="moregroup__items">
+            <button class="chip" data-cmd="pdf"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.6h6.6L18 8v12.4H7z"/><path d="M13.4 3.8V8H18"/></svg><span data-ar="ملف PDF" data-en="PDF file">ملف PDF</span></button>
+            <button class="chip" data-cmd="code"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.4 8.2-4.1 3.8 4.1 3.8M14.6 8.2l4.1 3.8-4.1 3.8"/></svg><span data-ar="كود" data-en="Code block">كود</span></button>
+            <button class="chip" data-cmd="note"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.6" y="4" width="14.8" height="16" rx="4.2"/><path d="M12 8.6v4.6"/><circle cx="12" cy="16.4" r="1" fill="currentColor" stroke="none"/></svg><span data-ar="ملحوظة مهمة" data-en="Important note">ملحوظة مهمة</span></button>
+            <button class="chip" data-cmd="table"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.6" y="4.6" width="16.8" height="14.8" rx="2.2"/><path d="M3.6 9.6h16.8M3.6 14.6h16.8M9.6 4.6v14.8M15 4.6v14.8"/></svg><span data-ar="جدول" data-en="Table">جدول</span></button>
+            <button class="chip" data-cmd="progress"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.4" y="9.6" width="17.2" height="4.8" rx="2.4"/><path d="M3.4 12h9.2" stroke-width="3.4"/></svg><span data-ar="تقدّم" data-en="Progress">تقدّم</span></button>
+          </div>
+          <div class="moregroup__items moregroup__items--stack">
+            <button class="chip" data-cmd="rect"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.8" y="6.6" width="16.4" height="10.8" rx="1.9"/></svg><span data-ar="مستطيل" data-en="Rectangle">مستطيل</span></button>
+            <button class="chip" data-cmd="circle"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.2"/></svg><span data-ar="دائرة" data-en="Circle">دائرة</span></button>
+            <button class="chip" data-cmd="arrow"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.6 12H4.4M9.2 7.2 4.4 12l4.8 4.8"/></svg><span data-ar="سهم" data-en="Arrow">سهم</span></button>
+            <button class="chip" data-cmd="line"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16" stroke-width="2.4"/></svg><span data-ar="خط" data-en="Line">خط</span></button>
+          </div>
+        </div>
+        <div class="moregroup">
+          <p class="moregroup__title" data-ar="رسم" data-en="Draw">رسم</p>
+          <div class="moregroup__items">
+            <button class="chip" data-cmd="pen" aria-pressed="false"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z"/><path d="M13.7 7.3l3 3"/></svg><span data-ar="قلم" data-en="Pen">قلم</span></button>
+            <button class="chip" data-cmd="eraser" aria-pressed="false"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 19.8h11M6.3 15.4l7.7-7.7a2 2 0 0 1 2.8 0l1.5 1.5a2 2 0 0 1 0 2.8l-6 6H9.3z"/></svg><span data-ar="ممحاة" data-en="Eraser">ممحاة</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ============ note style sheet ============ -->
+<div class="sheet" id="styleSheet" hidden>
+  <div class="sheet__scrim" data-close></div>
+  <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="styleTitle">
+    <div class="sheet__head">
+      <div>
+        <h2 class="sheet__title" id="styleTitle" data-ar="شكل النوتة" data-en="Note style">شكل النوتة</h2>
+        <p class="sheet__sub" data-ar="اختاري الورق اللي تحبي تكتبي عليه. تقدري تغيّريه في أي وقت."
+           data-en="Pick the paper you like writing on. You can change it any time.">اختاري الورق اللي تحبي تكتبي عليه. تقدري تغيّريه في أي وقت.</p>
+      </div>
+      <button class="xbtn" data-close aria-label="close">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="papers" id="papers">
+
+      <button class="paper" data-style="cream" style="--i:0">
+        <span class="paper__frame">
+          <span class="paper__page pp-cream">
+            <span class="pg__margin"></span>
+            <span class="pg__body">
+              <span class="pg__title" data-ar="أفكار لمقال عن القهوة" data-en="Notes on a coffee essay">أفكار لمقال عن القهوة</span>
+              <span class="pg__text" data-ar="القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع." data-en="Coffee in Cairo is not just a drink, it is a morning ritual that starts before anything else. The whole idea sits in the first sip: who makes it, and what waits at the other side of the cup.">القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع.</span>
+            </span>
+          </span>
+          <span class="paper__check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.8 9.6 17.4 19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="paper__meta">
+          <span class="paper__name" data-ar="ورق كريمي" data-en="Cream paper">ورق كريمي</span>
+          <span class="paper__note" data-ar="سطور منقّطة وتباعد مريح" data-en="Dotted rules, roomy leading">سطور منقّطة وتباعد مريح</span>
+        </span>
+      </button>
+
+      <button class="paper" data-style="warm" style="--i:1">
+        <span class="paper__frame">
+          <span class="paper__page pp-warm">
+            <span class="pg__margin"></span>
+            <span class="pg__body">
+              <span class="pg__title" data-ar="أفكار لمقال عن القهوة" data-en="Notes on a coffee essay">أفكار لمقال عن القهوة</span>
+              <span class="pg__text" data-ar="القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع. أسأل: مين اللي بيحضّر؟ وليه بيحضّر بالطريقة دي؟ أسماء المحلات القديمة في القاهرة تستاهل فقرة لوحدها. آخر سطر: الفنجان مش حاجة عابرة، هو بداية الكلام." data-en="Coffee in Cairo is not just a drink, it is a morning ritual that starts before anything else. The whole idea sits in the first sip: who makes it, and what waits at the other side of the cup. The new places open onto a quiet room, and that is what sets them apart from coffee at home. Why does time slow down with the first cup? Maybe the smell opens something in the head before the words come. Chapters: the house, the shop, the street. Ask: who makes it, and why that way? The old café names in Cairo deserve a paragraph of their own. Last line: the cup is not a passing thing, it is where the talking starts.">القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع. أسأل: مين اللي بيحضّر؟ وليه بيحضّر بالطريقة دي؟ أسماء المحلات القديمة في القاهرة تستاهل فقرة لوحدها. آخر سطر: الفنجان مش حاجة عابرة، هو بداية الكلام.</span>
+            </span>
+          </span>
+          <span class="paper__check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.8 9.6 17.4 19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="paper__meta">
+          <span class="paper__name" data-ar="ورق دافئ" data-en="Warm paper">ورق دافئ</span>
+          <span class="paper__note" data-ar="أغمق شوية، وخط أصغر وتباعد أضيق" data-en="Deeper tone, smaller type, tighter leading">أغمق شوية، وخط أصغر وتباعد أضيق</span>
+        </span>
+      </button>
+
+      <button class="paper" data-style="wide" style="--i:2">
+        <span class="paper__frame">
+          <span class="paper__page pp-wide">
+            <span class="pg__margin"></span>
+            <span class="pg__body">
+              <span class="pg__title" data-ar="أفكار لمقال عن القهوة" data-en="Notes on a coffee essay">أفكار لمقال عن القهوة</span>
+              <span class="pg__text" data-ar="القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع." data-en="Coffee in Cairo is not just a drink, it is a morning ritual that starts before anything else. The whole idea sits in the first sip: who makes it, and what waits at the other side of the cup.">القهوة في مصر مش بس مشروب، هي طقس صباحي بيبدأ قبل أي حاجة تانية. الفكرة كلها في أول رشفة: مين اللي بيحضّرها، وإيه اللي على الطرف التاني من الفنجان. المحلات الجديدة بتفتح على مساحة هادية، وده اللي بيميّزها عن القهوة اللي في البيت. ليه بنحس إن الوقت بيهدى مع أول فنجان؟ يمكن عشان الريحة بتفتح حاجة في الدماغ قبل الكلام. أفكار للفصول: البيت، المحل، والشارع.</span>
+            </span>
+          </span>
+          <span class="paper__check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.8 9.6 17.4 19 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </span>
+        <span class="paper__meta">
+          <span class="paper__name" data-ar="هامش واسع" data-en="Wide margin">هامش واسع</span>
+          <span class="paper__note" data-ar="عمود فاضي على الجناب لملاحظاتك" data-en="An empty side column for your own notes">عمود فاضي على الجناب لملاحظاتك</span>
+        </span>
+      </button>
+
+    </div>
+
+    <div class="papers__more">
+      <button class="papers__all" id="allPapers">
+        <span data-ar="كل الأوراق" data-en="All papers">كل الأوراق</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div class="sheet__foot">
+      <p class="sheet__hint" id="styleHint" data-ar="لسه مختارتش ورق." data-en="No paper picked yet.">لسه مختارتش ورق.</p>
+      <button class="btn btn--primary" id="startBtn" disabled>
+        <span data-ar="ابدأ الكتابة" data-en="Start writing">ابدأ الكتابة</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ table sheet ============ -->
+<div class="sheet" id="tableSheet" hidden>
+  <div class="sheet__scrim" data-close></div>
+  <div class="sheet__panel sheet__panel--sm" role="dialog" aria-modal="true" aria-labelledby="tableTitle">
+    <div class="sheet__head">
+      <div>
+        <h2 class="sheet__title" id="tableTitle" data-ar="جدول" data-en="Table">جدول</h2>
+        <p class="sheet__sub" data-ar="اختار الصفوف والأعمدة. تقدر تزوّد أو تشيل بعد كده." data-en="Pick the rows and columns. You can add or remove later.">اختار الصفوف والأعمدة. تقدر تزوّد أو تشيل بعد كده.</p>
+      </div>
+      <button class="xbtn" data-close aria-label="close">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <p class="pick__label" data-ar="الصفوف" data-en="Rows">الصفوف</p>
+    <div class="numrow" id="rowPick">
+      <button class="numb" data-n="1" type="button">1</button>
+      <button class="numb is-on" data-n="2" type="button">2</button>
+      <button class="numb" data-n="3" type="button">3</button>
+      <button class="numb" data-n="4" type="button">4</button>
+      <button class="numb" data-n="5" type="button">5</button>
+      <button class="numb" data-n="6" type="button">6</button>
+    </div>
+
+    <p class="pick__label" data-ar="الأعمدة" data-en="Columns">الأعمدة</p>
+    <div class="numrow" id="colPick">
+      <button class="numb" data-n="1" type="button">1</button>
+      <button class="numb is-on" data-n="2" type="button">2</button>
+      <button class="numb" data-n="3" type="button">3</button>
+      <button class="numb" data-n="4" type="button">4</button>
+      <button class="numb" data-n="5" type="button">5</button>
+    </div>
+
+    <div class="sheet__foot">
+      <button class="btn btn--primary btn--block" id="tableGo" type="button">
+        <span data-ar="إضافة الجدول" data-en="Add the table">إضافة الجدول</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="pSheet" hidden>
+  <div class="sheet__scrim" data-close></div>
+  <div class="sheet__panel sheet__panel--sm" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+    <div class="sheet__head">
+      <div>
+        <h2 class="sheet__title" id="pTitle" data-ar="الأرقام" data-en="The numbers">الأرقام</h2>
+        <p class="sheet__sub" data-ar="اكتبي الأرقام، والباقي عليّا." data-en="Write the numbers; I will do the rest.">اكتبي الأرقام، والباقي عليّا.</p>
+      </div>
+      <button class="xbtn" data-close aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <p class="pick__label" data-ar="الشكل" data-en="Shape">الشكل</p>
+    <div class="shaperow" id="pShape">
+      <button class="shapeb is-on" data-shape="progress" type="button"><span data-ar="تقدّم" data-en="Progress">تقدّم</span></button>
+      <button class="shapeb" data-shape="course" type="button"><span data-ar="كورس" data-en="Course">كورس</span></button>
+      <button class="shapeb" data-shape="budget" type="button"><span data-ar="ميزانية" data-en="Budget">ميزانية</span></button>
+    </div>
+
+    <p class="pick__label" data-ar="الاسم" data-en="Name">الاسم</p>
+    <input class="pinput" id="pName" type="text" data-ph-ar="مصاريف الكورس" data-ph-en="Course costs" placeholder="مصاريف الكورس" autocomplete="off">
+
+    <div class="pfields" id="pFields">
+      <label class="pfield"><span class="pfield__l" id="pLblTotal" data-ar="الإجمالي" data-en="Total">الإجمالي</span><input class="pinput pinput--num" id="pTotal" type="text" inputmode="numeric" autocomplete="off"></label>
+      <label class="pfield"><span class="pfield__l" id="pLblDone" data-ar="خلصت" data-en="Done">خلصت</span><input class="pinput pinput--num" id="pDone" type="text" inputmode="numeric" autocomplete="off"></label>
+      <div class="prow" id="pRowWeek" hidden>
+        <label class="pfield"><span class="pfield__l" data-ar="في الأسبوع" data-en="A week">في الأسبوع</span><input class="pinput pinput--num" id="pWeek" type="text" inputmode="numeric" autocomplete="off"></label>
+        <p class="pfield__hint" data-ar="عشان أحسبلك هتخلصي إمتي" data-en="so I can work out when you finish">عشان أحسبلك هتخلصي إمتي</p>
+      </div>
+    </div>
+
+    <div class="sheet__foot">
+      <button class="btn btn--primary btn--block" id="pGo" type="button">
+        <span data-ar="حطي البلوك" data-en="Place the block">حطي البلوك</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ save-as sheet ============ -->
+<div class="sheet" id="tplPickSheet" hidden>
+  <div class="sheet__scrim" data-close></div>
+  <div class="sheet__panel sheet__panel--sm" role="dialog" aria-modal="true" aria-labelledby="tplPickTitle">
+    <div class="sheet__head">
+      <div>
+        <h2 class="sheet__title" id="tplPickTitle" data-ar="اختاري نوتة" data-en="Pick a note">اختاري نوتة</h2>
+        <p class="sheet__sub" data-ar="النوتة بتتحفظ كقالب، وأي تعديل بعد كده مش بيرجع عليها." data-en="The note is saved as a template. Editing the template never changes the note.">النوتة بتتحفظ كقالب، وأي تعديل بعد كده مش بيرجع عليها.</p>
+      </div>
+      <button class="xbtn" data-close aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="tpl-pick" id="tplPickList"></div>
+  </div>
+</div>
+
+<div class="sheet" id="catSheet" hidden>
+  <div class="sheet__scrim" data-close></div>
+  <div class="sheet__panel sheet__panel--sm" role="dialog" aria-modal="true" aria-labelledby="catTitle">
+    <div class="sheet__head">
+      <div>
+        <h2 class="sheet__title" id="catTitle" data-ar="تصنيف النوتة" data-en="Note category">تصنيف النوتة</h2>
+        <p class="sheet__sub" data-ar="اختاري تصنيف، أو اكتبي اسم جديد." data-en="Pick a category, or write a new name.">اختاري تصنيف، أو اكتبي اسم جديد.</p>
+      </div>
+      <button class="xbtn" data-close aria-label="إغلاق">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="catchips catchips--sheet" id="catSheetChips"></div>
+    <div class="catnew">
+      <input class="catnew__input" id="catNewName" type="text" placeholder="اسم تصنيف جديد" data-ph-ar="اسم تصنيف جديد" data-ph-en="New category name" aria-label="اسم تصنيف جديد">
+      <button class="catnew__add" id="catNewAdd" type="button" data-ar="إضافة" data-en="Add">إضافة</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="saveSheet" hidden>
+  <div class="sheet__scrim" data-close></div>
+  <div class="sheet__panel sheet__panel--sm" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+    <div class="sheet__head">
+      <div>
+        <h2 class="sheet__title" id="saveTitle" data-ar="حفظ باسم" data-en="Save as">حفظ باسم</h2>
+        <p class="sheet__sub" data-ar="سمّي النوتة، واختار تحب تحفظها إزاي." data-en="Name the note, and pick how to save it.">سمّي النوتة، واختار تحب تحفظها إزاي.</p>
+      </div>
+      <button class="xbtn" data-close aria-label="close">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <label class="field">
+      <span data-ar="الاسم" data-en="Name">الاسم</span>
+      <input id="saveName" type="text" spellcheck="false" placeholder="اسم النوتة" data-ph-ar="اسم النوتة" data-ph-en="Note name" />
+    </label>
+
+    <div class="fmtlist" id="fmtList" role="radiogroup" aria-label="format">
+      <button class="fmt is-on" data-fmt="note" type="button" role="radio" aria-checked="true">
+        <span class="fmt__ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4.4h9.4L19 8v11.6H6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 9.4h6M9 12.6h6M9 15.8h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+        <span class="fmt__txt"><b data-ar="النوتة" data-en="The note">النوتة</b><small data-ar="تتحفظ في هامشي على الجهاز ده" data-en="Saved in Hameshi on this device">تتحفظ في هامشي على الجهاز ده</small></span>
+        <span class="fmt__tick"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5.6 12.4 4.2 4.2 8.6-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+      <button class="fmt" data-fmt="pdf" type="button" role="radio" aria-checked="false">
+        <span class="fmt__ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3.6h6.6L18 8v12.4H7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.4 3.8V8H18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+        <span class="fmt__txt"><b data-ar="PDF" data-en="PDF">PDF</b><small data-ar="صفحة كاملة، تتبعت أو تتطبع" data-en="A full page to send or print">صفحة كاملة، تتبعت أو تتطبع</small></span>
+        <span class="fmt__tick"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5.6 12.4 4.2 4.2 8.6-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+      <button class="fmt" data-fmt="png" type="button" role="radio" aria-checked="false">
+        <span class="fmt__ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.6" y="5.2" width="16.8" height="13.6" rx="2.4" stroke="currentColor" stroke-width="1.6"/><circle cx="8.6" cy="10" r="1.5" stroke="currentColor" stroke-width="1.4"/><path d="m5 17 4.8-4.4 3.4 3 2.9-2.4 3.4 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <span class="fmt__txt"><b data-ar="صورة PNG" data-en="PNG image">صورة PNG</b><small data-ar="صورة للصفحة تبعتها على واتساب" data-en="A picture of the page for WhatsApp">صورة للصفحة تبعتها على واتساب</small></span>
+        <span class="fmt__tick"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5.6 12.4 4.2 4.2 8.6-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </button>
+    </div>
+
+    <div class="sheet__foot">
+      <button class="btn btn--primary btn--block" id="saveGo" type="button">
+        <span data-ar="حفظ" data-en="Save">حفظ</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ login sheet ============ -->
+<div class="sheet" id="loginSheet" hidden>
+  <div class="sheet__scrim" data-close></div>
+  <div class="sheet__panel sheet__panel--sm" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="sheet__head">
+      <div>
+        <h2 class="sheet__title" id="loginTitle" data-ar="دخول" data-en="Log in">دخول</h2>
+        <p class="sheet__sub" data-ar="نوتاتك مستنياك على كل أجهزتك." data-en="Your notes, waiting on every device.">نوتاتك مستنياك على كل أجهزتك.</p>
+      </div>
+      <button class="xbtn" data-close aria-label="close">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <form class="form" id="loginForm">
+      <label class="field">
+        <span data-ar="البريد الإلكتروني" data-en="Email">البريد الإلكتروني</span>
+        <input type="email" placeholder="name@mail.com" autocomplete="username" />
+      </label>
+      <label class="field">
+        <span data-ar="كلمة السر" data-en="Password">كلمة السر</span>
+        <input type="password" placeholder="••••••••" autocomplete="current-password" />
+      </label>
+      <button class="btn btn--primary btn--block" type="submit" data-ar="دخول" data-en="Log in">دخول</button>
+      <p class="form__fine" data-ar="ده بروتو للتصميم، الحسابات لسه مش متوصّلة." data-en="Design prototype. Accounts aren't wired up yet.">ده بروتو للتصميم، الحسابات لسه مش متوصّلة.</p>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span></span></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="JS/scene.js"></script>
+<script src="/JS/sync.js"></script>
+  <script src="JS/app.js"></script>
+</body>
+</html>
