@@ -552,17 +552,40 @@
             <button class="chip" data-cmd="pen" aria-pressed="false"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z"/><path d="M13.7 7.3l3 3"/></svg><span data-ar="قلم" data-en="Pen">قلم</span></button>
             <button class="chip" data-cmd="eraser" aria-pressed="false"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 19.8h11M6.3 15.4l7.7-7.7a2 2 0 0 1 2.8 0l1.5 1.5a2 2 0 0 1 0 2.8l-6 6H9.3z"/></svg><span data-ar="ممحاة" data-en="Eraser">ممحاة</span></button>
           </div>
-          <p class="moregroup__title moregroup__title--sub" data-ar="سُمك القلم" data-en="Pen width">سُمك القلم</p>
-          <div class="moregroup__items skink" id="inkWidths">
+        </div>
+      </div>
+    </div>
+
+    <div class="wtools__pop wtools__pop--ink" id="inkPop" hidden>
+      <div class="inkpop__head">
+        <p class="wtools__pop-title" id="inkPopTitle" data-ar="القلم" data-en="Pen">القلم</p>
+        <button class="inkpop__x" data-ink-close type="button" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="inkpop__body" id="inkPenTools">
+        <div class="inkrow">
+          <span class="inkrow__label" data-ar="السُمك" data-en="Width">السُمك</span>
+          <div class="moregroup__items" id="inkWidths">
             <button class="skw" data-w="2" aria-label="رفيع" title="رفيع"><i style="--d:4px"></i></button>
             <button class="skw is-on" data-w="4" aria-label="متوسط" title="متوسط"><i style="--d:8px"></i></button>
             <button class="skw" data-w="8" aria-label="تخين" title="تخين"><i style="--d:14px"></i></button>
           </div>
-          <p class="moregroup__title moregroup__title--sub" data-ar="لون الرسم" data-en="Ink colour">لون الرسم</p>
-          <div class="moregroup__items skink" id="inkTones">
+        </div>
+        <div class="inkrow">
+          <span class="inkrow__label" data-ar="اللون" data-en="Colour">اللون</span>
+          <div class="moregroup__items" id="inkTones">
             <button class="skc is-on" data-ink="ink" aria-label="حبر" title="حبر"></button>
             <button class="skc" data-ink="orange" aria-label="برتقالي" title="برتقالي"></button>
           </div>
+        </div>
+      </div>
+      <div class="inkpop__body" id="inkEraserTools" hidden>
+        <p class="inkpop__hint" data-ar="الممحاة بتشيل الخط بالكامل. اختاري قلم لو عايزة ترسمي تاني."
+           data-en="The eraser removes a whole stroke. Pick the pen to draw again.">الممحاة بتشيل الخط بالكامل. اختاري قلم لو عايزة ترسمي تاني.</p>
+        <div class="moregroup__items">
+          <button class="chip" data-cmd="pen"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z"/><path d="M13.7 7.3l3 3"/></svg><span data-ar="قلم" data-en="Pen">قلم</span></button>
+          <button class="chip" data-cmd="eraser" aria-pressed="false"><svg class="chip__ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 19.8h11M6.3 15.4l7.7-7.7a2 2 0 0 1 2.8 0l1.5 1.5a2 2 0 0 1 0 2.8l-6 6H9.3z"/></svg><span data-ar="ممحاة" data-en="Eraser">ممحاة</span></button>
         </div>
       </div>
     </div>

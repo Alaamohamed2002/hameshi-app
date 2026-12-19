@@ -1748,3 +1748,23 @@ html[data-theme="dark"] .catnew__add{color:#1D1A16;background:#F2E9DA}
   .write .wnote__mnote{font-size:10px;padding-inline:4px;padding-block-start:calc(var(--m-pad) * .8)}
   .write .wnote__mnote::placeholder{color:transparent}
 }
+
+/* ============ pen panel: width and colour right where the pen is ============ */
+.wtools__pop--ink{
+  inset-inline:auto;inset-inline-start:8px;inset-inline-end:8px;
+  width:auto;max-width:340px;max-height:none;padding:12px 14px 14px;
+}
+@media (min-width:701px){
+  .write .wtools__pop--ink{inset-inline-start:auto;inset-inline-end:8px;width:min(320px,calc(100% - 16px))}
+}
+.inkpop__head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.inkpop__head .wtools__pop-title{margin:0}
+.inkpop__x{width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.inkpop__x svg{width:16px;height:16px}
+.inkpop__x:hover{background:color-mix(in srgb, var(--ink) 8%, transparent);color:var(--ink)}
+.inkpop__body{margin-block-start:6px}
+.inkpop__body[hidden]{display:none}
+.inkpop__hint{margin:2px 0 10px;font-size:.8rem;line-height:1.5;color:var(--muted)}
+.inkrow{display:flex;align-items:center;gap:10px;margin-block-start:8px}
+.inkrow__label{flex:none;min-width:42px;font-size:.74rem;letter-spacing:.06em;color:var(--muted)}
+.inkrow .moregroup__items{gap:6px}

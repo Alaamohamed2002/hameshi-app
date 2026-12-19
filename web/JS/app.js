@@ -590,7 +590,8 @@
     saveState.classList.add('is-saved');
     saveLabel.textContent = t('محفوظ', 'Saved');
     window.scrollTo(0, 0);
-    if (opts && opts.sketch) inkToggle('pen');   /* a sketch note opens ready to draw, keyboard down */
+    /* a sketch note opens ready to draw, pen panel up (after this click's outside-tap close runs) */
+    if (opts && opts.sketch) { inkToggle('pen'); setTimeout(openInkPop, 0); }
     else setTimeout(() => { noteText.focus({ preventScroll: true }); }, 260);
     if (!(opts && opts.quiet)) {
       /* the editor always backs onto a list screen, never straight out to home */
@@ -1571,6 +1572,27 @@
   function paintInkTools() {
     $$('.skw', wtools).forEach(b => b.classList.toggle('is-on', +b.dataset.w === inkWidth));
     $$('.skc', wtools).forEach(b => b.classList.toggle('is-on', b.dataset.ink === inkTone));
+    /* the eraser needs no width or colour: the panel says what it does instead */
+    const erasing = inkTool === 'eraser';
+    const pen = $('#inkPenTools'), er = $('#inkEraserTools'), title = $('#inkPopTitle');
+    if (pen) pen.hidden = erasing;
+    if (er) er.hidden = !erasing;
+    if (title) title.textContent = erasing ? t('الممحاة', 'Eraser') : t('القلم', 'Pen');
+  }
+
+  /* the pen's own panel: opens when she picks the pen, closes by the same button or a tap elsewhere */
+  function openInkPop() {
+    const pop = pops.ink;
+    if (!pop) return;
+    closePops('ink');
+    pop.hidden = false;
+    paintInkTools();
+  }
+  function toggleInkPop() {
+    const pop = pops.ink;
+    if (!pop) return;
+    if (!pop.hidden) { pop.hidden = true; return; }
+    openInkPop();
   }
 
   const inkRTL = () => getComputedStyle(doc).direction === 'rtl';
@@ -1634,7 +1656,7 @@
     if (on) { try { getSelection().removeAllRanges(); } catch (e) {} doc.blur(); }
   }
   function inkToggle(name) { inkTool = inkTool === name ? null : name; inkApply(); return true; }
-  function inkOff() { inkTool = null; inkApply(); }
+  function inkOff() { inkTool = null; inkApply(); if (pops && pops.ink) pops.ink.hidden = true; }
   if (inkDoneBtn) inkDoneBtn.addEventListener('click', inkOff);
   if (inkLayer) {
     inkLayer.addEventListener('pointerdown', ev => {
@@ -1670,7 +1692,7 @@
   }
 
   /* toolbar wiring */
-  const pops = { font: $('#fontPop'), more: $('#morePop') };
+  const pops = { font: $('#fontPop'), more: $('#morePop'), ink: $('#inkPop') };
   function closePops(except) {
     Object.keys(pops).forEach(k => {
       if (k !== except && pops[k]) {
@@ -1707,6 +1729,16 @@
     /* a command tapped while the editor was idle changes the note without a live caret */
     wtools.addEventListener('click', () => { quietEdit = !editorHadFocusAtTap; });
     wtools.addEventListener('click', e => {
+      /* the pen carries its own panel: width and colour come up with it */
+      const inkBtn = e.target.closest('.chip[data-cmd="pen"], .chip[data-cmd="eraser"], .wtool--sketch');
+      if (inkBtn) {
+        const want = inkBtn.dataset.cmd === 'eraser' ? 'eraser' : 'pen';
+        if (inkTool !== want) { inkTool = want; inkApply(); openInkPop(); }
+        else if (want === 'pen') toggleInkPop();
+        else openInkPop();
+        return;
+      }
+      if (e.target.closest('[data-ink-close]')) { if (pops.ink) pops.ink.hidden = true; return; }
       const hb = e.target.closest('[data-hist]');
       if (hb) { if (hb.dataset.hist === 'undo') undo(); else redo(); return; }
       const popBtn = e.target.closest('[data-pop]');
@@ -1724,10 +1756,11 @@
       }
       const sw = e.target.closest('.swatch');
       if (sw) { if (!sw.dataset.color) return; runCmd('color', { color: sw.dataset.color }); return; }
+      /* width and colour keep the panel open, so both can be set in one go */
       const wBtn = e.target.closest('.skw');
-      if (wBtn) { inkWidth = parseInt(wBtn.dataset.w, 10) || 4; paintInkTools(); closePops(); return; }
+      if (wBtn) { inkWidth = parseInt(wBtn.dataset.w, 10) || 4; paintInkTools(); return; }
       const cBtn = e.target.closest('.skc');
-      if (cBtn) { inkTone = cBtn.dataset.ink === 'orange' ? 'orange' : 'ink'; paintInkTools(); closePops(); return; }
+      if (cBtn) { inkTone = cBtn.dataset.ink === 'orange' ? 'orange' : 'ink'; paintInkTools(); return; }
       const sc = e.target.closest('.sizeset__b');
       if (sc) { applySize(sc.dataset.size); closePops(); return; }
       const fr = e.target.closest('.fontrow');
