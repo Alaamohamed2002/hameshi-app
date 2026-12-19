@@ -1581,18 +1581,21 @@
   }
 
   /* the pen's own panel: opens when she picks the pen, closes by the same button or a tap elsewhere */
-  function openInkPop() {
+  function showInkPop(on) {
     const pop = pops.ink;
     if (!pop) return;
+    pop.hidden = !on;
+    body.classList.toggle('is-inkpanel', !!on);
+  }
+  function openInkPop() {
+    if (!pops.ink) return;
     closePops('ink');
-    pop.hidden = false;
+    showInkPop(true);
     paintInkTools();
   }
   function toggleInkPop() {
-    const pop = pops.ink;
-    if (!pop) return;
-    if (!pop.hidden) { pop.hidden = true; return; }
-    openInkPop();
+    if (!pops.ink) return;
+    showInkPop(pops.ink.hidden);
   }
 
   const inkRTL = () => getComputedStyle(doc).direction === 'rtl';
@@ -1656,7 +1659,7 @@
     if (on) { try { getSelection().removeAllRanges(); } catch (e) {} doc.blur(); }
   }
   function inkToggle(name) { inkTool = inkTool === name ? null : name; inkApply(); return true; }
-  function inkOff() { inkTool = null; inkApply(); if (pops && pops.ink) pops.ink.hidden = true; }
+  function inkOff() { inkTool = null; inkApply(); if (typeof showInkPop === 'function') showInkPop(false); }
   if (inkDoneBtn) inkDoneBtn.addEventListener('click', inkOff);
   if (inkLayer) {
     inkLayer.addEventListener('pointerdown', ev => {
@@ -1697,6 +1700,7 @@
     Object.keys(pops).forEach(k => {
       if (k !== except && pops[k]) {
         pops[k].hidden = true;
+        if (k === 'ink') body.classList.remove('is-inkpanel');
         const b = $('[data-pop="' + k + '"]', wtools);
         if (b) b.setAttribute('aria-expanded', 'false');
       }
@@ -1738,7 +1742,8 @@
         else openInkPop();
         return;
       }
-      if (e.target.closest('[data-ink-close]')) { if (pops.ink) pops.ink.hidden = true; return; }
+      if (e.target.closest('[data-ink-close]')) { showInkPop(false); return; }
+      if (e.target.closest('[data-ink-done]')) { inkOff(); return; }
       const hb = e.target.closest('[data-hist]');
       if (hb) { if (hb.dataset.hist === 'undo') undo(); else redo(); return; }
       const popBtn = e.target.closest('[data-pop]');
