@@ -1777,3 +1777,10 @@ html[data-theme="dark"] .catnew__add{color:#1D1A16;background:#F2E9DA}
 .inkpop__done{padding:5px 12px;border-radius:999px;background:var(--orange);color:var(--orange-ink);font:600 .76rem/1 var(--font-body,sans-serif)}
 /* the floating done pill would sit on the panel: the panel carries its own */
 body.is-inkpanel .inkdone{display:none}
+
+/* a phone must never hide a toolbar control: keep it in one line where it fits, wrap where it does not */
+@media (max-width:700px){
+  .wtools__row{height:auto;min-height:56px;flex-wrap:wrap;gap:3px;padding-block:6px}
+  .wtool{min-width:40px;height:40px}
+  .wtool__div{display:none}
+}
