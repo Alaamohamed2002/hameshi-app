@@ -1727,3 +1727,24 @@ html[data-theme="dark"] .catnew__add{color:#1D1A16;background:#F2E9DA}
 .skc[data-ink="orange"]{background:var(--orange)}
 .skc.is-on{box-shadow:0 0 0 2px var(--bg-2),0 0 0 4px var(--orange)}
 .wtool--sketch.is-on{background:color-mix(in srgb, var(--orange) 22%, transparent);color:var(--orange)}
+
+/* ============ phone: the page reads as an A4 sheet, margin a thin strip ============ */
+@media (max-width:700px){
+  .write .wnote{
+    --mgw:26px;              /* the writing gets the width; the margin is just a strip */
+    flex:0 0 auto;
+    width:100%;
+    height:auto;
+    min-height:0;            /* the phone rule makes the page fill the height; A4 decides instead */
+    max-height:100%;
+    aspect-ratio:210/297;    /* real A4 portrait, so it reads as a sheet of paper */
+    align-self:center;
+    margin-inline:auto;
+  }
+  .write .wnote.pp-warm{--mgw:24px}
+  .write .wnote.pp-wide{--mgw:34px}
+  .write .wnote.pp-broad,.write .wnote.pp-dot,.write .wnote.pp-grid{--mgw:26px}
+  /* the margin label shrinks out of the way instead of eating the strip */
+  .write .wnote__mnote{font-size:10px;padding-inline:4px;padding-block-start:calc(var(--m-pad) * .8)}
+  .write .wnote__mnote::placeholder{color:transparent}
+}
