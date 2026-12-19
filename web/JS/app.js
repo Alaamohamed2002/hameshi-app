@@ -640,7 +640,7 @@
      when the editor already had it: tapping with the keyboard closed leaves it closed. */
   let editorHadFocusAtTap = true;
   function focusEditorIfWanted() {
-    if (!editorHadFocusAtTap || quietEdit) return false;
+    if (toolWindowOpen || quietEdit || !editorHadFocusAtTap) return false;
     if (!doc.contains(document.activeElement)) doc.focus({ preventScroll: true });
     return true;
   }
@@ -691,6 +691,29 @@
     const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     return true;
   }
+  /* ---- is the phone's keyboard actually up? ----
+     Android Chrome keeps the note as the active element after the keyboard is dismissed
+     with the back arrow, so activeElement says "focused" while the keyboard is gone.
+     The visual viewport is the honest signal: the IME shrinks it. */
+  let vvTall = 0;   /* the tallest viewport seen with no keyboard: the baseline to compare against */
+  function noteViewport() {
+    const vv = window.visualViewport;
+    if (vv && vv.height > vvTall) vvTall = vv.height;
+    if (window.innerHeight > vvTall) vvTall = window.innerHeight;
+  }
+  function keyboardIsUp() {
+    const vv = window.visualViewport;
+    if (!vv) return doc.contains(document.activeElement);
+    return (vvTall - vv.height) > 120;
+  }
+  noteViewport();
+  window.addEventListener('resize', noteViewport);
+  window.addEventListener('orientationchange', noteViewport);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', noteViewport);
+    window.visualViewport.addEventListener('scroll', noteViewport);
+  }
+
   /* ---- the toolbar window: while a control works, the note cannot take focus ----
      Nothing in this app calls focus() on the note during a command, and the keyboard
      still came back on a real phone. So the note is taken out of the focus order for
@@ -708,6 +731,9 @@
   function openToolWindow(ms) {
     toolWindowOpen = true;
     clearTimeout(toolWindowTimer);
+    /* let go of the IME before anything else: a still-active editable is what brings
+       the keyboard back on the next tap, even though it was dismissed */
+    if (doc.contains(document.activeElement)) doc.blur();
     doc.setAttribute('contenteditable', 'false');
     doc.setAttribute('inputmode', 'none');
     doc.addEventListener('focusin', onEditorFocusIn, true);
@@ -881,7 +907,7 @@
       case 'image':
       case 'pdf': {
         rememberRange();
-        pendingInsertQuiet = !editorHadFocusAtTap;
+        pendingInsertQuiet = !keyboardIsUp();
         /* the picker can take a while: the lock stays until the file is in */
         if (pendingInsertQuiet) openToolWindow(60000);
         (name === 'image' ? imgInput : pdfInput).click();
@@ -1778,18 +1804,20 @@
     wtools.addEventListener('pointerdown', e => {
       if (!e.target.closest(TOOL_HIT)) return;
       noteToolTap();
-      /* the keyboard is down: lock the note out of focus until this tap's work is done */
+      /* the keyboard is down (whatever activeElement says): lock the note out of focus
+         until this tap's work is done, and let go of the IME */
+      editorHadFocusAtTap = keyboardIsUp();
       if (!editorHadFocusAtTap) openToolWindow(400);
       e.preventDefault();   /* no focus steal, no dropped selection, no keyboard */
     });
     /* once the tap's work is done, unrelated flows get the normal focus behaviour back */
     wtools.addEventListener('click', () => { setTimeout(() => {
       dropLiveCaret();
-      editorHadFocusAtTap = true;
       quietEdit = false;
     }, 0); });
     /* a command tapped while the editor was idle changes the note without a live caret */
     wtools.addEventListener('click', () => {
+      editorHadFocusAtTap = keyboardIsUp();
       quietEdit = !editorHadFocusAtTap;
       if (!editorHadFocusAtTap) openToolWindow(400);
     });
