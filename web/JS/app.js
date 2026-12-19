@@ -691,6 +691,44 @@
     const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     return true;
   }
+  /* ---- the toolbar window: while a control works, the note cannot take focus ----
+     Nothing in this app calls focus() on the note during a command, and the keyboard
+     still came back on a real phone. So the note is taken out of the focus order for
+     the moment the command needs, and any focus that lands on it is thrown away. */
+  let toolWindowOpen = false;
+  let toolWindowTimer = null;
+
+  function onEditorFocusIn(e) {
+    try { e.preventDefault(); } catch (err) {}
+    const a = document.activeElement;
+    if (a && a !== body && doc.contains(a) && a.blur) a.blur();
+    else if (doc.blur) doc.blur();
+  }
+
+  function openToolWindow(ms) {
+    toolWindowOpen = true;
+    clearTimeout(toolWindowTimer);
+    doc.setAttribute('contenteditable', 'false');
+    doc.setAttribute('inputmode', 'none');
+    doc.addEventListener('focusin', onEditorFocusIn, true);
+    toolWindowTimer = setTimeout(closeToolWindow, ms || 400);
+  }
+
+  function closeToolWindow() {
+    if (!toolWindowOpen) return;
+    toolWindowOpen = false;
+    clearTimeout(toolWindowTimer);
+    doc.removeEventListener('focusin', onEditorFocusIn, true);
+    /* sketch mode keeps the note non-editable on purpose */
+    doc.setAttribute('contenteditable', inkTool ? 'false' : 'true');
+    doc.removeAttribute('inputmode');
+    try {
+      const s = getSelection();
+      if (s && s.rangeCount && s.anchorNode && doc.contains(s.anchorNode)) s.removeAllRanges();
+    } catch (e) {}
+    if (doc.contains(document.activeElement)) doc.blur();
+  }
+
   /* an idle editor gets no selection at all: a caret inside the editable is what
      brings the phone's keyboard back, even when nothing called focus() */
   function dropLiveCaret() {
@@ -840,8 +878,15 @@
         return wrapSel({ fontSize: next + 'px' });
       }
       case 'ul': case 'ol': case 'chk': return toggleList(name);
-      case 'image': rememberRange(); pendingInsertQuiet = !editorHadFocusAtTap; imgInput.click(); return true;
-      case 'pdf': rememberRange(); pendingInsertQuiet = !editorHadFocusAtTap; pdfInput.click(); return true;
+      case 'image':
+      case 'pdf': {
+        rememberRange();
+        pendingInsertQuiet = !editorHadFocusAtTap;
+        /* the picker can take a while: the lock stays until the file is in */
+        if (pendingInsertQuiet) openToolWindow(60000);
+        (name === 'image' ? imgInput : pdfInput).click();
+        return true;
+      }
       case 'code': insertCode(); return true;
       case 'rect': case 'circle': case 'arrow': case 'line': return insertShape(name);
       case 'pen': case 'eraser': return inkToggle(name);
@@ -1056,7 +1101,7 @@
     if (focusCode) placeCaret(el.querySelector('code'), true); else placeCaret(nx, false);
     fitAll();
     changed();
-    if (pendingInsertQuiet) { pendingInsertQuiet = false; dropLiveCaret(); }
+    if (pendingInsertQuiet) { pendingInsertQuiet = false; dropLiveCaret(); closeToolWindow(); }
     quietEdit = wasQuiet;
   }
   const imgInput = $('#imgInput'), pdfInput = $('#pdfInput');
@@ -1653,7 +1698,7 @@
   function inkApply() {
     const on = !!inkTool;
     writePage.classList.toggle('is-drawing', on);
-    doc.contentEditable = on ? 'false' : 'true';
+    doc.contentEditable = (on || toolWindowOpen) ? 'false' : 'true';
     if (inkLayer) { inkLayer.style.pointerEvents = on ? 'auto' : 'none'; inkLayer.style.cursor = inkTool === 'eraser' ? 'cell' : 'crosshair'; }
     if (inkDoneBtn) inkDoneBtn.hidden = !on;
     if (wtools) wtools.querySelectorAll('.chip[data-cmd="pen"],.chip[data-cmd="eraser"]').forEach(c => {
@@ -1733,6 +1778,8 @@
     wtools.addEventListener('pointerdown', e => {
       if (!e.target.closest(TOOL_HIT)) return;
       noteToolTap();
+      /* the keyboard is down: lock the note out of focus until this tap's work is done */
+      if (!editorHadFocusAtTap) openToolWindow(400);
       e.preventDefault();   /* no focus steal, no dropped selection, no keyboard */
     });
     /* once the tap's work is done, unrelated flows get the normal focus behaviour back */
@@ -1742,7 +1789,10 @@
       quietEdit = false;
     }, 0); });
     /* a command tapped while the editor was idle changes the note without a live caret */
-    wtools.addEventListener('click', () => { quietEdit = !editorHadFocusAtTap; });
+    wtools.addEventListener('click', () => {
+      quietEdit = !editorHadFocusAtTap;
+      if (!editorHadFocusAtTap) openToolWindow(400);
+    });
     wtools.addEventListener('click', e => {
       /* the pen carries its own panel: width and colour come up with it */
       const inkBtn = e.target.closest('.chip[data-cmd="pen"], .chip[data-cmd="eraser"], .wtool--sketch');
