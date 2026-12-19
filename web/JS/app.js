@@ -1566,8 +1566,19 @@
     const v = el ? (getComputedStyle(el).getPropertyValue(name) || '').trim() : '';
     return v || fallback;
   };
+  /* pen inks: the paper's own ink and the app accent, plus three muted inks that sit quietly on cream */
+  const INK_TONES = {
+    /* the deeper of the app's two oranges: the UI accent is too light to read as ink on cream */
+    orange: () => '#D0531B',
+    green:  () => '#4F6B4A',
+    brick:  () => '#9C4436',
+    slate:  () => '#3D4F63'
+  };
   /* resolved when the stroke starts, so the colour is a real value that survives the export */
-  const inkColour = () => inkTone === 'orange' ? cssVar(root, '--orange', '#C4712A') : cssVar(notePaper, '--pp-ink', '#2A241C');
+  const inkColour = () => {
+    const pick = INK_TONES[inkTone];
+    return pick ? pick() : cssVar(notePaper, '--pp-ink', '#2A241C');
+  };
 
   function paintInkTools() {
     $$('.skw', wtools).forEach(b => b.classList.toggle('is-on', +b.dataset.w === inkWidth));
@@ -1765,7 +1776,7 @@
       const wBtn = e.target.closest('.skw');
       if (wBtn) { inkWidth = parseInt(wBtn.dataset.w, 10) || 4; paintInkTools(); return; }
       const cBtn = e.target.closest('.skc');
-      if (cBtn) { inkTone = cBtn.dataset.ink === 'orange' ? 'orange' : 'ink'; paintInkTools(); return; }
+      if (cBtn) { inkTone = cBtn.dataset.ink || 'ink'; paintInkTools(); return; }
       const sc = e.target.closest('.sizeset__b');
       if (sc) { applySize(sc.dataset.size); closePops(); return; }
       const fr = e.target.closest('.fontrow');

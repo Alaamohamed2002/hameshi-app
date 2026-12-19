@@ -1724,8 +1724,13 @@ html[data-theme="dark"] .catnew__add{color:#1D1A16;background:#F2E9DA}
   transition:box-shadow .2s,transform .2s;
 }
 .skc[data-ink="ink"]{background:#2A241C}
-.skc[data-ink="orange"]{background:var(--orange)}
-.skc.is-on{box-shadow:0 0 0 2px var(--bg-2),0 0 0 4px var(--orange)}
+.skc[data-ink="orange"]{background:#D0531B}
+.skc[data-ink="green"]{background:#4F6B4A}
+.skc[data-ink="brick"]{background:#9C4436}
+.skc[data-ink="slate"]{background:#3D4F63}
+/* dark inks still read as swatches on the dark panel */
+.skc{box-shadow:inset 0 0 0 1px color-mix(in srgb, #fff 34%, transparent)}
+.skc.is-on{box-shadow:inset 0 0 0 1px color-mix(in srgb, #fff 34%, transparent),0 0 0 2px var(--bg-2),0 0 0 4px var(--orange)}
 .wtool--sketch.is-on{background:color-mix(in srgb, var(--orange) 22%, transparent);color:var(--orange)}
 
 /* ============ phone: the page reads as an A4 sheet, margin a thin strip ============ */
