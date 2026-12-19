@@ -824,7 +824,11 @@
     const r = currentRange();
     if (r && !r.collapsed) return r;
     if (savedRange && !savedRange.collapsed && doc.contains(savedRange.commonAncestorContainer)) return savedRange;
-    return r;
+    /* line-level work (lists, alignment, size) only needs a caret, and the tap that opens
+       a panel takes the live selection with it on a phone: fall back to the saved caret
+       instead of doing nothing */
+    if (r) return r;
+    return (savedRange && doc.contains(savedRange.commonAncestorContainer)) ? savedRange : null;
   }
   function anchorEl() {
     const r = activeRange();
