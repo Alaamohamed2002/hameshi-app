@@ -234,11 +234,10 @@
   .edsave{padding:0 10px;height:34px}
   .edsave span{display:none}
   .edsavemenu{inset-inline:8px;width:auto;top:46px}
-  #wtools.edbar .wtools__row.edrow{height:52px;padding:0 6px;gap:1px;justify-content:flex-start}
+  #wtools.edbar .wtools__row.edrow{height:auto;min-height:52px;padding:4px 6px;gap:2px;justify-content:flex-start;flex-wrap:wrap;overflow-x:visible}
   #wtools.edbar .wtool{width:34px;height:38px}
-  .edcat{padding:0 8px !important;font-size:.72rem}
-  .edcat span{display:none}
-  .edcat svg{width:15px;height:15px}
+  .edcat{padding:0 7px !important;font-size:.68rem}
+  .edcat svg{width:12px;height:12px}
   /* panels become bottom sheets */
   #wtools .wtools__pop,#wtools .edpanel{
     left:0 !important;right:0 !important;top:auto !important;bottom:0 !important;

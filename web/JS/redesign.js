@@ -30,6 +30,14 @@
   tail.className = 'edhead__tail';
   if (saved) tail.appendChild(saved);
   if (cat) tail.appendChild(cat);
+  /* an untagged note shows a bare icon: give the button a word to say */
+  const catName = cat && cat.querySelector('.wbar__catname');
+  function labelCat() {
+    if (!catName) return;
+    if (!catName.textContent.trim()) catName.textContent = L('تصنيف', 'Category');
+  }
+  labelCat();
+  if (catName) new MutationObserver(labelCat).observe(catName, { childList: true, characterData: true, subtree: true });
 
   /* ---------------- 2. the save menu ---------------- */
   const saveBtn = document.createElement('button');
@@ -148,6 +156,10 @@
   const morePop = document.getElementById('morePop');
   const fontPop = document.getElementById('fontPop');
   const inkPop = document.getElementById('inkPop');
+  /* the markup nests the pen panel inside the font panel (an unclosed div), so hiding the
+     font panel hid the pen panel with it. Panels are fixed overlays: they belong to the bar. */
+  if (inkPop && inkPop.parentElement !== wtools) wtools.appendChild(inkPop);
+  if (fontPop && fontPop.parentElement !== wtools) wtools.appendChild(fontPop);
   const take = cmd => wtools.querySelector('.chip[data-cmd="' + cmd + '"]');
   const move = (parent, el) => { if (el) parent.appendChild(el); return el; };
 
@@ -213,7 +225,8 @@
   }
 
   /* the old "···" popup is empty now */
-  if (morePop) { morePop.innerHTML = ''; morePop.hidden = true; morePop.remove(); }
+  const anyColour = document.getElementById('anyColor');
+  if (morePop) { morePop.hidden = true; morePop.remove(); }
   if (moreBtn) moreBtn.remove();
 
   /* ---------------- 5. put the row together ---------------- */
@@ -260,6 +273,7 @@
   const palRow = colourSheet.querySelector('#edPalRow');
   const petal = colourSheet.querySelector('#edPetal');
   const anySlot = colourSheet.querySelector('#edAnyColour');
+  if (anyColour) anySlot.appendChild(anyColour);
 
   function paintPalettes() {
     palRow.innerHTML = PALETTES.map(p =>
@@ -276,8 +290,6 @@
     try { localStorage.setItem('hameshi.palette', palId); } catch (err) {}
     paintPalettes();
   });
-  const anyColour = document.getElementById('anyColor');
-  if (anyColour) anySlot.appendChild(anyColour);
   petal.addEventListener('click', () => { /* the app's own .swatch handler paints the text */ });
 
   /* ---------------- 7. panels: open, place, close ---------------- */
@@ -359,8 +371,21 @@
     openSaveMenu(false);
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closePanels(); openSaveMenu(false); }
-  });
+    if (e.key !== 'Escape') return;
+    const sheet = document.getElementById('saveSheet');
+    const mine = openKey || (fontPop && !fontPop.hidden) || (inkPop && !inkPop.hidden) || !saveMenu.hidden ||
+                 (sheet && !sheet.hidden);
+    if (!mine) return;
+    /* Escape closes what is open here; it must not walk her out of the note */
+    e.stopPropagation();
+    e.preventDefault();
+    closePanels();
+    openSaveMenu(false);
+    if (sheet && !sheet.hidden) {
+      const x = sheet.querySelector('[data-close]');
+      if (x) x.click();
+    }
+  }, true);
   window.addEventListener('resize', () => {
     if (openKey && panels[openKey] && !panels[openKey].hidden) place(panels[openKey], catOf[openKey]);
   });
