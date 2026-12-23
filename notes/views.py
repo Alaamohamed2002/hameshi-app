@@ -18,7 +18,7 @@ def static_version():
     """A stamp that changes on every deploy, so a phone never runs a cached bundle."""
     newest = 0
     for rel in ('index.html', 'CSS/main.css', 'CSS/pwa.css', 'CSS/redesign.css',
-                'assets/fonts/fonts-extra.css', 'JS/app.js', 'JS/sync.js', 'JS/scene.js',
+                'assets/fonts/fonts-extra.css', 'JS/app.js', 'JS/export.js', 'JS/sync.js', 'JS/scene.js',
                 'JS/pwa.js', 'JS/redesign.js', 'manifest.webmanifest', 'sw.js'):
         try:
             newest = max(newest, int((settings.WEB_DIR / rel).stat().st_mtime))

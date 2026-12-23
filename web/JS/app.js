@@ -679,7 +679,13 @@
     redoStack.length = 0;
     updateHist();
   }
-  doc.addEventListener('input', () => { clearTimeout(snapTimer); snapTimer = setTimeout(pushSnap, 320); });
+  doc.addEventListener('input', () => { clearTimeout(snapTimer); snapTimer = setTimeout(pushSnap, 240); });
+  /* a new line, a paste and leaving the note are steps of their own: one undo each */
+  doc.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === 'Tab') setTimeout(() => { clearTimeout(snapTimer); pushSnap(); }, 0);
+  });
+  doc.addEventListener('paste', () => setTimeout(() => { clearTimeout(snapTimer); pushSnap(); }, 60));
+  doc.addEventListener('blur', () => { clearTimeout(snapTimer); pushSnap(); });
 
   /* While a toolbar command runs with the editor idle, the note is changed without placing
      a live caret. On a phone a selection inside the editable is what brings the keyboard
@@ -1897,9 +1903,14 @@
     /* touchstart runs before the browser moves focus on Android; it only observes, so the
        button's own click still fires */
     wtools.addEventListener('touchstart', noteToolTap, { passive: true });
+    /* a mouse is not a phone: it never opens a keyboard, and it must keep the
+       note's own caret exactly where she clicked */
+    let lastPointerType = '';
     wtools.addEventListener('pointerdown', e => {
+      lastPointerType = e.pointerType || '';
       if (!e.target.closest(TOOL_HIT)) return;
       noteToolTap();
+      if (lastPointerType === 'mouse') return;
       /* the keyboard is down (whatever activeElement says): lock the note out of focus
          until this tap's work is done, and let go of the IME */
       editorHadFocusAtTap = keyboardIsUp();
@@ -1913,6 +1924,7 @@
     }, 0); });
     /* a command tapped while the editor was idle changes the note without a live caret */
     wtools.addEventListener('click', () => {
+      if (lastPointerType === 'mouse') { quietEdit = false; return; }
       editorHadFocusAtTap = keyboardIsUp();
       quietEdit = !editorHadFocusAtTap;
       if (!editorHadFocusAtTap) openToolWindow(400);
@@ -2892,6 +2904,32 @@
     }
   });
 
+  /* ---------------- click anywhere on the page, not only on the text ---------------- */
+  /* a click under the last line, or in the empty part of the page, used to do nothing at all:
+     the caret stayed where it was until she typed. It now lands on the nearest line. */
+  if (notePaper) {
+    notePaper.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      const t = e.target;
+      if (!t || t.nodeType !== 1) return;
+      if (doc.contains(t)) return;                       /* a click on the text itself */
+      if (t.closest('textarea,input,button,a,select,.pdfcard,.shapewrap,.tbl__scroll,.rm,.rz,.shapebar,.tblbar,.inklayer')) return;
+      if (t.closest('.pg__margin')) return;              /* the margin note keeps its own caret */
+      const body = doc.parentElement;
+      if (!body || !body.contains(t)) return;
+      const last = doc.lastElementChild;
+      e.preventDefault();
+      if (last) {
+        const r = document.createRange();
+        r.selectNodeContents(last);
+        r.collapse(false);
+        const s = window.getSelection();
+        s.removeAllRanges(); s.addRange(r);
+      }
+      doc.focus({ preventScroll: true });
+    });
+  }
+
   /* ---------------- save / save as ---------------- */
   const saveAsBtn = $('#saveAs'), saveSheet = $('#saveSheet'), saveName = $('#saveName'),
         fmtList = $('#fmtList'), saveGo = $('#saveGo');
@@ -3114,9 +3152,27 @@
     parts.forEach(p => { out.set(p, o); o += p.length; });
     return out;
   }
+  /* the note as plain text, the way she wrote it: one line per line, a tab between cells */
+  function noteAsText() {
+    const clone = notePaper.cloneNode(true);
+    clone.querySelectorAll('.rm,.rz,.shapebar,.tblbar,.code__bar,.inklayer').forEach(el => el.remove());
+    clone.querySelectorAll('textarea').forEach(ta => { ta.replaceWith(document.createTextNode(ta.value)); });
+    clone.querySelectorAll('img').forEach(im => im.replaceWith(document.createTextNode('[صورة]')));
+    let html = clone.innerHTML;
+    html = html.replace(/<br\s*\/?>/gi, '\n')
+               .replace(/<\/t[dh]>/gi, '\t')
+               .replace(/<\/(div|p|li|h[1-6]|pre|tr|blockquote)>/gi, '\n');
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    let txt = (box.textContent || '').replace(/\u200b/g, '')
+      .replace(/[ \t]+\n/g, '\n').replace(/\t+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return txt + '\n';
+  }
+
   if (saveGo) saveGo.addEventListener('click', async () => {
     const name = (saveName.value || '').trim() || noteBaseName();
     noteTitle.value = name;
+    /* whatever she picks, the note itself stays in her account and on the page */
     commitNote();
     if (saveFmt === 'note') {
       closeSheet(saveSheet);
@@ -3127,17 +3183,57 @@
     const was = label.textContent;
     saveGo.disabled = true;
     label.textContent = t('بيتحضّر…', 'Preparing…');
+    const files = window.HameshiExportFiles;
+    const fname = safeFile(name);
     try {
-      const cv = await renderPageCanvas(3);
-      if (saveFmt === 'png') {
-        const blob = await canvasBlob(cv, 'image/png');
-        downloadBlob(blob, safeFile(name) + '.png');
+      let res = null;
+      if (saveFmt === 'txt') {
+        const text = noteAsText();
+        if (files && typeof window.showSaveFilePicker === 'function') {
+          res = await files.saveAs(new TextEncoder().encode(text), fname + '.txt', 'txt');
+        } else if (currentId) {
+          /* the laptop copy writes the file into Downloads itself; on the site this is a download */
+          const r = await fetch('/api/notes/' + encodeURIComponent(currentId) + '/save/', {
+            headers: { 'Accept': 'application/json, text/plain' },
+          });
+          const ct = r.headers.get('content-type') || '';
+          if (ct.indexOf('json') >= 0) {
+            const j = await r.json();
+            res = j.saved ? { where: 'downloads', name: j.name } : null;
+          } else {
+            const blob = await r.blob();
+            const cd = r.headers.get('content-disposition') || '';
+            let nm = fname + '.txt';
+            const m = cd.match(/filename\*=UTF-8''([^;]+)/);
+            if (m) { try { nm = decodeURIComponent(m[1]); } catch (err) {} }
+            if (files) { files.download(blob, nm, 'text/plain;charset=utf-8'); res = { where: 'downloads', name: nm }; }
+          }
+        } else if (files) {
+          files.download(new TextEncoder().encode(text), fname + '.txt', 'text/plain;charset=utf-8');
+          res = { where: 'downloads', name: fname + '.txt' };
+        }
+      } else if (saveFmt === 'word' && files) {
+        const bytes = files.docxFromNote(doc, name);
+        res = await files.saveAs(bytes, fname + '.docx', 'word');
       } else {
-        const pdf = pdfFromCanvas(cv);
-        downloadBlob(new Blob([pdf], { type: 'application/pdf' }), safeFile(name) + '.pdf');
+        const cv = await renderPageCanvas(3);
+        if (saveFmt === 'png') {
+          const blob = await canvasBlob(cv, 'image/png');
+          res = files ? await files.saveAs(blob, fname + '.png', 'png') : null;
+        } else {
+          const pdf = pdfFromCanvas(cv);
+          res = files ? await files.saveAs(new Blob([pdf], { type: 'application/pdf' }), fname + '.pdf', 'pdf')
+                      : (downloadBlob(new Blob([pdf], { type: 'application/pdf' }), fname + '.pdf'), { where: 'downloads', name: fname + '.pdf' });
+        }
+      }
+      if (res && res.where === 'cancelled') {
+        toast(t('مفيش حاجة اتحفظت على الجهاز. النوتة محفوظة في هامشي.', 'Nothing went to the device. The note is saved in Hameshi.'));
+        return;
       }
       closeSheet(saveSheet);
-      toast(t('الملف جاهز.', 'Your file is ready.'));
+      const where = res && res.where === 'chosen' ? t('في المكان اللي اخترتيه', 'where you chose') : t('في مجلد التنزيلات', 'in Downloads');
+      const file = (res && res.name) || (fname + (saveFmt === 'word' ? '.docx' : '.' + saveFmt));
+      toast(t('الملف اتحفظ ' + where + ' — ' + file, 'Saved ' + where + ' — ' + file));
     } catch (err) {
       console.error(err);
       toast(t('مش قادر أطلع الملف ده. جرّب تاني.', 'Could not make that file. Try again.'));

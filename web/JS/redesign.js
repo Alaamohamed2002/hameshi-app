@@ -1,68 +1,375 @@
-/* Hameshi redesign: tools in the top bar, petal colour sheet, three palettes.
-   Everything here works on the existing buttons, so the app's own handlers keep working. */
+/* Hameshi editor chrome: a real header for the note (back, title, saved, category,
+   save menu) and a tool strip where the everyday tools stand alone and the rest
+   live in named categories. Everything acts on the app's own buttons, so the
+   editor's existing handlers keep working. */
 (function () {
-  const nav = document.getElementById('nav');
+  const write = document.getElementById('writePage');
   const wtools = document.getElementById('wtools');
-  const writePage = document.getElementById('writePage');
-  if (!nav || !wtools || !writePage) return;
-
+  if (!write || !wtools) return;
+  const $ = s => document.querySelector(s);
   const row = wtools.querySelector('.wtools__row');
-  const morePop = document.getElementById('morePop');
+  const isEn = () => document.documentElement.lang === 'en' || document.documentElement.dir === 'ltr';
+  const L = (ar, en) => (isEn() ? en : ar);
 
-  /* ---------- 1. the tool strip moves into the middle of the top bar ---------- */
-  nav.appendChild(wtools);
-  wtools.classList.add('navtools');
+  /* ---------------- 1. the bar: header row + tool row ---------------- */
+  const head = document.createElement('div');
+  head.className = 'edhead';
+  const bar = document.createElement('div');
+  bar.className = 'edbar';
+  wtools.classList.add('edbar');
+  write.insertBefore(wtools, write.firstChild);
 
-  /* back, saved and the tag join the bar; the old strip under it goes away */
-  const start = document.createElement('div');
-  start.className = 'nav__start';
-  ['writeBack', 'saveState', 'catBtn'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) start.appendChild(el);
-  });
-  nav.insertBefore(start, nav.firstChild);
+  /* back / title / saved / category come out of the old writing bar */
+  const back = document.getElementById('writeBack');
+  const title = document.getElementById('noteTitle');
+  const saved = document.getElementById('saveState');
+  const cat = document.getElementById('catBtn');
+  if (back) head.appendChild(back);
+  if (title) head.appendChild(title);
+  const tail = document.createElement('div');
+  tail.className = 'edhead__tail';
+  if (saved) tail.appendChild(saved);
+  if (cat) tail.appendChild(cat);
 
-  const syncEditing = () => nav.classList.toggle('nav--editing', !writePage.hidden);
-  new MutationObserver(syncEditing).observe(writePage, { attributes: true, attributeFilter: ['hidden'] });
-  syncEditing();
+  /* ---------------- 2. the save menu ---------------- */
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'edsave';
+  saveBtn.id = 'saveMenuBtn';
+  saveBtn.setAttribute('aria-haspopup', 'true');
+  saveBtn.setAttribute('aria-expanded', 'false');
+  saveBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.4 4.6h9.2L19 9v10.4H5.4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 4.8v4.2h6V4.8M8.6 19v-5.2h6.8V19" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>' + L('حفظ', 'Save') + '</span><svg class="edsave__caret" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-  /* ---------- 2. every tool becomes an icon in that bar ---------- */
-  const ALREADY = ['bold', 'italic', 'image', 'sketch'];
-  const MOBILE = ['bold', 'italic', 'image', 'sketch', 'pen'];
-  const flower = document.createElement('button');
-  flower.type = 'button';
-  flower.className = 'wtool';
-  flower.id = 'petalBtn';
-  flower.dataset.mob = '1';
-  flower.dataset.tip = 'لون النص';
-  flower.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6.6" r="3.3" stroke-width="1.5"/><circle cx="17.1" cy="10.3" r="3.3" stroke-width="1.5"/><circle cx="15.2" cy="16.3" r="3.3" stroke-width="1.5"/><circle cx="8.8" cy="16.3" r="3.3" stroke-width="1.5"/><circle cx="6.9" cy="10.3" r="3.3" stroke-width="1.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>';
+  const saveMenu = document.createElement('div');
+  saveMenu.className = 'edsavemenu';
+  saveMenu.id = 'edSaveMenu';
+  saveMenu.hidden = true;
+  saveMenu.innerHTML =
+    '<button type="button" class="edsavemenu__item" data-save="keep">' +
+      '<span class="edsavemenu__ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5.6 12.4 4.2 4.2 8.6-9" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+      '<span class="edsavemenu__txt"><b>' + L('حفظ', 'Save') + '</b><small>' + L('بتتحفظ في هامشي على حسابك، وتفضل على الصفحة', 'Saved in Hameshi on your account, and stays on the page') + '</small></span>' +
+    '</button>' +
+    '<button type="button" class="edsavemenu__item" data-save="as">' +
+      '<span class="edsavemenu__ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.6v9.4M8.4 10.6 12 14.2l3.6-3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 16.4v1.9a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2v-1.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>' +
+      '<span class="edsavemenu__txt"><b>' + L('حفظ باسم…', 'Save as…') + '</b><small>' + L('صورة، PDF، وورد، أو الملف الأصلي — وتختاري مكان الحفظ', 'Image, PDF, Word or the original file — and pick where it goes') + '</small></span>' +
+    '</button>' +
+    '<a class="edsavemenu__foot" href="/api/export/">' + L('نسخة احتياطية من كل الملاحظات', 'A backup of all your notes') + '</a>';
 
-  const moreBtn = row.querySelector('.wtool--more');
-  if (morePop) {
-    morePop.querySelectorAll('.chip[data-cmd]').forEach(chip => {
-      const cmd = chip.dataset.cmd;
-      if (ALREADY.indexOf(cmd) >= 0) return;
-      if (row.querySelector('.wtool[data-cmd="' + cmd + '"]')) return;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'wtool';
-      b.dataset.cmd = cmd;
-      const ic = chip.querySelector('.chip__ic');
-      b.innerHTML = ic ? ic.outerHTML : '';
-      const label = chip.querySelector('span[data-ar]');
-      b.dataset.tip = label ? label.textContent : (chip.getAttribute('aria-label') || cmd);
-      if (MOBILE.indexOf(cmd) >= 0) b.dataset.mob = '1';
-      row.insertBefore(b, moreBtn || null);
-    });
+  tail.appendChild(saveBtn);
+  head.appendChild(tail);
+  wtools.insertBefore(head, wtools.firstChild);
+  wtools.appendChild(saveMenu);
+
+  function openSaveMenu(on) {
+    saveMenu.hidden = !on;
+    saveBtn.setAttribute('aria-expanded', String(!!on));
+    saveBtn.classList.toggle('is-on', !!on);
   }
-  if (moreBtn) row.insertBefore(flower, moreBtn); else row.appendChild(flower);
-  row.querySelectorAll('.wtool[data-cmd="bold"],.wtool[data-cmd="italic"],.wtool[data-cmd="image"],.wtool--sketch').forEach(b => { b.dataset.mob = '1'; });
+  saveBtn.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    openSaveMenu(saveMenu.hidden);
+  });
+  saveMenu.addEventListener('click', e => {
+    const item = e.target.closest('[data-save]');
+    if (!item) return;
+    openSaveMenu(false);
+    if (item.dataset.save === 'keep') {
+      const st = document.getElementById('saveState');
+      if (st) st.click();
+    } else {
+      const as = document.getElementById('saveAs');
+      if (as) as.click();
+    }
+  });
 
-  /* ---------- 3. a tooltip naming each tool ---------- */
+  /* ---------------- 3. the tool row ---------------- */
+  const everyday = [];       /* the tools that never hide in a category */
+  const hist = row.querySelectorAll('[data-hist]');
+  hist.forEach(b => everyday.push(b));
+
+  const sep = () => {
+    const s = document.createElement('span');
+    s.className = 'edsep';
+    s.setAttribute('aria-hidden', 'true');
+    return s;
+  };
+
+  const boldBtn = row.querySelector('.wtool[data-cmd="bold"]');
+  const italicBtn = row.querySelector('.wtool[data-cmd="italic"]');
+  const imageBtn = row.querySelector('.wtool[data-cmd="image"]');
+  const penBtn = row.querySelector('.wtool--sketch');
+  const moreBtn = row.querySelector('.wtool--more');
+
+  /* underline and strike: an A with a line under it / through it */
+  function letterBtn(cmd, label, svg) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wtool';
+    b.dataset.cmd = cmd;
+    b.dataset.tip = label;
+    b.setAttribute('aria-label', label);
+    b.innerHTML = svg;
+    return b;
+  }
+  const underSvg = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+    '<text x="12" y="14.6" text-anchor="middle" font-size="12.4" font-weight="700" font-family="Georgia,serif" fill="currentColor">A</text>' +
+    '<path d="M5.6 19.4h12.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const strikeSvg = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+    '<text x="12" y="16.2" text-anchor="middle" font-size="12.4" font-weight="700" font-family="Georgia,serif" fill="currentColor">A</text>' +
+    '<path d="M4.8 12h14.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const underBtn = letterBtn('underline', L('خط تحت', 'Underline'), underSvg);
+  const strikeBtn = letterBtn('strike', L('يتوسطه خط', 'Strikethrough'), strikeSvg);
+
+  /* colours: the petal button, always on the bar */
+  const colourBtn = document.createElement('button');
+  colourBtn.type = 'button';
+  colourBtn.className = 'wtool wtool--colour';
+  colourBtn.id = 'edColourBtn';
+  colourBtn.dataset.tip = L('لون النص', 'Text colour');
+  colourBtn.setAttribute('aria-label', L('لون النص', 'Text colour'));
+  colourBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+    '<text x="12" y="13.4" text-anchor="middle" font-size="11.6" font-weight="700" font-family="Georgia,serif" fill="currentColor">A</text>' +
+    '<path d="M5.4 18.6h13.2" stroke="#A63E5A" stroke-width="3.2" stroke-linecap="round"/></svg>';
+
+  /* table, cloned from the insert group so it behaves exactly the same */
+  const tableChip = wtools.querySelector('.chip[data-cmd="table"]');
+  let tableBtn = null;
+  if (tableChip) {
+    tableBtn = document.createElement('button');
+    tableBtn.type = 'button';
+    tableBtn.className = 'wtool';
+    tableBtn.dataset.cmd = 'table';
+    tableBtn.dataset.tip = L('جدول', 'Table');
+    tableBtn.setAttribute('aria-label', L('جدول', 'Table'));
+    tableBtn.innerHTML = tableChip.querySelector('.chip__ic').outerHTML;
+  }
+
+  /* ---------------- 4. categories ---------------- */
+  const morePop = document.getElementById('morePop');
+  const fontPop = document.getElementById('fontPop');
+  const inkPop = document.getElementById('inkPop');
+  const take = cmd => wtools.querySelector('.chip[data-cmd="' + cmd + '"]');
+  const move = (parent, el) => { if (el) parent.appendChild(el); return el; };
+
+  function makePanel(id, titleAr, titleEn) {
+    const p = document.createElement('div');
+    p.className = 'edpanel';
+    p.id = id;
+    p.hidden = true;
+    p.innerHTML = '<p class="edpanel__title">' + L(titleAr, titleEn) + '</p><div class="edpanel__grid"></div>';
+    wtools.appendChild(p);
+    return p;
+  }
+  function catBtn(label, key) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wtool edcat';
+    b.dataset.cat = key;
+    b.dataset.tip = label;
+    b.innerHTML = '<span>' + label + '</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    return b;
+  }
+
+  const styleCat = catBtn(L('تنسيق النص', 'Text style'), 'style');
+  styleCat.dataset.pop = 'font';           /* the app's own font/size panel */
+  const listsCat = catBtn(L('قوائم', 'Lists'), 'lists');
+  const insertCat = catBtn(L('إدراج', 'Insert'), 'insert');
+  const drawCat = catBtn(L('الرسم', 'Draw'), 'draw');
+
+  /* text style: highlight and alignment join the font and size panel */
+  if (fontPop) {
+    fontPop.classList.add('edpanel');
+    const grid = document.createElement('div');
+    grid.className = 'edpanel__grid';
+    ['highlight', 'align-start', 'align-center', 'align-end'].forEach(cmd => move(grid, take(cmd)));
+    fontPop.appendChild(grid);
+  }
+
+  const listsPanel = makePanel('edPanelLists', 'قوائم', 'Lists');
+  ['ul', 'ol', 'chk'].forEach(cmd => move(listsPanel.querySelector('.edpanel__grid'), take(cmd)));
+
+  const insertPanel = makePanel('edPanelInsert', 'إدراج', 'Insert');
+  {
+    const g = insertPanel.querySelector('.edpanel__grid');
+    ['image', 'pdf', 'table', 'code', 'note', 'progress'].forEach(cmd => move(g, take(cmd)));
+    const sub = document.createElement('p');
+    sub.className = 'edpanel__title edpanel__title--sub';
+    sub.textContent = L('أشكال', 'Shapes');
+    g.parentNode.insertBefore(sub, null);
+    const g2 = document.createElement('div');
+    g2.className = 'edpanel__grid';
+    ['rect', 'circle', 'arrow', 'line'].forEach(cmd => move(g2, take(cmd)));
+    insertPanel.appendChild(g2);
+  }
+
+  const drawPanel = makePanel('edPanelDraw', 'رسم', 'Draw');
+  {
+    const g = drawPanel.querySelector('.edpanel__grid');
+    ['pen', 'eraser'].forEach(cmd => move(g, take(cmd)));
+    const hint = document.createElement('p');
+    hint.className = 'edpanel__hint';
+    hint.textContent = L('لما تختاري القلم، لوحة السمك واللون بتفتح لوحدها.', 'Picking the pen opens its width and colour panel.');
+    drawPanel.appendChild(hint);
+  }
+
+  /* the old "···" popup is empty now */
+  if (morePop) { morePop.innerHTML = ''; morePop.hidden = true; morePop.remove(); }
+  if (moreBtn) moreBtn.remove();
+
+  /* ---------------- 5. put the row together ---------------- */
+  row.innerHTML = '';
+  row.className = 'wtools__row edrow';
+  everyday.forEach(b => row.appendChild(b));
+  row.appendChild(sep());
+  if (boldBtn) row.appendChild(boldBtn);
+  if (italicBtn) row.appendChild(italicBtn);
+  row.appendChild(underBtn);
+  row.appendChild(strikeBtn);
+  row.appendChild(colourBtn);
+  row.appendChild(sep());
+  if (imageBtn) row.appendChild(imageBtn);
+  if (tableBtn) row.appendChild(tableBtn);
+  if (penBtn) row.appendChild(penBtn);
+  row.appendChild(sep());
+  row.appendChild(styleCat);
+  row.appendChild(listsCat);
+  row.appendChild(insertCat);
+  row.appendChild(drawCat);
+
+  /* ---------------- 6. the colour sheet ---------------- */
+  const PALETTES = [
+    { id: 'rose', name: L('حبر الورد', 'Rose ink'), colours: ['#1D1A16', '#A63E5A', '#7B2D44', '#A4502E', '#5F7142', '#33566B'] },
+    { id: 'wood', name: L('أقلام خشب', 'Pencil wood'), colours: ['#23201C', '#BE3A2B', '#C1651F', '#A98518', '#37714A', '#2C6B85'] },
+    { id: 'faded', name: L('حبر باهت', 'Faded ink'), colours: ['#2A241C', '#6E6A64', '#8A6A4E', '#7E9470', '#6C8CA0', '#BE8A92'] },
+  ];
+  let palId = 'rose';
+  try { palId = localStorage.getItem('hameshi.palette') || 'rose'; } catch (e) {}
+  if (!PALETTES.some(p => p.id === palId)) palId = 'rose';
+
+  const colourSheet = document.createElement('div');
+  colourSheet.className = 'edpanel edcolour';
+  colourSheet.id = 'edColourSheet';
+  colourSheet.hidden = true;
+  colourSheet.innerHTML =
+    '<p class="edpanel__title">' + L('لون النص', 'Text colour') + '</p>' +
+    '<div class="palrow" id="edPalRow"></div>' +
+    '<div class="petal" id="edPetal"></div>' +
+    '<div class="edcolour__any" id="edAnyColour"></div>';
+  wtools.appendChild(colourSheet);
+
+  const palRow = colourSheet.querySelector('#edPalRow');
+  const petal = colourSheet.querySelector('#edPetal');
+  const anySlot = colourSheet.querySelector('#edAnyColour');
+
+  function paintPalettes() {
+    palRow.innerHTML = PALETTES.map(p =>
+      '<button type="button" class="palbtn' + (p.id === palId ? ' is-on' : '') + '" data-pal="' + p.id + '">' + p.name + '</button>').join('');
+    const pal = PALETTES.find(p => p.id === palId) || PALETTES[0];
+    petal.innerHTML = pal.colours.map((c, i) =>
+      '<button type="button" class="swatch" data-color="' + c + '" style="--sw:' + c + ';--a:' + (i * 60) + 'deg" aria-label="' + c + '"></button>').join('');
+  }
+  paintPalettes();
+  palRow.addEventListener('click', e => {
+    const b = e.target.closest('[data-pal]');
+    if (!b) return;
+    palId = b.dataset.pal;
+    try { localStorage.setItem('hameshi.palette', palId); } catch (err) {}
+    paintPalettes();
+  });
+  const anyColour = document.getElementById('anyColor');
+  if (anyColour) anySlot.appendChild(anyColour);
+  petal.addEventListener('click', () => { /* the app's own .swatch handler paints the text */ });
+
+  /* ---------------- 7. panels: open, place, close ---------------- */
+  const panels = {
+    lists: listsPanel,
+    insert: insertPanel,
+    draw: drawPanel,
+    colour: colourSheet,
+  };
+  const catOf = { lists: listsCat, insert: insertCat, draw: drawCat, colour: colourBtn };
+  let openKey = null;
+
+  function place(el, anchor) {
+    if (!el || !anchor) return;
+    const r = anchor.getBoundingClientRect();
+    el.style.visibility = 'hidden';
+    el.hidden = false;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const pad = 8;
+    let left = r.left + r.width / 2 - w / 2;
+    left = Math.max(pad, Math.min(window.innerWidth - w - pad, left));
+    let top = r.bottom + 8;
+    if (top + h > window.innerHeight - pad) top = Math.max(pad, r.top - h - 8);
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+    el.style.visibility = '';
+  }
+
+  function closePanels() {
+    Object.keys(panels).forEach(k => { panels[k].hidden = true; });
+    if (fontPop) fontPop.hidden = true;
+    if (inkPop) inkPop.hidden = true;
+    Object.keys(catOf).forEach(k => catOf[k].classList.remove('is-on'));
+    styleCat.classList.remove('is-on');
+    openKey = null;
+  }
+  function openPanel(key) {
+    if (openKey === key) { closePanels(); return; }
+    closePanels();
+    openKey = key;
+    const el = panels[key];
+    if (!el) return;
+    place(el, catOf[key]);
+    catOf[key].classList.add('is-on');
+  }
+
+  row.addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]');
+    if (!b) return;
+    const key = b.dataset.cat;
+    if (key === 'style') { /* the app opens #fontPop itself */ openKey = 'style'; }
+    else openPanel(key);
+  });
+  colourBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    openPanel('colour');
+  });
+
+  /* the app's own panels (font, ink) are placed the same way */
+  function watchPop(el, anchorGetter) {
+    if (!el) return;
+    new MutationObserver(() => {
+      if (!el.hidden) {
+        el.classList.add('edpanel');
+        place(el, anchorGetter());
+        if (el.id === 'fontPop') styleCat.classList.add('is-on');
+      } else {
+        styleCat.classList.remove('is-on');
+      }
+    }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  watchPop(fontPop, () => styleCat);
+  watchPop(inkPop, () => penBtn);
+
+  document.addEventListener('click', e => {
+    if (wtools.contains(e.target)) return;
+    closePanels();
+    openSaveMenu(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closePanels(); openSaveMenu(false); }
+  });
+  window.addEventListener('resize', () => {
+    if (openKey && panels[openKey] && !panels[openKey].hidden) place(panels[openKey], catOf[openKey]);
+  });
+
+  /* ---------------- 8. tooltips ---------------- */
   const tip = document.createElement('div');
   tip.className = 'htip';
   document.body.appendChild(tip);
-  row.querySelectorAll('.wtool').forEach(b => {
+  wtools.querySelectorAll('.wtool, .edcat, .chip').forEach(b => {
     const t = b.dataset.tip || b.getAttribute('title') || b.getAttribute('aria-label');
     if (t) { b.dataset.tip = t; b.removeAttribute('title'); }
   });
@@ -78,154 +385,22 @@
   row.addEventListener('mouseout', e => { if (e.target.closest('.wtool[data-tip]')) tip.classList.remove('on'); });
   row.addEventListener('click', () => tip.classList.remove('on'));
 
-  /* ---------- 4. the petal colour sheet + three palettes ---------- */
-  const PALETTES = [
-    { id: 'rose', name: 'حبر الورد', colours: ['#1D1A16', '#A63E5A', '#7B2D44', '#A4502E', '#5F7142', '#33566B'] },
-    { id: 'wood', name: 'أقلام خشب', colours: ['#23201C', '#BE3A2B', '#C1651F', '#A98518', '#37714A', '#2C6B85'] },
-    { id: 'faded', name: 'حبر باهت', colours: ['#2A241C', '#6E6A64', '#8A6A4E', '#7E9470', '#6C8CA0', '#BE8A92'] }
-  ];
-  let palId = 'rose';
-  try { palId = localStorage.getItem('hameshi.palette') || 'rose'; } catch (e) {}
-  if (!PALETTES.some(p => p.id === palId)) palId = 'rose';
-
-  const sheet = document.createElement('div');
-  sheet.className = 'petalpop';
-  sheet.id = 'petalPop';
-  sheet.hidden = true;
-  sheet.innerHTML = '<div class="petalpop__grip"></div><p class="petalpop__title">لون النص</p>' +
-    '<div class="palrow" id="palRow"></div><div class="petal" id="petalWheel"></div><p class="petalpop__name" id="palName"></p>';
-  const scrim = document.createElement('div');
-  scrim.className = 'petalscrim';
-  // the sheet and its scrim are fixed overlays: they belong to the page, not to the
-  // tool bar (inside the bar they are clipped to its height and open off-screen)
-  document.body.appendChild(scrim);
-  document.body.appendChild(sheet);
-
-  const palRow = sheet.querySelector('#palRow');
-  const wheel = sheet.querySelector('#petalWheel');
-  const palName = sheet.querySelector('#palName');
-
-  function paint() {
-    const pal = PALETTES.find(p => p.id === palId) || PALETTES[0];
-    palRow.innerHTML = PALETTES.map(p =>
-      '<button type="button" class="palbtn' + (p.id === pal.id ? ' is-on' : '') + '" data-pal="' + p.id + '">' + p.name + '</button>').join('');
-    wheel.innerHTML = pal.colours.map((c, i) =>
-      '<button type="button" class="swatch" data-color="' + c + '" style="--sw:' + c + ';--a:' + (i * 60) + 'deg" aria-label="' + c + '"></button>').join('');
-    palName.textContent = pal.name;
-  }
-  paint();
-
-  palRow.addEventListener('click', e => {
-    const b = e.target.closest('[data-pal]');
-    if (!b) return;
-    palId = b.dataset.pal;
-    try { localStorage.setItem('hameshi.palette', palId); } catch (err) {}
-    paint();
-  });
-
-  function openSheet(on) {
-    sheet.hidden = !on;
-    scrim.classList.toggle('on', on);
-  }
-  flower.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openSheet(sheet.hidden); });
-  scrim.addEventListener('click', () => { openSheet(false); if (typeof openSave === 'function') openSave(false); });
-  document.addEventListener('click', e => {
-    if (sheet.hidden) return;
-    if (sheet.contains(e.target) || flower.contains(e.target)) return;
-    openSheet(false);
-  });
-
-  /* the hidden colour input keeps its own colour in step with the chosen palette */
-  const anyColor = document.getElementById('colorInput');
-  if (anyColor) { try { anyColor.value = PALETTES[0].colours[0]; } catch (e) {} }
-
-  if (new URLSearchParams(location.search).get('devopen')) {
-    setTimeout(function () { document.body.classList.add('is-ready'); }, 300);
-  }
-  if (new URLSearchParams(location.search).get('devpetal')) {
-    setTimeout(function () { var b = document.getElementById('petalBtn'); if (b) b.click(); }, 2200);
-  }
-
-
-  /* ---------- 5. save the note on the device ---------- */
-  const saveBtn = document.createElement('button');
-  saveBtn.type = 'button';
-  saveBtn.className = 'wtool';
-  saveBtn.id = 'saveFileBtn';
-  saveBtn.dataset.tip = 'حفظ على الجهاز';
-  saveBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.6v9.4M8.4 10.6 12 14.2l3.6-3.6"/><path d="M5.2 16.4v1.9a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2v-1.9"/></svg>';
-  row.insertBefore(saveBtn, flower);
-
-  const saveSheet = document.createElement('div');
-  saveSheet.className = 'petalpop savesheet';
-  saveSheet.hidden = true;
-  saveSheet.innerHTML = '<div class="petalpop__grip"></div><p class="petalpop__title">حفظ على الجهاز</p>' +
-    '<button type="button" class="saveopt" data-fmt="txt"><b>ملف نصي (.txt)</b><span>ينزل في مجلد التنزيلات على اللاب، وبيفتح في أي برنامج</span></button>' +
-    '<button type="button" class="saveopt" data-fmt="pdf"><b>PDF</b><span>من نافذة الطباعة — اختاري «Microsoft Print to PDF»</span></button>' +
-    '<p class="savesheet__hint" id="saveHint"></p>';
-  wtools.appendChild(saveSheet);
-
-  function toast(msg) {
-    const t = document.createElement('div');
-    t.className = 'htoast';
-    t.textContent = msg;
-    document.body.appendChild(t);
-    requestAnimationFrame(() => t.classList.add('on'));
-    setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 300); }, 4200);
-  }
-  function noteId() {
-    try { const st = history.state; if (st && st.hameshi && st.hameshi.id) return st.hameshi.id; } catch (e) {}
-    return null;
-  }
-  function openSave(on) {
-    saveSheet.hidden = !on;
-    scrim.classList.toggle('on', on);
-  }
-  saveBtn.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openSave(saveSheet.hidden); });
-
-  saveSheet.addEventListener('click', async e => {
-    const b = e.target.closest('[data-fmt]');
-    if (!b) return;
-    const fmt = b.dataset.fmt;
-    if (fmt === 'pdf') { openSave(false); document.body.classList.add('printing'); window.print(); setTimeout(() => document.body.classList.remove('printing'), 800); return; }
-    const id = noteId();
-    if (!id) { toast('افتحي نوتة الأول.'); return; }
-    b.disabled = true;
-    try {
-      const r = await fetch('/api/notes/' + encodeURIComponent(id) + '/save/', { headers: { 'Accept': 'application/json, text/plain' } });
-      const ct = (r.headers.get('content-type') || '');
-      if (ct.indexOf('json') >= 0) {
-        const j = await r.json();
-        if (j.saved) { toast('اتحفظت في التنزيلات: ' + j.name); openSave(false); }
-        else toast('مقدرتش أحفظ الملف: ' + (j.error || 'مشكلة في الجهاز'));
-      } else {
-        const text = await r.text();
-        const cd = r.headers.get('content-disposition') || '';
-        let name = 'نوتة.txt';
-        const m = cd.match(/filename\*=UTF-8''([^;]+)/);
-        if (m) { try { name = decodeURIComponent(m[1]); } catch (err) {} }
-        const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-        const a = document.createElement('a');
-        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-        toast('نزلت: ' + name);
-        openSave(false);
-      }
-    } catch (err) {
-      toast('مقدرتش أحفظ الملف دلوقتي.');
-    }
-    b.disabled = false;
-  });
-
-  /* dev hook: ?devopen=1 opens the first note so screenshots can be taken headless */
-  if (new URLSearchParams(location.search).get('devopen')) {
+  /* ---------------- 9. small dev hooks (screenshots) ---------------- */
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('devopen')) {
     setTimeout(function () {
-      var want = new URLSearchParams(location.search).get('devopen');
-      var cards = document.querySelectorAll('#noteStack .ncard');
-      var c = null;
-      for (var i = 0; i < cards.length; i++) { if (want !== '1' && cards[i].dataset.id === want) c = cards[i]; }
+      const want = qs.get('devopen');
+      const cards = document.querySelectorAll('#noteStack .ncard');
+      let c = null;
+      for (let i = 0; i < cards.length; i++) { if (want !== '1' && cards[i].dataset.id === want) c = cards[i]; }
       if (!c) c = cards[0];
       if (c) c.click();
     }, 1200);
+  }
+  if (qs.get('devpanel')) {
+    setTimeout(function () {
+      const b = row.querySelector('[data-cat="' + qs.get('devpanel') + '"]');
+      if (b) b.click();
+    }, 2600);
   }
 })();
