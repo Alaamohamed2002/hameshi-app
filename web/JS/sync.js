@@ -4,6 +4,8 @@
   /* per-note bookkeeping lives here, not on the note: one save in flight per note,
      one revision retry, and at most one copy ever made from a conflict */
   const inflight = new Map(), queued = new Map(), retried = new Set(), forked = new Set();
+  /* notes the server says are deleted: nothing on this device may bring them back */
+  const dead = new Set();
   const api = {
     enabled: false,
     authed: false,
@@ -48,6 +50,7 @@
           if (boot.owner() && boot.owner() !== key) boot.reset(key);
           else boot.stamp(key);
         }
+        (data.deleted || []).forEach(id => dead.add(id));
         const list = (data.notes || []).map(n => ({
           id: n.id, title: n.title || '', style: n.style || 'cream', at: n.at || Date.now(),
           preview: n.preview || '', rev: n.rev || 1, html: null, ink: null, margin: '',
@@ -60,6 +63,8 @@
             if (!l || !l.id) return;
             const srv = byId.get(l.id);
             if (!srv) {
+              /* she deleted it somewhere else: the delete wins over this device's copy */
+              if (dead.has(l.id)) { api.dropLocal(l.id); return; }
               /* never write a note this account does not already have: it may belong to someone else */
               if (!fresh) { byId.set(l.id, l); api.save(l, true); }
               return;
@@ -89,8 +94,13 @@
       if (!this.pending.size && window.HameshiSyncUI) window.HameshiSyncUI.ok();
     },
     async remove(id) {
+      dead.add(id);
       if (!this.enabled) return;
       try { await fetch('/api/notes/' + encodeURIComponent(id) + '/', { method: 'DELETE', credentials: 'same-origin', headers: { 'X-CSRFToken': csrf() } }); } catch (e) {}
+    },
+    dropLocal(id) {
+      dead.add(id);
+      if (window.HameshiBoot && window.HameshiBoot.drop) window.HameshiBoot.drop(id);
     },
     conflict(note) {
       /* a stale revision must never multiply rows: one copy per note, ever */
@@ -118,6 +128,7 @@
       if (!this.enabled || !note || note.html !== null) return note;
       try {
         const r = await fetch('/api/notes/' + encodeURIComponent(note.id) + '/', { credentials: 'same-origin' });
+        if (r.status === 404) { this.dropLocal(note.id); return note; }
         if (!r.ok) return note;
         const j = await r.json(), d = j.doc || {};
         note.html = d.html || '';
@@ -155,8 +166,15 @@
           headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() }, body
         });
         if (r.status === 409) {
-          /* take the server's revision and send her copy once more before keeping a duplicate */
           const j = await r.json().catch(() => null);
+          if (j && j.deleted) {
+            /* the server has it as deleted: drop this copy instead of resurrecting it */
+            this.dropLocal(note.id);
+            this.pending.delete(note.id);
+            if (window.HameshiSyncUI) window.HameshiSyncUI.fail('الملاحظة دي اتمسحت من جهاز تاني');
+            return false;
+          }
+          /* take the server's revision and send her copy once more before keeping a duplicate */
           const srv = j && j.server;
           if (srv && srv.rev) {
             note.rev = srv.rev;

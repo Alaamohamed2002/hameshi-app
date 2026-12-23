@@ -8,8 +8,8 @@ from django.shortcuts import render, redirect
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 from django.db import transaction
-from django.utils import translation
 from django.utils import timezone
+from django.utils import translation
 from urllib.parse import quote
 from .models import Note, Category, plain_preview
 
@@ -95,7 +95,10 @@ def me(request):
 def notes_api(request):
     """GET: the list, summaries only. POST: create or update one note."""
     if request.method == 'GET':
-        return JsonResponse({'notes': [n.summary() for n in request.user.notes.all()]})
+        live = request.user.notes.filter(deleted_at__isnull=True)
+        dead = list(request.user.notes.filter(deleted_at__isnull=False)
+                    .values_list('client_id', flat=True))
+        return JsonResponse({'notes': [n.summary() for n in live], 'deleted': dead})
 
     try:
         data = json.loads(request.body.decode('utf-8'))
@@ -113,6 +116,9 @@ def notes_api(request):
 
     with transaction.atomic():
         note = Note.objects.select_for_update().filter(owner=request.user, client_id=cid).first()
+        if note is not None and note.deleted_at is not None:
+            # she threw it away: a copy that was left open somewhere does not get a vote
+            return JsonResponse({'deleted': True, 'id': cid}, status=409)
         if note is None:
             note = Note(owner=request.user, client_id=cid, rev=1)
             note.title = (data.get('title') or '')[:200]
@@ -146,8 +152,14 @@ def note_detail(request, client_id):
     except Note.DoesNotExist:
         return JsonResponse({'error': 'not found'}, status=404)
     if request.method == 'DELETE':
-        note.delete()
+        # keep the row as a tombstone so the delete wins over any stale copy elsewhere
+        if note.deleted_at is None:
+            note.deleted_at = timezone.now()
+            note.rev = note.rev + 1
+            note.save()
         return JsonResponse({'deleted': True})
+    if note.deleted_at is not None:
+        return JsonResponse({'error': 'not found', 'deleted': True}, status=404)
     return JsonResponse(note.full())
 
 
@@ -196,7 +208,7 @@ def export_notes(request):
         'exported_at': timezone.now().strftime('%Y-%m-%dT%H:%M:%S'),
         'account': request.user.username,
         'categories': [c.name for c in request.user.categories.all()],
-        'notes': [n.full() for n in request.user.notes.all()],
+        'notes': [n.full() for n in request.user.notes.filter(deleted_at__isnull=True)],
     }
     body = json.dumps(payload, ensure_ascii=False, indent=1)
     resp = HttpResponse(body, content_type='application/json; charset=utf-8')

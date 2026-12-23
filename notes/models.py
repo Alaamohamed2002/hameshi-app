@@ -39,6 +39,9 @@ class Note(models.Model):
     # a note never disappears with its category: deleting one leaves the note uncategorised
     category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.SET_NULL, related_name='notes')
     rev = models.PositiveIntegerField(default=1)
+    # a deleted note stays as a tombstone: a stale copy on another device must never
+    # be able to push it back to life
+    deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

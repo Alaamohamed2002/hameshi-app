@@ -468,6 +468,15 @@
       if (typeof renderNotes === 'function') renderNotes();
     },
     replace(note) { const i = notes.findIndex(x => x.id === note.id); if (i > -1) notes[i] = note; },
+    /* a note the server says is deleted goes, and does not come back from this browser */
+    drop(id) {
+      const i = notes.findIndex(x => x.id === id);
+      if (i < 0) return false;
+      notes.splice(i, 1);
+      writeNotes(notes);
+      if (typeof renderNotes === 'function') renderNotes();
+      return true;
+    },
     add(note) { if (note && !notes.some(x => x.id === note.id)) notes.unshift(note); writeNotes(notes); if (typeof renderNotes === 'function') renderNotes(); },
     apply(list) {
       if (!Array.isArray(list)) return;
@@ -918,6 +927,9 @@
       case 'image':
       case 'pdf': {
         rememberRange();
+        /* where she was when she tapped: the picker can swallow the caret, and the
+           picture still has to land at that line, not at the top of the note */
+        pendingAnchor = lastCaretBlock || topBlock();
         pendingInsertQuiet = !keyboardIsUp();
         /* the picker can take a while: the lock stays until the file is in */
         if (pendingInsertQuiet) openToolWindow(60000);
@@ -1088,6 +1100,21 @@
 
   /* ---------------- blocks: image, PDF card, code ---------------- */
   let savedRange = null;
+  /* the line a file picker was opened from: the OS picker takes the caret with it */
+  let pendingAnchor = null;
+  /* the block her caret was last in: a toolbar tap can take the selection with it */
+  let lastCaretBlock = null;
+  function blockOfRange(r) {
+    if (!r) return null;
+    let n = r.startContainer;
+    if (n === doc) n = doc.childNodes[Math.min(r.startOffset, doc.childNodes.length - 1)] || null;
+    while (n && n.parentNode !== doc) n = n.parentNode;
+    return (n && n.nodeType === 1) ? n : null;
+  }
+  const noteCaretBlock = () => { const b = blockOfRange(currentRange()); if (b && doc.contains(b)) lastCaretBlock = b; };
+  doc.addEventListener('pointerup', noteCaretBlock);
+  doc.addEventListener('keyup', noteCaretBlock);
+  document.addEventListener('selectionchange', noteCaretBlock);
   /* keep the range the command should act on: a tap that dropped the live selection
      must not also throw away the one we already saved */
   const rememberRange = () => { const r = currentRange(); if (r) savedRange = r.cloneRange(); };
@@ -1123,12 +1150,13 @@
   let pushT = null;
   function schedulePush() { clearTimeout(pushT); pushT = setTimeout(() => { pushT = null; pushSnap(); }, 240); }
   function changed() { schedulePush(); doc.dispatchEvent(new Event('input', { bubbles: true })); }
-  function insertBlock(el, focusCode) {
+  function insertBlock(el, focusCode, anchor) {
     /* a block inserted from a closed editor must not put a caret (or a keyboard) back */
     const wasQuiet = quietEdit;
     if (pendingInsertQuiet) quietEdit = true;
     restoreRange();
-    const b = currentRange() ? topBlock() : null;
+    const held = (anchor && doc.contains(anchor)) ? anchor : null;
+    const b = held || (currentRange() ? topBlock() : null);
     pushSnap();
     if (!b) doc.appendChild(el);
     else if (/^(DIV|P)$/.test(b.tagName) && !b.textContent.trim() && !b.querySelector('img,pre')) b.replaceWith(el);
@@ -1169,7 +1197,8 @@
       const blk = makeImgBlock(out);
       const first = Math.min(doc.clientWidth, 260);
       blk.querySelector('img').style.width = first + 'px';
-      insertBlock(blk);
+      const at = pendingAnchor; pendingAnchor = null;
+      insertBlock(blk, false, at);
     } catch (err) { toast(t('الصورة دي مش راضية تتفتح.', 'That image would not open.')); }
   });
   doc.addEventListener('pointerdown', e => {
@@ -1212,7 +1241,8 @@
       const id = 'p' + Date.now().toString(36);
       try { localStorage.setItem('hameshi.pdf.' + id, url); }
       catch (e) { toast(t('مفيش مساحة كفاية للملف ده.', 'Not enough storage for this file.')); return; }
-      insertBlock(makePdfCard(id, f.name, f.size));
+      const at = pendingAnchor; pendingAnchor = null;
+      insertBlock(makePdfCard(id, f.name, f.size), false, at);
     } catch (err) { toast(t('الملف مش راضي يتفتح.', 'That file would not open.')); }
   });
   function openPdf(id) {
