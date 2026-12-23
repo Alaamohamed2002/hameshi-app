@@ -207,7 +207,56 @@
     return x + '</w:tbl>' + para('');
   }
 
-  function bodyXml(root) {
+  /* a picture inside the .docx: Word needs the bytes in the package and a drawing to point at */
+  const EMU = 9525;
+  function drawingXml(rid, id, cx, cy) {
+    return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">' +
+      '<wp:extent cx="' + cx + '" cy="' + cy + '"/><wp:docPr id="' + id + '" name="Picture ' + id + '"/>' +
+      '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
+      '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+      '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+      '<pic:nvPicPr><pic:cNvPr id="' + id + '" name="image' + id + '.png"/><pic:cNvPicPr/></pic:nvPicPr>' +
+      '<pic:blipFill><a:blip r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+      '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm>' +
+      '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic>' +
+      '</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+  }
+  /* anything the browser can draw becomes a png the package can hold */
+  async function pngOf(source, w, h) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w));
+    cv.height = Math.max(1, Math.round(h));
+    const ctx = cv.getContext('2d');
+    if (typeof source === 'string') {
+      const im = new Image();
+      await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = source; });
+      ctx.drawImage(im, 0, 0, cv.width, cv.height);
+    } else {
+      ctx.drawImage(source, 0, 0, cv.width, cv.height);
+    }
+    const url = cv.toDataURL('image/png');
+    const bin = atob(url.split(',')[1] || '');
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  /* the ink layer is svg paths: draw them onto a canvas so Word gets a picture, not nothing */
+  async function inkPng(layer) {
+    if (!layer) return null;
+    const paths = [...layer.querySelectorAll('path')];
+    if (!paths.length) return null;
+    const w = layer.clientWidth || layer.getBoundingClientRect().width;
+    const h = layer.clientHeight || layer.getBoundingClientRect().height;
+    if (!w || !h) return null;
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+      paths.map(p => p.outerHTML).join('') + '</svg>';
+    try {
+      const bytes = await pngOf('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), w, h);
+      return { bytes, w, h };
+    } catch (e) { return null; }
+  }
+
+  function bodyXml(root, ctx) {
     let out = '';
     const blocks = [...root.children];
     if (!blocks.length && root.textContent.trim()) return para(runsOf(root));
@@ -224,15 +273,28 @@
       if (el.tagName === 'PRE') {
         const code = el.querySelector('code') || el;
         String(code.innerText || code.textContent || '').split('\n').forEach(line => {
-          out += para('<w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="20"/></w:rPr>' +
+          out += para('<w:r><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>' +
+                      '<w:color w:val="F2EADB"/><w:sz w:val="20"/></w:rPr>' +
                       '<w:t xml:space="preserve">' + esc(line) + '</w:t></w:r>',
-                      { shade: 'F3EFE6' });
+                      { shade: '24211C' });
         });
         return;
       }
       if (cls.contains('tableblock')) {
         const tbl = el.querySelector('table');
         if (tbl) { out += tableXml(tbl); return; }
+      }
+      if (cls.contains('imgblock')) {
+        const im = el.querySelector('img');
+        if (im && ctx) {
+          const r = el.getBoundingClientRect();
+          const w = Math.round(r.width || im.clientWidth || 260);
+          const h = Math.round(r.height || im.clientHeight || 180);
+          const n = ctx.images.length;
+          ctx.images.push({ src: im.src, w, h });
+          out += para(drawingXml('rId' + (10 + n), n + 1, w * EMU, h * EMU));
+        }
+        return;
       }
       if (cls.contains('callout')) {
         const body = el.querySelector('.callout__body') || el;
@@ -254,10 +316,27 @@
     return out || para('');
   }
 
-  function docxFromNote(root, title) {
-    const body = bodyXml(root);
+  async function docxFromNote(root, title, opts) {
+    const ctx = { images: [] };
+    let body = bodyXml(root, ctx);
+    /* the drawing is not in the html flow: it lives on its own layer, so it goes in as a picture */
+    const ink = await inkPng((opts && opts.inkLayer) || null);
+    if (ink) {
+      const n = ctx.images.length;
+      ctx.images.push({ bytes: ink.bytes, w: ink.w, h: ink.h });
+      body += para(drawingXml('rId' + (10 + n), n + 1, ink.w * EMU, ink.h * EMU));
+    }
+    const media = [];
+    for (let i = 0; i < ctx.images.length; i++) {
+      const it = ctx.images[i];
+      const bytes = it.bytes || await pngOf(it.src, it.w, it.h);
+      media.push({ name: 'word/media/image' + (i + 1) + '.png', data: bytes });
+    }
     const document = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
-      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+      '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"' +
+      ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"' +
+      ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"' +
+      ' xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
       '<w:body>' + body +
       '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>' +
       '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/>' +
@@ -283,6 +362,7 @@
       '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
       '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
       '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>' +
+      (media.length ? '<Default Extension="png" ContentType="image/png"/>' : '') +
       '</Types>';
 
     const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -295,6 +375,7 @@
     const docRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      media.map((m, i) => '<Relationship Id="rId' + (10 + i) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image' + (i + 1) + '.png"/>').join('') +
       '</Relationships>';
 
     const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
@@ -313,6 +394,7 @@
       '<Application>Hameshi</Application></Properties>';
 
     return zipStore([
+      ...media,
       { name: '[Content_Types].xml', data: enc(contentTypes) },
       { name: '_rels/.rels', data: enc(rels) },
       { name: 'word/document.xml', data: enc(document) },

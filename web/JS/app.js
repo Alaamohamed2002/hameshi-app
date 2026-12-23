@@ -3254,7 +3254,7 @@
         res = files ? await files.saveAs(bytes, fname + '.txt', 'txt', { picker: pick }) : null;
         if (!res) { downloadBlob(new Blob([bytes], { type: 'text/plain;charset=utf-8' }), fname + '.txt'); res = { where: 'downloads', name: fname + '.txt' }; }
       } else if (saveFmt === 'word') {
-        const bytes = files.docxFromNote(doc, name);
+        const bytes = await files.docxFromNote(doc, name, { inkLayer: document.getElementById('inkLayer') });
         res = await files.saveAs(bytes, fname + '.docx', 'word', { picker: pick });
       } else if (saveFmt === 'png') {
         const cv = await renderPageCanvas(3);
