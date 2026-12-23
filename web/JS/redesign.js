@@ -190,6 +190,13 @@
   /* text style: highlight and alignment join the font and size panel */
   if (fontPop) {
     fontPop.classList.add('edpanel');
+    /* the list repeats some faces: one row per font, or she cannot tell them apart */
+    const seenFont = new Set();
+    fontPop.querySelectorAll('.fontrow').forEach(r => {
+      const key = (r.dataset.font || '').toLowerCase().replace(/\s+/g, '');
+      if (seenFont.has(key)) { r.remove(); return; }
+      seenFont.add(key);
+    });
     const grid = document.createElement('div');
     grid.className = 'edpanel__grid';
     ['highlight', 'align-start', 'align-center', 'align-end'].forEach(cmd => move(grid, take(cmd)));

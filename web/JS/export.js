@@ -349,35 +349,46 @@
   }
 
   /* Her folder picker when she asks for it; a plain download every other time.
-     A picker that is cancelled, dismissed or broken still leaves her with the file. */
+     A picker that is cancelled, dismissed, broken or simply never answers still leaves her
+     with the file: nothing here can leave the page waiting. */
   async function saveAs(bytes, name, kind, opts) {
     const type = MIME[kind] || 'application/octet-stream';
     const blob = bytes instanceof Blob ? bytes : new Blob([bytes], { type: type });
     const wantPicker = !!(opts && opts.picker) && typeof window.showSaveFilePicker === 'function';
     if (wantPicker) {
-      let handle = null;
+      let settled = false;
+      const fallback = () => {
+        if (settled) return;
+        settled = true;
+        download(blob, name, type);
+      };
+      /* if the dialog does not answer, the file still comes down the normal way */
+      const guard = setTimeout(fallback, 20000);
       try {
-        handle = await window.showSaveFilePicker({
+        const handle = await window.showSaveFilePicker({
           suggestedName: name,
           types: [{
             description: { png: 'صورة PNG', pdf: 'ملف PDF', word: 'مستند Word', txt: 'ملف نصي' }[kind] || 'ملف',
             accept: { [type.split(';')[0]]: [EXT[kind] || '.dat'] },
           }],
         });
+        clearTimeout(guard);
+        if (settled) return { where: 'downloads', name: name, late: true };
+        settled = true;
+        try {
+          const w = await handle.createWritable();
+          await w.write(blob);
+          await w.close();
+          return { where: 'chosen', name: handle.name || name };
+        } catch (err) {
+          download(blob, name, type);
+          return { where: 'downloads', name: name, failed: true };
+        }
       } catch (err) {
-        /* cancelled or unavailable: no dead end, the file comes down the normal way */
-        download(blob, name, type);
+        clearTimeout(guard);
+        fallback();
         const abort = err && (err.name === 'AbortError' || err.code === 20);
         return { where: 'downloads', name: name, cancelled: !!abort, failed: !abort };
-      }
-      try {
-        const w = await handle.createWritable();
-        await w.write(blob);
-        await w.close();
-        return { where: 'chosen', name: handle.name || name };
-      } catch (err) {
-        download(blob, name, type);
-        return { where: 'downloads', name: name, failed: true };
       }
     }
     download(blob, name, type);
