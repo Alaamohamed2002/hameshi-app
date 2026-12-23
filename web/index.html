@@ -838,7 +838,7 @@
     <div class="sheet__head">
       <div>
         <h2 class="sheet__title" id="saveTitle" data-ar="حفظ باسم" data-en="Save as">حفظ باسم</h2>
-        <p class="sheet__sub" data-ar="سمّي النوتة، واختار تحب تحفظها إزاي." data-en="Name the note, and pick how to save it.">سمّي النوتة، واختار تحب تحفظها إزاي.</p>
+        <p class="sheet__sub" data-ar="بيتحفظ في حسابك على هامشي برضه، والملف بينزل على الجهاز." data-en="It stays in your Hameshi account as well, and the file comes down to this device.">بيتحفظ في حسابك على هامشي برضه، والملف بينزل على الجهاز.</p>
       </div>
       <button class="xbtn" data-close aria-label="close">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
@@ -853,7 +853,7 @@
     <div class="fmtlist" id="fmtList" role="radiogroup" aria-label="format">
       <button class="fmt is-on" data-fmt="note" type="button" role="radio" aria-checked="true">
         <span class="fmt__ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4.4h9.4L19 8v11.6H6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 9.4h6M9 12.6h6M9 15.8h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
-        <span class="fmt__txt"><b data-ar="النوتة" data-en="The note">النوتة</b><small data-ar="تتحفظ في هامشي على الجهاز ده" data-en="Saved in Hameshi on this device">تتحفظ في هامشي على الجهاز ده</small></span>
+        <span class="fmt__txt"><b data-ar="في هامشي" data-en="In Hameshi">في هامشي</b><small data-ar="محفوظة في حسابك، ومفيش ملف على الجهاز" data-en="Kept in your account; no file on this device">محفوظة في حسابك، ومفيش ملف على الجهاز</small></span>
         <span class="fmt__tick"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5.6 12.4 4.2 4.2 8.6-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
       </button>
       <button class="fmt" data-fmt="pdf" type="button" role="radio" aria-checked="false">
@@ -881,6 +881,9 @@
     <div class="sheet__foot">
       <button class="btn btn--primary btn--block" id="saveGo" type="button">
         <span data-ar="حفظ" data-en="Save">حفظ</span>
+      </button>
+      <button class="btn btn--ghost btn--block savepick" id="savePick" type="button">
+        <span data-ar="أو اختاري مكان الحفظ على الجهاز" data-en="Or choose where it goes on this device">أو اختاري مكان الحفظ على الجهاز</span>
       </button>
     </div>
   </div>

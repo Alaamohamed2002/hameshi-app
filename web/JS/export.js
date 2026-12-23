@@ -336,34 +336,48 @@
     const blob = bytes instanceof Blob ? bytes : new Blob([bytes], { type: type });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    a.href = url;
+    a.download = name;
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    /* the anchor stays a moment: removing it at once can cancel the download itself */
+    setTimeout(() => { try { a.remove(); } catch (e) {} }, 1500);
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
     return 'downloads';
   }
 
-  /* Her folder picker when the browser has one (Edge/Chrome on Windows), a normal
-     download when it does not (the laptop copy's own window, older browsers). */
-  async function saveAs(bytes, name, kind) {
+  /* Her folder picker when she asks for it; a plain download every other time.
+     A picker that is cancelled, dismissed or broken still leaves her with the file. */
+  async function saveAs(bytes, name, kind, opts) {
     const type = MIME[kind] || 'application/octet-stream';
     const blob = bytes instanceof Blob ? bytes : new Blob([bytes], { type: type });
-    const automated = navigator.webdriver === true;
-    if (!automated && typeof window.showSaveFilePicker === 'function') {
+    const wantPicker = !!(opts && opts.picker) && typeof window.showSaveFilePicker === 'function';
+    if (wantPicker) {
+      let handle = null;
       try {
-        const handle = await window.showSaveFilePicker({
+        handle = await window.showSaveFilePicker({
           suggestedName: name,
           types: [{
             description: { png: 'صورة PNG', pdf: 'ملف PDF', word: 'مستند Word', txt: 'ملف نصي' }[kind] || 'ملف',
             accept: { [type.split(';')[0]]: [EXT[kind] || '.dat'] },
           }],
         });
+      } catch (err) {
+        /* cancelled or unavailable: no dead end, the file comes down the normal way */
+        download(blob, name, type);
+        const abort = err && (err.name === 'AbortError' || err.code === 20);
+        return { where: 'downloads', name: name, cancelled: !!abort, failed: !abort };
+      }
+      try {
         const w = await handle.createWritable();
         await w.write(blob);
         await w.close();
-        return { where: 'chosen', name: handle.name };
+        return { where: 'chosen', name: handle.name || name };
       } catch (err) {
-        if (err && err.name === 'AbortError') return { where: 'cancelled' };
-        /* the picker refused (a frame, an old build): fall through to a download */
+        download(blob, name, type);
+        return { where: 'downloads', name: name, failed: true };
       }
     }
     download(blob, name, type);

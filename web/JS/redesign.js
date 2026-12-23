@@ -186,7 +186,6 @@
   styleCat.dataset.pop = 'font';           /* the app's own font/size panel */
   const listsCat = catBtn(L('قوائم', 'Lists'), 'lists');
   const insertCat = catBtn(L('إدراج', 'Insert'), 'insert');
-  const drawCat = catBtn(L('الرسم', 'Draw'), 'draw');
 
   /* text style: highlight and alignment join the font and size panel */
   if (fontPop) {
@@ -214,14 +213,9 @@
     insertPanel.appendChild(g2);
   }
 
-  const drawPanel = makePanel('edPanelDraw', 'رسم', 'Draw');
+  const drawPanel = null;
   {
-    const g = drawPanel.querySelector('.edpanel__grid');
-    ['pen', 'eraser'].forEach(cmd => move(g, take(cmd)));
-    const hint = document.createElement('p');
-    hint.className = 'edpanel__hint';
-    hint.textContent = L('لما تختاري القلم، لوحة السمك واللون بتفتح لوحدها.', 'Picking the pen opens its width and colour panel.');
-    drawPanel.appendChild(hint);
+    /* one way into drawing: the pen on the bar, with the eraser beside it */
   }
 
   /* the old "···" popup is empty now */
@@ -243,11 +237,13 @@
   if (imageBtn) row.appendChild(imageBtn);
   if (tableBtn) row.appendChild(tableBtn);
   if (penBtn) row.appendChild(penBtn);
+  /* the eraser sits next to the pen: drawing has one way in, not two */
+  const eraserChip = take('eraser');
+  if (eraserChip) { eraserChip.classList.add('edrow__chip'); row.appendChild(eraserChip); }
   row.appendChild(sep());
   row.appendChild(styleCat);
   row.appendChild(listsCat);
   row.appendChild(insertCat);
-  row.appendChild(drawCat);
 
   /* ---------------- 6. the colour sheet ---------------- */
   const PALETTES = [
@@ -308,10 +304,9 @@
   const panels = {
     lists: listsPanel,
     insert: insertPanel,
-    draw: drawPanel,
     colour: colourSheet,
   };
-  const catOf = { lists: listsCat, insert: insertCat, draw: drawCat, colour: colourBtn };
+  const catOf = { lists: listsCat, insert: insertCat, colour: colourBtn };
   let openKey = null;
 
   function place(el, anchor) {
@@ -379,6 +374,8 @@
 
   document.addEventListener('click', e => {
     if (wtools.contains(e.target)) return;
+    /* while the pen is out, the page is the drawing surface: a stroke must not close its panel */
+    if (document.body.classList.contains('is-inkpanel')) return;
     closePanels();
     openSaveMenu(false);
   });

@@ -1985,6 +1985,8 @@
     });
   }
   document.addEventListener('click', e => {
+    /* while the pen is out the page is the drawing surface: a stroke must not close the pen panel */
+    if (body.classList.contains('is-inkpanel')) return;
     if (wtools && !wtools.contains(e.target)) closePops();
   });
 
@@ -2771,6 +2773,7 @@
     if (!tableSheet) return false;
     rememberRange();
     pickNum(rowPick, tRows); pickNum(colPick, tCols);
+    if (typeof tableGoLabel === 'function') tableGoLabel();
     openSheet(tableSheet);
     return true;
   }
@@ -2780,8 +2783,19 @@
     wrap.contentEditable = 'false';
     const sc = document.createElement('div'); sc.className = 'tbl__scroll';
     const tb = document.createElement('table'); tb.className = 'tbl';
+    /* the first row is a real header row: it says what each column holds */
+    const head = document.createElement('thead');
+    const hr = document.createElement('tr');
+    for (let c = 0; c < cols; c++) {
+      const th = document.createElement('th');
+      th.contentEditable = 'true';
+      th.setAttribute('scope', 'col');
+      hr.appendChild(th);
+    }
+    head.appendChild(hr);
+    tb.appendChild(head);
     const body = document.createElement('tbody');
-    for (let r = 0; r < rows; r++) {
+    for (let r = 1; r < Math.max(rows, 2); r++) {
       const tr = document.createElement('tr');
       for (let c = 0; c < cols; c++) {
         const td = document.createElement('td');
@@ -2841,13 +2855,14 @@
       if (body.children.length > 1) tr.remove();
       else toast(t('الجدول لازم يفضل فيه صف.', 'A table needs at least one row.'));
     } else if (op === 'coladd') {
-      [...body.children].forEach(r => {
-        const c = document.createElement('td');
+      [...wrap.querySelectorAll('tr')].forEach(r => {
+        const c = document.createElement(r.closest('thead') ? 'th' : 'td');
         c.contentEditable = 'true';
-        r.children[idx].after(c);
+        if (r.closest('thead')) c.setAttribute('scope', 'col');
+        if (r.children[idx]) r.children[idx].after(c); else r.appendChild(c);
       });
     } else if (op === 'coldel') {
-      if (tr.children.length > 1) [...body.children].forEach(r => r.children[idx].remove());
+      if (tr.children.length > 1) [...wrap.querySelectorAll('tr')].forEach(r => { if (r.children[idx]) r.children[idx].remove(); });
       else toast(t('الجدول لازم يفضل فيه عمود.', 'A table needs at least one column.'));
     }
     wrap._cell = null;
@@ -2857,6 +2872,13 @@
   }
   if (rowPick) rowPick.addEventListener('click', e => { const b = e.target.closest('.numb'); if (b) { tRows = +b.dataset.n; pickNum(rowPick, tRows); } });
   if (colPick) colPick.addEventListener('click', e => { const b = e.target.closest('.numb'); if (b) { tCols = +b.dataset.n; pickNum(colPick, tCols); } });
+  function tableGoLabel() {
+    if (!tableGo) return;
+    const sp = tableGo.querySelector('span') || tableGo;
+    sp.textContent = t('حطي جدول ' + tRows + ' × ' + tCols, 'Place a ' + tRows + ' × ' + tCols + ' table');
+  }
+  if (rowPick) rowPick.addEventListener('click', () => setTimeout(tableGoLabel, 0));
+  if (colPick) colPick.addEventListener('click', () => setTimeout(tableGoLabel, 0));
   if (tableGo) tableGo.addEventListener('click', () => {
     closeSheet(tableSheet);
     const wrap = makeTable(tRows, tCols);
@@ -3037,7 +3059,8 @@
     if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
     const src = notePaper;
     const W = Math.round(src.getBoundingClientRect().width);
-    const H = Math.round(src.offsetHeight);
+    /* the page clips what is written past its bottom edge: the file gets the whole note */
+    const H = Math.round(Math.max(src.offsetHeight, src.scrollHeight));
     if (!W || !H) throw new Error('empty page');
     const clone = src.cloneNode(true);
     const osrc = [src, ...src.querySelectorAll('*')];
@@ -3171,70 +3194,58 @@
     return txt + '\n';
   }
 
+  let usePicker = false;
+  const savePick = $('#savePick');
+  if (savePick) savePick.addEventListener('click', () => { usePicker = true; saveGo.click(); });
+
   if (saveGo) saveGo.addEventListener('click', async () => {
     const name = (saveName.value || '').trim() || noteBaseName();
     /* the name belongs to the file, never to the note: exporting must not rename her note */
     commitNote();
     if (saveFmt === 'note') {
+      usePicker = false;
       closeSheet(saveSheet);
       toast(t('اتحفظت باسم «' + name + '».', 'Saved as “' + name + '”.'));
       return;
     }
+    const pick = usePicker;
+    usePicker = false;
     const label = saveGo.querySelector('span');
     const was = label.textContent;
     saveGo.disabled = true;
     label.textContent = t('بيتحضّر…', 'Preparing…');
     const files = window.HameshiExportFiles;
     const fname = safeFile(name);
+    const ext = { png: '.png', pdf: '.pdf', word: '.docx', txt: '.txt' }[saveFmt] || '.txt';
     try {
       let res = null;
       if (saveFmt === 'txt') {
-        const text = noteAsText();
-        if (files && typeof window.showSaveFilePicker === 'function') {
-          res = await files.saveAs(new TextEncoder().encode(text), fname + '.txt', 'txt');
-        } else if (currentId) {
-          /* the laptop copy writes the file into Downloads itself; on the site this is a download */
-          const r = await fetch('/api/notes/' + encodeURIComponent(currentId) + '/save/', {
-            headers: { 'Accept': 'application/json, text/plain' },
-          });
-          const ct = r.headers.get('content-type') || '';
-          if (ct.indexOf('json') >= 0) {
-            const j = await r.json();
-            res = j.saved ? { where: 'downloads', name: j.name } : null;
-          } else {
-            const blob = await r.blob();
-            const cd = r.headers.get('content-disposition') || '';
-            let nm = fname + '.txt';
-            const m = cd.match(/filename\*=UTF-8''([^;]+)/);
-            if (m) { try { nm = decodeURIComponent(m[1]); } catch (err) {} }
-            if (files) { files.download(blob, nm, 'text/plain;charset=utf-8'); res = { where: 'downloads', name: nm }; }
-          }
-        } else if (files) {
-          files.download(new TextEncoder().encode(text), fname + '.txt', 'text/plain;charset=utf-8');
-          res = { where: 'downloads', name: fname + '.txt' };
-        }
-      } else if (saveFmt === 'word' && files) {
+        const bytes = new TextEncoder().encode(noteAsText());
+        res = files ? await files.saveAs(bytes, fname + '.txt', 'txt', { picker: pick }) : null;
+        if (!res) { downloadBlob(new Blob([bytes], { type: 'text/plain;charset=utf-8' }), fname + '.txt'); res = { where: 'downloads', name: fname + '.txt' }; }
+      } else if (saveFmt === 'word') {
         const bytes = files.docxFromNote(doc, name);
-        res = await files.saveAs(bytes, fname + '.docx', 'word');
+        res = await files.saveAs(bytes, fname + '.docx', 'word', { picker: pick });
+      } else if (saveFmt === 'png') {
+        const cv = await renderPageCanvas(3);
+        const blob = await canvasBlob(cv, 'image/png');
+        res = await files.saveAs(blob, fname + '.png', 'png', { picker: pick });
       } else {
         const cv = await renderPageCanvas(3);
-        if (saveFmt === 'png') {
-          const blob = await canvasBlob(cv, 'image/png');
-          res = files ? await files.saveAs(blob, fname + '.png', 'png') : null;
-        } else {
-          const pdf = pdfFromCanvas(cv);
-          res = files ? await files.saveAs(new Blob([pdf], { type: 'application/pdf' }), fname + '.pdf', 'pdf')
-                      : (downloadBlob(new Blob([pdf], { type: 'application/pdf' }), fname + '.pdf'), { where: 'downloads', name: fname + '.pdf' });
-        }
-      }
-      if (res && res.where === 'cancelled') {
-        toast(t('مفيش حاجة اتحفظت على الجهاز. النوتة محفوظة في هامشي.', 'Nothing went to the device. The note is saved in Hameshi.'));
-        return;
+        const pdf = pdfFromCanvas(cv);
+        res = await files.saveAs(new Blob([pdf], { type: 'application/pdf' }), fname + '.pdf', 'pdf', { picker: pick });
       }
       closeSheet(saveSheet);
-      const where = res && res.where === 'chosen' ? t('في المكان اللي اخترتيه', 'where you chose') : t('في مجلد التنزيلات', 'in Downloads');
-      const file = (res && res.name) || (fname + (saveFmt === 'word' ? '.docx' : '.' + saveFmt));
-      toast(t('الملف اتحفظ ' + where + ' — ' + file, 'Saved ' + where + ' — ' + file));
+      const file = (res && res.name) || (fname + ext);
+      if (res && res.where === 'chosen') {
+        toast(t('الملف اتحفظ في المكان اللي اخترتيه — ' + file, 'Saved where you chose — ' + file));
+      } else if (res && res.cancelled) {
+        toast(t('لغيتي اختيار المكان، فالملف نزل في التنزيلات — ' + file, 'No folder picked, so it went to Downloads — ' + file));
+      } else if (res && res.failed) {
+        toast(t('مقدرتش أكتب في المكان ده، فالملف نزل في التنزيلات — ' + file, 'Could not write there, so it went to Downloads — ' + file));
+      } else {
+        toast(t('الملف نزل في التنزيلات — ' + file, 'Saved to Downloads — ' + file));
+      }
     } catch (err) {
       console.error(err);
       toast(t('مش قادر أطلع الملف ده. جرّب تاني.', 'Could not make that file. Try again.'));
