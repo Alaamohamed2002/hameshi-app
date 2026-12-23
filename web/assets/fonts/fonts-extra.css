@@ -1,0 +1,12 @@
+/* Arabic + Latin faces for the font picker (all bundled, works offline) */
+@font-face{font-family:'Noto Naskh Arabic';font-style:normal;font-weight:400;font-display:swap;src:url(noto-naskh.woff2) format('woff2')}
+@font-face{font-family:'Scheherazade New';font-style:normal;font-weight:400;font-display:swap;src:url(scheherazade.woff2) format('woff2')}
+@font-face{font-family:'Rakkas';font-style:normal;font-weight:400;font-display:swap;src:url(rakkas.woff2) format('woff2')}
+@font-face{font-family:'Lalezar';font-style:normal;font-weight:400;font-display:swap;src:url(lalezar.woff2) format('woff2')}
+@font-face{font-family:'Almarai';font-style:normal;font-weight:400;font-display:swap;src:url(almarai.woff2) format('woff2')}
+@font-face{font-family:'El Messiri';font-style:normal;font-weight:400;font-display:swap;src:url(el-messiri.woff2) format('woff2')}
+@font-face{font-family:'Marhey';font-style:normal;font-weight:400;font-display:swap;src:url(marhey.woff2) format('woff2')}
+@font-face{font-family:'Harmattan';font-style:normal;font-weight:400;font-display:swap;src:url(harmattan.woff2) format('woff2')}
+@font-face{font-family:'Tajawal';font-style:normal;font-weight:400;font-display:swap;src:url(tajawal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(inter.woff2) format('woff2')}
+@font-face{font-family:'Lora';font-style:normal;font-weight:400;font-display:swap;src:url(lora.woff2) format('woff2')}

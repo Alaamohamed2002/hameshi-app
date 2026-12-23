@@ -568,6 +568,7 @@
     notePaper.dataset.style = key;
     noteTitle.value = note ? (note.title || '') : '';
     doc.innerHTML = note ? (note.html || (note.body ? escapeHtml(note.body) : '')) : '';
+    if (typeof codeLangAll === 'function') codeLangAll();
     inkLoad(note);
     if (typeof attachTableBar === 'function') doc.querySelectorAll('.tableblock').forEach(w => attachTableBar(w));
     if (typeof renderPBlock === 'function') doc.querySelectorAll('.pblock').forEach(renderPBlock);
@@ -1227,26 +1228,63 @@
     if (card) openPdf(card.dataset.pdf);
   });
   /* code block */
-  const KW = 'const|let|var|function|class|new|def|in|of|async|None|True|False|true|false|null|undefined|self|print|lambda|int|str';
-  const CTL = 'if|else|elif|for|while|return|import|from|export|await|try|catch|except|with|as|break|continue';
-  const TOK = new RegExp('(\\/\\/[^\\n]*|#[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/)|("(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\'|`(?:\\\\.|[^`\\\\])*`)|\\b(\\d+(?:\\.\\d+)?)\\b|\\b(' + CTL + ')\\b|\\b(' + KW + ')\\b|\\b([A-Za-z_$][\\w$]*)(?=\\()|([()\\[\\]{}])', 'g');
-  function hl(text) {
+  /* language-aware highlighting — all rules live here, no CDN, works offline */
+  const HL_STR = '"(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\'|`(?:\\\\.|[^`\\\\])*`';
+  const HL_NUM = '\\b\\d+(?:\\.\\d+)?\\b';
+  const HL_FN  = '\\b[A-Za-z_$][\\w$]*(?=\\()';
+  const HL_BR  = '[()\\[\\]{}]';
+  const HL_C   = '\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/';
+  const HL_KW = {
+    Python:     { com:'#[^\\n]*', kw:'def|class|lambda|None|True|False|self|print|len|range|int|str|float|list|dict|set|tuple|import|from|as|global|nonlocal|open', ctl:'if|elif|else|for|while|try|except|finally|with|return|break|continue|pass|raise|yield|assert|async|await|and|or|not|is|in' },
+    JavaScript: { com:HL_C, kw:'const|let|var|function|class|new|this|typeof|instanceof|true|false|null|undefined|super|extends|delete|void|of', ctl:'if|else|for|while|do|switch|case|default|break|continue|return|try|catch|finally|throw|import|export|from|async|await|yield' },
+    TypeScript: { com:HL_C, kw:'const|let|var|function|class|interface|type|enum|new|this|typeof|as|public|private|protected|readonly|implements|extends|true|false|null|undefined|number|string|boolean|any|void', ctl:'if|else|for|while|switch|case|default|break|continue|return|try|catch|finally|throw|import|export|from|async|await' },
+    Java:       { com:HL_C, kw:'public|private|protected|static|final|class|interface|extends|implements|new|this|void|int|String|boolean|double|float|long|char|null|true|false|package|throws', ctl:'if|else|for|while|switch|case|default|break|continue|return|try|catch|finally|throw|import|synchronized|instanceof' },
+    C:          { com:HL_C, kw:'int|char|float|double|void|long|short|unsigned|signed|struct|union|enum|const|static|extern|sizeof|NULL|typedef', ctl:'if|else|for|while|switch|case|default|break|continue|return|goto|do' },
+    'C#':       { com:HL_C, kw:'public|private|protected|internal|static|readonly|class|interface|struct|new|this|void|int|string|bool|double|var|null|true|false|namespace|using|override|async|await|get|set', ctl:'if|else|for|foreach|while|switch|case|default|break|continue|return|try|catch|finally|throw' },
+    Go:         { com:HL_C, kw:'package|func|var|const|type|struct|interface|map|chan|go|defer|nil|true|false|int|string|bool|float64|byte|error|range', ctl:'if|else|for|switch|case|default|break|continue|return|select|fallthrough' },
+    Rust:       { com:HL_C, kw:'fn|let|mut|struct|enum|impl|trait|pub|use|mod|match|const|static|Self|self|None|Some|Ok|Err|true|false|i32|u32|f64|String|Vec', ctl:'if|else|for|while|loop|return|break|continue|in|where|async|await|move' },
+    PHP:        { com:'\\/\\/[^\\n]*|#[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/', kw:'function|class|new|public|private|protected|static|echo|print|true|false|null|array|int|string|bool|namespace|use|extends|implements', ctl:'if|else|elseif|for|foreach|while|switch|case|break|continue|return|try|catch|finally|throw|require|include' },
+    Ruby:       { com:'#[^\\n]*', kw:'def|class|module|new|self|nil|true|false|puts|require|attr_accessor|do', ctl:'if|elsif|else|unless|while|until|for|case|when|break|next|return|begin|rescue|ensure|end' },
+    Swift:      { com:HL_C, kw:'func|let|var|class|struct|enum|protocol|extension|import|guard|self|nil|true|false|Int|String|Bool|Double|Array|Optional', ctl:'if|else|for|while|switch|case|default|break|continue|return|do|try|catch|throw|in|where' },
+    Kotlin:     { com:HL_C, kw:'fun|val|var|class|object|interface|data|sealed|import|package|this|super|null|true|false|Int|String|Boolean|Double|List|Map', ctl:'if|else|when|for|while|do|break|continue|return|try|catch|finally|throw|in|is|as|object' },
+    Dart:       { com:HL_C, kw:'void|var|final|const|class|extends|implements|new|this|null|true|false|int|double|String|bool|List|Map|Widget|State|Future|async|await', ctl:'if|else|for|while|do|switch|case|default|break|continue|return|try|catch|finally|throw|in' },
+    Bash:       { com:'#[^\\n]*', kw:'sudo|cd|echo|export|source|apt-get|npm|pip|pip3|git|chmod|mkdir|rm|cp|mv|cat|grep|curl|python|python3|node|npm|ls|set', ctl:'if|then|else|elif|fi|for|in|do|done|while|until|case|esac|function|return|exit' },
+    SQL:        { com:'--[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/', kw:'SELECT|FROM|WHERE|JOIN|LEFT|RIGHT|INNER|OUTER|FULL|ON|GROUP\\s+BY|ORDER\\s+BY|HAVING|LIMIT|OFFSET|INSERT\\s+INTO|VALUES|UPDATE|SET|DELETE\\s+FROM|CREATE\\s+TABLE|ALTER\\s+TABLE|DROP\\s+TABLE|INDEX|AS|AND|OR|NOT|NULL|IS|IN|LIKE|BETWEEN|DISTINCT|COUNT|SUM|AVG|MIN|MAX|ASC|DESC|PRIMARY\\s+KEY|FOREIGN\\s+KEY', ctl:'UNION|ALL|EXISTS|CASE|WHEN|THEN|ELSE|END|BEGIN|COMMIT|ROLLBACK' },
+    _default:   { com:'\\/\\/[^\\n]*|#[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/', kw:'const|let|var|function|class|new|def|in|of|async|None|True|False|true|false|null|undefined|self|print|lambda|int|str', ctl:'if|else|elif|for|while|return|import|from|export|await|try|catch|except|with|as|break|continue' }
+  };
+  const HL_CACHE = {};
+  function hlRules(lang) {
+    if (HL_CACHE[lang]) return HL_CACHE[lang];
+    let rules, flags = 'g';
+    if (lang === 'HTML') rules = [['com','<!--[\\s\\S]*?-->'],['tag','<\\/?[A-Za-z][\\w:-]*'],['attr','\\b[A-Za-z_:][\\w:.-]*(?=\\s*=)'],['str',HL_STR],['br','[<>]']];
+    else if (lang === 'CSS') rules = [['com','\\/\\*[\\s\\S]*?\\*\\/'],['str',HL_STR],['num','\\b\\d+(?:\\.\\d+)?(?:px|rem|em|%|vh|vw|s|ms|fr)?\\b'],['sel','[.#][\\w-]+'],['attr','\\b[a-z-]+(?=\\s*:)'],['key','@media|@import|@keyframes|@font-face|!important'],['br','[{}()]']];
+    else if (lang === 'JSON') rules = [['attr','"[^"\\n]*"(?=\\s*:)'],['str','"[^"\\n]*"'],['num','\\b-?\\d+(?:\\.\\d+)?\\b'],['key','\\btrue\\b|\\bfalse\\b|\\bnull\\b'],['br','[\\[\\]{}]']];
+    else {
+      const K = HL_KW[lang] || HL_KW._default;
+      rules = [['com',K.com],['str',HL_STR],['num',HL_NUM],['ctl',K.ctl],['key',K.kw],['fn',HL_FN],['br',HL_BR]];
+      if (lang === 'SQL') flags = 'gi';
+    }
+    const re = new RegExp(rules.map(r => '(' + r[1] + ')').join('|'), flags);
+    return (HL_CACHE[lang] = { re: re, rules: rules });
+  }
+  function hl(text, lang) {
+    const R = hlRules(lang || '');
     let out = '', last = 0, m, depth = 0;
-    const esc = escapeHtml;
-    TOK.lastIndex = 0;
-    while ((m = TOK.exec(text))) {
-      out += esc(text.slice(last, m.index));
-      let cls;
-      if (m[7]) {
-        const open = /[(\[{]/.test(m[7]);
+    R.re.lastIndex = 0;
+    while ((m = R.re.exec(text))) {
+      if (!m[0]) { R.re.lastIndex++; continue; }
+      out += escapeHtml(text.slice(last, m.index));
+      let cls = 'plain';
+      for (let i = 0; i < R.rules.length; i++) { if (m[i + 1] !== undefined) { cls = R.rules[i][0]; break; } }
+      if (cls === 'br') {
+        const open = /[(\[{]/.test(m[0]);
         if (!open) depth = Math.max(0, depth - 1);
-        cls = 'br' + (depth % 3);
+        out += '<span class="tok-br' + (depth % 3) + '">' + escapeHtml(m[0]) + '</span>';
         if (open) depth++;
-      } else cls = m[1] ? 'com' : m[2] ? 'str' : m[3] ? 'num' : m[4] ? 'ctl' : m[5] ? 'key' : 'fn';
-      out += '<span class="tok-' + cls + '">' + esc(m[0]) + '</span>';
+      } else out += '<span class="tok-' + cls + '">' + escapeHtml(m[0]) + '</span>';
       last = m.index + m[0].length;
     }
-    return out + esc(text.slice(last));
+    return out + escapeHtml(text.slice(last));
   }
   function caretOffset(el) {
     const r = currentRange();
@@ -1264,10 +1302,64 @@
     }
     placeCaret(el, true);
   }
+
+  /* ---------------- code block: guess the language from what is typed ---------------- */
+  const LANG_RULES = [
+    ['JSON', [/^\s*[\[{][\s\S]*[\]}]\s*$/, /"\s*:\s*("|\d|true|false|null|\[|\{)/]],
+    ['HTML', [/<!DOCTYPE|<html[\s>]/i, /<\/(div|span|p|body|head|ul|li|table|section|h[1-6]|a|button|form)>/i, /<\w+[^>]*\s(class|id|href|src|type)=/i]],
+    ['CSS', [/(^|\n)\s*[.#][\w-]+[^{}\n]*\{[^}]*\}/, /\b(color|margin|padding|display|font-size|background|border-radius|flex|grid-template)\s*:\s*[^;{}\n]+;/, /@media[^{]*\{|@import\s+url|--[\w-]+\s*:/]],
+    ['SQL', [/\b(SELECT|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM|CREATE\s+TABLE|ALTER\s+TABLE|DROP\s+TABLE)\b/i, /\b(FROM|WHERE|JOIN|GROUP\s+BY|ORDER\s+BY|VALUES|LIMIT)\b/i]],
+    ['TypeScript', [/\b(interface|type)\s+\w+\s*[={]/, /:\s*(string|number|boolean|any|void)\b/, /\b(public|private|readonly)\s+\w+/]],
+    ['Python', [/(^|\n)\s*(def|class|import|from|elif|except|finally|with|async\s+def)\s/, /(^|\n)\s*(if|for|while|try)\b[^\n]*:\s*($|\n)/, /print\(|self\.|__init__|f"|f'|range\(|len\(/]],
+    ['JavaScript', [/\b(const|let|var)\s+\w+\s*=/, /=>|function\s*\w*\s*\(|console\.log|document\.|window\.|require\(|module\.exports|export\s+(default|const|function)/]],
+    ['PHP', [/<\?php/, /\$\w+\s*=|->\w+\(/]],
+    ['Bash', [/(^|\n)\s*#!\/(usr\/bin\/env\s+)?(ba)?sh/, /(^|\n)\s*(sudo|apt-get|npm|pip|yarn|git|chmod|export|source|mkdir)\s/, /\$\{?\w+\}?/]],
+    ['Java', [/\b(public|private)\s+(static\s+)?(void|class|int|String|boolean)\b/, /System\.out\.println|public\s+static\s+void\s+main/]],
+    ['Kotlin', [/\bfun\s+\w+\s*\(/, /\bval\s+\w+\s*[:=]/, /\bimport\s+kotlin/]],
+    ['Swift', [/\bfunc\s+\w+\s*\(/, /\bimport\s+(UIKit|SwiftUI|Foundation)\b/, /\b(let|var)\s+\w+\s*:\s*[A-Z]\w+/]],
+    ['Dart', [/\bvoid\s+main\s*\(\s*\)/, /\b(Widget|StatelessWidget|StatefulWidget)\b/, /setState\s*\(/]],
+    ['Go', [/\bpackage\s+main\b/, /\bfunc\s+\w+\s*\([^)]*\)\s*\w*\s*\{/, /fmt\.(Print|Printf|Println)/]],
+    ['C', [/#include\s*<[\w.]+>/, /\bprintf\s*\(|\bint\s+main\s*\(/]],
+    ['Ruby', [/(^|\n)\s*def\s+\w+[\s\S]*?(^|\n)\s*end\b/, /\bputs\s|require\s+['"]/]],
+    ['C#', [/\busing\s+System\b/, /\bConsole\.(Write|WriteLine)\b/, /\bnamespace\s+\w+/]],
+    ['Rust', [/\bfn\s+\w+\s*\(/, /\blet\s+mut\s+\w+/, /println!\s*\(|use\s+std::/]],
+    ['Lua', [/\blocal\s+\w+\s*=/, /\bfunction\s+\w+\s*\([^)]*\)[\s\S]*?\bend\b/]]
+  ];
+  function detectLang(src) {
+    const t = String(src || '').replace(/\u200b/g, '').trim();
+    if (!t) return '';
+    let best = '', bestScore = 0;
+    LANG_RULES.forEach(([name, pats]) => {
+      let score = 0;
+      pats.forEach(re => { if (re.test(t)) score++; });
+      if (score > bestScore) { bestScore = score; best = name; }
+    });
+    return bestScore >= 1 ? best : '';
+  }
+  function codeLang(block) {
+    const code = block && block.tagName === 'CODE' ? block : (block && block.querySelector ? block.querySelector('code') : null);
+    if (!code) return;
+    const pre = code.closest('pre.code');
+    if (!pre) return;
+    const name = pre.querySelector('.code__name');
+    if (!name) return;
+    const label = detectLang(code.textContent) || 'code';
+    if (name.textContent !== label) name.textContent = label;
+  }
+  function codeLangAll(root) {
+    (root || doc).querySelectorAll('pre.code').forEach(pre => {
+      const code = pre.querySelector('code');
+      if (!code) return;
+      const text = code.textContent.replace(/\u200b/g, '');
+      if (text && !code.querySelector('span')) code.innerHTML = hl(text, detectLang(text));
+      codeLang(code);
+    });
+  }
+
   function rehighlight(code) {
     const text = code.textContent.replace(/\u200b/g, '');
     const off = caretOffset(code);
-    code.innerHTML = hl(text) + (text.endsWith('\n') ? '\u200b' : '');
+    code.innerHTML = hl(text, detectLang(text)) + (text.endsWith('\n') ? '\u200b' : '');
     if (off !== null) setCaretOffset(code, off);
   }
   function insertCode() {
@@ -1278,7 +1370,7 @@
   }
   doc.addEventListener('input', e => {
     const code = e.target.closest && e.target.closest('pre.code code');
-    if (code && !e.isComposing) { rehighlight(code); fitPre(code.closest('pre')); }
+    if (code && !e.isComposing) { rehighlight(code); codeLang(code); fitPre(code.closest('pre')); }
   });
   function typeIntoCode(code, text) {
     const r = currentRange();

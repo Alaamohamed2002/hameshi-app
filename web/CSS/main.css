@@ -1784,3 +1784,8 @@ body.is-inkpanel .inkdone{display:none}
   .wtool{min-width:40px;height:40px}
   .wtool__div{display:none}
 }
+
+/* code block — language-aware token colours (tags/attributes/selectors) */
+.doc pre.code .tok-tag{color:#4EC9B0}
+.doc pre.code .tok-attr{color:#9CDCFE}
+.doc pre.code .tok-sel{color:#D7BA7D}

@@ -2,15 +2,23 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>هامشي — دفترك الشخصي</title>
 <meta name="description" content="هامشي: دفتر واحد لكل أفكارك، براحة للعين ومساحة تتنفّس." />
 <meta name="theme-color" content="#131110" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="هامشي" />
+<link rel="manifest" href="/manifest.webmanifest" />
 <link rel="icon" href="assets/mn-icon.png" />
-<link rel="apple-touch-icon" href="assets/mn-icon.png" />
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png" />
 <link rel="stylesheet" href="assets/fonts/gf.css" />
 <link rel="stylesheet" href="assets/fonts/extra.css" />
 <link rel="stylesheet" href="CSS/main.css?v=__V__" />
+<link rel="stylesheet" href="CSS/pwa.css?v=__V__" />
+<link rel="stylesheet" href="assets/fonts/fonts-extra.css?v=__V__" />
+<link rel="stylesheet" href="CSS/redesign.css?v=__V__" />
 </head>
 <body>
 
@@ -69,6 +77,10 @@
     <div class="pop__row">
       <span data-ar="تقليل الحركة" data-en="Reduce motion">تقليل الحركة</span>
       <button class="switch" id="swMotion" role="switch" aria-checked="false"><i></i></button>
+    </div>
+    <div class="pop__row">
+      <span data-ar="تصدير الملاحظات" data-en="Export notes">تصدير الملاحظات</span>
+      <a class="btn btn--ghost" href="/api/export/" data-ar="نزّلي الملف" data-en="Download">نزّلي الملف</a>
     </div>
   </div>
 </header>
@@ -480,21 +492,37 @@
         <button type="button" class="fontrow" data-font="'Cairo',sans-serif" style="font-family:'Cairo'"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Cairo'" data-ar="القاهرة" data-en="Cairo">القاهرة</span></button>
         <button type="button" class="fontrow" data-font="'Reem Kufi',sans-serif" style="font-family:'Reem Kufi'"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Reem Kufi'" data-ar="ريم كوفي" data-en="Reem Kufi">ريم كوفي</span></button>
         <button type="button" class="fontrow" data-font="'Aref Ruqaa',serif" style="font-family:'Aref Ruqaa'"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Aref Ruqaa'" data-ar="عارف رقعة" data-en="Aref Ruqaa">عارف رقعة</span></button>
+              <button type="button" class="fontrow" data-font="'Amiri',serif" style="font-family:'Amiri',serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Amiri',serif" data-ar="أميري" data-en="Amiri">أميري</span></button>
+        <button type="button" class="fontrow" data-font="'Noto Naskh Arabic',serif" style="font-family:'Noto Naskh Arabic',serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Noto Naskh Arabic',serif" data-ar="نوتو نسخ" data-en="Noto Naskh">نوتو نسخ</span></button>
+        <button type="button" class="fontrow" data-font="'Scheherazade New',serif" style="font-family:'Scheherazade New',serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Scheherazade New',serif" data-ar="شهرزاد" data-en="Scheherazade">شهرزاد</span></button>
+        <button type="button" class="fontrow" data-font="'Aref Ruqaa',serif" style="font-family:'Aref Ruqaa',serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Aref Ruqaa',serif" data-ar="أريف رقعة" data-en="Aref Ruqaa">أريف رقعة</span></button>
+        <button type="button" class="fontrow" data-font="'Rakkas',serif" style="font-family:'Rakkas',serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Rakkas',serif" data-ar="ركّاز" data-en="Rakkas">ركّاز</span></button>
+        <button type="button" class="fontrow" data-font="'Reem Kufi',sans-serif" style="font-family:'Reem Kufi',sans-serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Reem Kufi',sans-serif" data-ar="ريم كوفي" data-en="Reem Kufi">ريم كوفي</span></button>
+        <button type="button" class="fontrow" data-font="'Lalezar',sans-serif" style="font-family:'Lalezar',sans-serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Lalezar',sans-serif" data-ar="لالزار" data-en="Lalezar">لالزار</span></button>
+        <button type="button" class="fontrow" data-font="'Cairo',sans-serif" style="font-family:'Cairo',sans-serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Cairo',sans-serif" data-ar="القاهرة" data-en="Cairo">القاهرة</span></button>
+        <button type="button" class="fontrow" data-font="'IBM Plex Sans Arabic',sans-serif" style="font-family:'IBM Plex Sans Arabic',sans-serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'IBM Plex Sans Arabic',sans-serif" data-ar="بلكس عربي" data-en="IBM Plex Sans Arabic">بلكس عربي</span></button>
+        <button type="button" class="fontrow" data-font="'Almarai',sans-serif" style="font-family:'Almarai',sans-serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Almarai',sans-serif" data-ar="المراعي" data-en="Almarai">المراعي</span></button>
+        <button type="button" class="fontrow" data-font="'El Messiri',serif" style="font-family:'El Messiri',serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'El Messiri',serif" data-ar="المصيري" data-en="El Messiri">المصيري</span></button>
+        <button type="button" class="fontrow" data-font="'Marhey',sans-serif" style="font-family:'Marhey',sans-serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Marhey',sans-serif" data-ar="مرحّي" data-en="Marhey">مرحّي</span></button>
+        <button type="button" class="fontrow" data-font="'Harmattan',serif" style="font-family:'Harmattan',serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Harmattan',serif" data-ar="هرمطان" data-en="Harmattan">هرمطان</span></button>
+        <button type="button" class="fontrow" data-font="'Inter',sans-serif" style="font-family:'Inter',sans-serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Inter',sans-serif" data-ar="Inter" data-en="Inter">Inter</span></button>
+        <button type="button" class="fontrow" data-font="'Lora',serif" style="font-family:'Lora',serif"><span class="fontrow__sample">هامشي</span><span class="fontrow__name" style="font-family:'Lora',serif" data-ar="Lora" data-en="Lora">Lora</span></button>
       </div>
       <p class="wtools__pop-title wtools__pop-title--sep" data-ar="حجم الخط" data-en="Text size">حجم الخط</p>
       <div class="sizeset" id="sizeSet">
-          <button type="button" class="sizeset__b" data-size="10">10</button>
-          <button type="button" class="sizeset__b" data-size="12">12</button>
-          <button type="button" class="sizeset__b" data-size="14">14</button>
-          <button type="button" class="sizeset__b" data-size="16">16</button>
-          <button type="button" class="sizeset__b" data-size="18">18</button>
-          <button type="button" class="sizeset__b" data-size="20">20</button>
-          <button type="button" class="sizeset__b" data-size="24">24</button>
-          <button type="button" class="sizeset__b" data-size="28">28</button>
-          <button type="button" class="sizeset__b" data-size="32">32</button>
-          <button type="button" class="sizeset__b" data-size="40">40</button>
-          <button type="button" class="sizeset__b" data-size="48">48</button>
-      </div>
+          <button type="button" class="sizeset__b" data-size="11" data-pt="8">8</button>
+          <button type="button" class="sizeset__b" data-size="12" data-pt="9">9</button>
+          <button type="button" class="sizeset__b" data-size="13" data-pt="10">10</button>
+          <button type="button" class="sizeset__b" data-size="15" data-pt="11">11</button>
+          <button type="button" class="sizeset__b" data-size="16" data-pt="12">12</button>
+          <button type="button" class="sizeset__b" data-size="19" data-pt="14">14</button>
+          <button type="button" class="sizeset__b" data-size="21" data-pt="16">16</button>
+          <button type="button" class="sizeset__b" data-size="24" data-pt="18">18</button>
+          <button type="button" class="sizeset__b" data-size="27" data-pt="20">20</button>
+          <button type="button" class="sizeset__b" data-size="32" data-pt="24">24</button>
+          <button type="button" class="sizeset__b" data-size="37" data-pt="28">28</button>
+          <button type="button" class="sizeset__b" data-size="48" data-pt="36">36</button>
+      
     </div>
 
     <div class="wtools__pop wtools__pop--more" id="morePop" hidden>
@@ -882,5 +910,7 @@
 <script src="JS/scene.js?v=__V__"></script>
 <script src="/JS/sync.js?v=__V__"></script>
   <script src="JS/app.js?v=__V__"></script>
+  <script src="JS/redesign.js?v=__V__"></script>
+  <script src="JS/pwa.js?v=__V__"></script>
 </body>
 </html>

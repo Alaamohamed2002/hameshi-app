@@ -9,13 +9,17 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 from django.db import transaction
 from django.utils import translation
+from django.utils import timezone
+from urllib.parse import quote
 from .models import Note, Category, plain_preview
 
 
 def static_version():
     """A stamp that changes on every deploy, so a phone never runs a cached bundle."""
     newest = 0
-    for rel in ('index.html', 'CSS/main.css', 'JS/app.js', 'JS/sync.js', 'JS/scene.js'):
+    for rel in ('index.html', 'CSS/main.css', 'CSS/pwa.css', 'CSS/redesign.css',
+                'assets/fonts/fonts-extra.css', 'JS/app.js', 'JS/sync.js', 'JS/scene.js',
+                'JS/pwa.js', 'JS/redesign.js', 'manifest.webmanifest', 'sw.js'):
         try:
             newest = max(newest, int((settings.WEB_DIR / rel).stat().st_mtime))
         except OSError:
@@ -181,3 +185,137 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return redirect('login')
+
+
+@login_required
+def export_notes(request):
+    """Every note as one JSON file: her way out of this copy, any time."""
+    payload = {
+        'app': 'hameshi',
+        'format': 1,
+        'exported_at': timezone.now().strftime('%Y-%m-%dT%H:%M:%S'),
+        'account': request.user.username,
+        'categories': [c.name for c in request.user.categories.all()],
+        'notes': [n.full() for n in request.user.notes.all()],
+    }
+    body = json.dumps(payload, ensure_ascii=False, indent=1)
+    resp = HttpResponse(body, content_type='application/json; charset=utf-8')
+    stamp = timezone.now().strftime('%Y-%m-%d')
+    resp['Content-Disposition'] = 'attachment; filename="hameshi-notes-%s.json"' % stamp
+    return resp
+
+# --- التطبيق على الموبايل: المانيفست وعامل الخدمة لازم يتخدموا من جذر الموقع،
+# --- عشان المتصفح يقبل يثبّت الموقع كتطبيق ويشتغل من غير نت.
+def _web_file(name, content_type, extra=None):
+    try:
+        body = (settings.WEB_DIR / name).read_text(encoding='utf-8')
+    except OSError:
+        return HttpResponse('not found', status=404, content_type='text/plain; charset=utf-8')
+    response = HttpResponse(body, content_type=content_type)
+    response['Cache-Control'] = 'no-cache'
+    for key, value in (extra or {}).items():
+        response[key] = value
+    return response
+
+
+def manifest_view(request):
+    return _web_file('manifest.webmanifest', 'application/manifest+json')
+
+
+def service_worker(request):
+    # الخدمة دي لازم تخدم من الجذر عشان تتحكم في كل صفحات التطبيق
+    return _web_file('sw.js', 'text/javascript; charset=utf-8', {'Service-Worker-Allowed': '/'})
+
+
+def ping(request):
+    """نبضة من الصفحة المفتوحة: بتقول للسيرفر المحلي إن التطبيق لسه شغال."""
+    return HttpResponse(status=204)
+
+
+# --- حفظ نوتة على الجهاز: ملف حقيقي في مجلد التنزيلات -------------------------
+def _note_text(html):
+    """Note HTML -> plain text, keeping the line breaks the writer made."""
+    import re as _re
+    from html import unescape as _unescape
+    h = html or ''
+    h = _re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', h, flags=_re.S | _re.I)
+    h = _re.sub(r'<div class="code__bar".*?</div>', '', h, flags=_re.S | _re.I)
+    h = _re.sub(r'<br\s*/?>', '\n', h, flags=_re.I)
+    h = _re.sub(r'</(div|p|li|h[1-6]|pre|tr)>', '\n', h, flags=_re.I)
+    h = _re.sub(r'<[^>]+>', '', h)
+    h = _unescape(h).replace('\u200b', '')
+    h = _re.sub(r'[ \t]+\n', '\n', h)
+    h = _re.sub(r'\n{3,}', '\n\n', h)
+    return h.strip() + '\n'
+
+
+def _downloads_dir():
+    """The folder a person actually looks in: Downloads on Windows, XDG on Linux."""
+    import os
+    from pathlib import Path
+    candidates = []
+    up = os.environ.get('USERPROFILE')
+    if up:
+        candidates.append(Path(up) / 'Downloads')
+    home = Path.home()
+    candidates.append(home / 'Downloads')
+    xdg = os.environ.get('XDG_DOWNLOAD_DIR')
+    if xdg:
+        candidates.append(Path(xdg))
+    for c in candidates:
+        try:
+            if not c.exists():
+                c.mkdir(parents=True, exist_ok=True)
+            if c.is_dir() and os.access(str(c), os.W_OK):
+                return c
+        except OSError:
+            continue
+    return None
+
+
+def _safe_name(note):
+    import re as _re
+    base = (note.title or '').strip()
+    if not base:
+        _text = _note_text((note.doc or {}).get('html', '') if isinstance(note.doc, dict) else '')
+        _first = next((ln.strip() for ln in _text.splitlines() if ln.strip()), '')
+        base = ' '.join(_first.split()[:5])
+    base = _re.sub(r'[\\/:*?"<>|\n\r\t]+', ' ', base)
+    base = _re.sub(r'\s+', ' ', base).strip()[:60] or 'نوتة'
+    return base
+
+
+@login_required
+@require_http_methods(['GET'])
+def export_note(request, client_id):
+    """Save one note as a real file.
+
+    On the laptop copy the server writes it straight into her Downloads folder and
+    answers with the file name, so the page can say where it went. On the website
+    the same URL is a normal download."""
+    import os
+    note = Note.objects.filter(owner=request.user, client_id=client_id).first()
+    if note is None:
+        return JsonResponse({'error': 'not found'}, status=404)
+
+    text = _note_text((note.doc or {}).get('html', '') if isinstance(note.doc, dict) else '')
+    name = _safe_name(note)
+    stamp = timezone.localtime().strftime('%Y-%m-%d')
+    filename = '%s %s.txt' % (name, stamp)
+    filename = filename.replace('  ', ' ')
+
+    local = os.environ.get('HAMESHI_LOCAL_LOGIN') == '1'
+    if local:
+        folder = _downloads_dir()
+        if folder is not None:
+            try:
+                target = folder / filename
+                target.write_text(text, encoding='utf-8')
+                return JsonResponse({'saved': True, 'where': 'downloads', 'name': target.name, 'folder': str(folder)})
+            except OSError as exc:
+                return JsonResponse({'saved': False, 'error': 'write failed', 'detail': str(exc)}, status=500)
+        return JsonResponse({'saved': False, 'error': 'no downloads folder'}, status=500)
+
+    resp = HttpResponse(text, content_type='text/plain; charset=utf-8')
+    resp['Content-Disposition'] = "attachment; filename*=UTF-8''%s" % quote(filename)
+    return resp

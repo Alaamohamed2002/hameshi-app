@@ -1,0 +1,62 @@
+/* هامشي — الطبقة اللي بتخلي الموقع يتثبت تطبيق على الموبايل،
+   وبتظبط الشاشة لما يفتح من غير شريط المتصفح. */
+
+/* ---------- standalone: مساحة الأمان فوق وتحت ---------- */
+@media (display-mode: standalone) {
+  body {
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+  .nav {
+    height: calc(var(--nav-h) + env(safe-area-inset-top, 0px));
+    padding-block-start: env(safe-area-inset-top, 0px);
+  }
+  .foot,
+  .write {
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+  }
+}
+@media (display-mode: standalone) and (max-width: 700px) {
+  .nav { --pad: 14px; }
+}
+
+/* ---------- زرار التثبيت ---------- */
+.pwa-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.pwa-chip svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.pwa-chip[hidden] { display: none; }
+@media (max-width: 760px) {
+  .pwa-chip__text { display: none; }
+  .pwa-chip { padding-inline: 11px; }
+}
+
+/* ---------- تنبيه إن هامشي فتح في المتصفح ---------- */
+.pwa-note {
+  position: relative;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px var(--pad);
+  background: color-mix(in srgb, var(--orange) 13%, var(--bg));
+  border-block-end: 1px solid var(--line);
+  color: var(--ink);
+  font-size: .84rem;
+  line-height: 1.7;
+}
+.pwa-note__text { flex: 1 1 auto; }
+.pwa-note__x {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font: inherit;
+  font-size: .8rem;
+  cursor: pointer;
+}
+.pwa-note__x:hover { border-color: var(--orange); color: var(--orange); }

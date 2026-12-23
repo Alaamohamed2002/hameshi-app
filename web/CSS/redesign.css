@@ -1,0 +1,105 @@
+/* ============ Hameshi redesign: top tool bar, full-bleed paper, petal colours ============ */
+
+/* the tool strip leaves the editor and becomes the middle of the top bar */
+.nav{position:relative;z-index:60}
+/* main.css hides the nav while a note is open; the bar now carries the tools,
+   so it has to stay visible in that state. */
+body.is-writing .nav.nav--editing{display:flex}
+/* and the page starts below that bar instead of sliding under it */
+body.is-writing .write__stage{padding-block-start:56px !important}
+@media (max-width:760px){ body.is-writing .write__stage{padding-block-start:52px !important} }
+.nav.nav--editing{background:var(--surface);border-block-end:1px solid var(--line);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;height:56px;padding-inline:10px;gap:10px}
+.nav.nav--editing .brand,.nav.nav--editing .nav__links,.nav.nav--editing #loginBtn,.nav.nav--editing .seg{display:none}
+.nav__start{display:flex;align-items:center;gap:2px;flex:none}
+/* back / saved / category only make sense inside a note */
+.nav:not(.nav--editing) .nav__start{display:none}
+.nav.nav--editing .wbar__back{height:34px;padding:0 8px;border-radius:9px}
+.nav.nav--editing .wbar__back span{display:none}
+.nav.nav--editing #saveState{padding-inline:6px}
+.nav.nav--editing #saveState span{font-size:0}
+.nav.nav--editing #catBtn{height:34px;width:34px;padding:0;justify-content:center}
+.nav.nav--editing #catBtn .wbar__catname{display:none}
+
+/* the tools belong to a note being written, not to the home screen */
+#wtools.navtools{display:none}
+.nav.nav--editing #wtools.navtools{display:block}
+#wtools.navtools{position:static;flex:1 1 auto;min-width:0;margin:0;background:none;border:0;box-shadow:none;padding:0}
+#wtools.navtools .wtools__row{height:44px;padding:0;gap:1px;justify-content:center;border:0}
+#wtools.navtools .wtool{width:33px;height:36px;border-radius:9px;color:var(--ink-2)}
+#wtools.navtools .wtool:hover{background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+#wtools.navtools .wtool--label{width:auto;padding-inline:8px}
+#wtools.navtools .wtool__div{height:20px;margin-inline:3px}
+
+/* the writing screen: paper fills everything, no frame, no title field */
+.wbar{display:none !important}
+.write .write__stage{padding:0 !important;align-items:stretch !important;justify-content:stretch !important;overflow-y:auto}
+.write .wnote{max-width:none !important;border-radius:0 !important;box-shadow:none !important;min-height:100%;flex:1 0 auto}
+.write .wnote .pg__body{padding-inline:clamp(24px,5vw,88px)}
+.wbar__title,.wbar__save{display:none}
+
+/* tooltips */
+.htip{position:fixed;z-index:200;pointer-events:none;padding:5px 9px;border-radius:8px;
+  background:#111;color:#F4EFE6;font:600 .68rem/1.2 var(--font-ui);white-space:nowrap;
+  opacity:0;transform:translateY(-2px);transition:opacity .12s,transform .12s;box-shadow:0 8px 18px -12px #000}
+.htip.on{opacity:1;transform:none}
+
+/* petal colour sheet */
+.petalscrim{position:fixed;inset:0;z-index:88;background:rgba(10,8,7,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+.petalscrim.on{opacity:1;pointer-events:auto}
+.petalpop{position:fixed;z-index:95;left:0;right:0;bottom:0;margin:0 auto;width:auto;max-width:400px;
+  padding:8px 14px 14px;border-radius:22px 22px 0 0;background:var(--surface);
+  border-block-start:1px solid var(--line-2);box-shadow:0 -30px 60px -30px rgba(0,0,0,.95)}
+.petalpop[hidden]{display:none}
+.petalpop__grip{width:38px;height:4px;border-radius:99px;background:var(--line-2);margin:0 auto 10px}
+.petalpop__title{margin:0 0 9px;font-size:.72rem;letter-spacing:.1em;color:var(--orange);font-weight:600;text-align:center}
+.palrow{display:flex;gap:6px;justify-content:center;margin-block-end:6px}
+.palbtn{padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--ink-2);font:600 .74rem/1 var(--font-ui);cursor:pointer}
+.palbtn.is-on{background:var(--orange);border-color:var(--orange);color:#171310}
+.petal{position:relative;width:212px;height:212px;margin:2px auto 0}
+.petal .swatch{position:absolute;left:50%;top:50%;width:46px;height:64px;margin:-32px 0 0 -23px;
+  border-radius:50% 50% 50% 50% / 62% 62% 38% 38%;background:var(--sw);
+  border:1.5px solid rgba(255,255,255,.3);box-shadow:inset 0 -10px 14px -10px rgba(0,0,0,.65),0 8px 16px -10px rgba(0,0,0,.95);
+  transform:rotate(var(--a)) translateY(-58px);transition:transform .16s,box-shadow .16s}
+.petal .swatch:hover{box-shadow:inset 0 -10px 14px -10px rgba(0,0,0,.65),0 0 0 3px color-mix(in srgb,var(--orange) 34%,transparent)}
+.petalpop__name{margin:6px 0 0;text-align:center;font-size:.78rem;color:var(--muted)}
+
+/* phones: the tool strip becomes the bottom bar */
+@media (max-width:860px){
+  .nav.nav--editing{height:52px;padding-inline:6px}
+  #wtools.navtools{position:fixed;inset-inline:0;bottom:0;top:auto;z-index:80;flex:none;
+    background:color-mix(in srgb,var(--surface) 97%,transparent);border-block-start:1px solid var(--line);
+    padding:3px 4px calc(3px + env(safe-area-inset-bottom));box-shadow:0 -14px 30px -26px rgba(0,0,0,.95)}
+  #wtools.navtools .wtools__row{height:44px;justify-content:space-between;gap:0;padding:0 2px}
+  #wtools.navtools .wtool{display:none;width:34px;height:40px}
+  #wtools.navtools .wtool[data-mob="1"],#wtools.navtools .wtool--more{display:inline-flex}
+  #wtools.navtools .wtool__div{display:none}
+  #wtools.navtools .wtool--label{width:auto}
+  .write .wnote .pg__body{padding-inline:20px}
+  .write .wnote .pg__margin{--mgw:0px;background:none;border-inline-end:0}
+  .write .wnote__mnote{display:none}
+  .petalpop{max-width:none;padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+}
+
+/* save-on-device sheet */
+.savesheet{display:flex;flex-direction:column;gap:8px}
+.savesheet[hidden]{display:none}
+.saveopt{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:start;
+  padding:11px 13px;border-radius:13px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--ink) 6%,transparent);cursor:pointer}
+.saveopt:hover{border-color:var(--orange)}
+.saveopt b{font-size:.9rem;color:var(--ink);font-weight:600}
+.saveopt span{font-size:.7rem;color:var(--muted)}
+.savesheet__hint{margin:2px 0 0;font-size:.68rem;color:var(--muted);text-align:center}
+.htoast{position:fixed;left:50%;transform:translate(-50%,10px);bottom:calc(24px + env(safe-area-inset-bottom));
+  z-index:300;padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--bg);
+  font:600 .8rem/1.3 var(--font-ui);opacity:0;transition:opacity .25s,transform .25s;box-shadow:0 16px 34px -18px rgba(0,0,0,.8)}
+.htoast.on{opacity:1;transform:translate(-50%,0)}
+
+@media print{
+  .nav,.wbar,#wtools,.petalpop,.petalscrim,.htip,.htoast,.bg,.pwa-note{display:none !important}
+  html,body{background:#fff !important}
+  .write,.write__stage{display:block !important;overflow:visible !important;padding:0 !important;height:auto !important}
+  .write .wnote{box-shadow:none !important;border-radius:0 !important;max-width:none !important;min-height:0 !important}
+  .write .wnote .pg__body{padding-inline:14mm !important}
+  @page{margin:14mm}
+}
