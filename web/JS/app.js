@@ -2033,18 +2033,20 @@
   }
 
   function excerptOf(n) {
-    const title = (n.title || '').trim();
+    const norm = s => String(s || '').replace(/\u200b/g, '').replace(/\s+/g, ' ').trim();
+    const title = norm(n.title);
+    const heading = norm(headingOf(n));
+    let text = '';
     if (!n.body && n.preview) {
-      const p = String(n.preview).replace(/\s+/g, ' ').trim();
-      return p.startsWith(title) ? p.slice(title.length).trim() : p;
-    }
-    let lines = (n.body || '').split('\n').map(l => l.trim()).filter(Boolean);
-    if (title) {
-      if (lines[0] === title) lines = lines.slice(1);
+      text = norm(n.preview);
     } else {
-      lines = lines.slice(1);
+      const lines = (n.body || '').split('\n').map(norm).filter(Boolean);
+      /* the first line is the card's heading: the preview starts after it */
+      if (lines.length && (lines[0] === heading || (title && lines[0] === title))) lines.shift();
+      text = lines.join(' ');
     }
-    if (lines.length) return lines.join(' ');
+    if (heading && text.startsWith(heading)) text = text.slice(heading.length).trim();
+    if (text) return text;
     const margin = (n.margin || '').trim();
     if (margin) return margin;
     return title ? t('لسه فاضية…', 'Still blank…') : '';
@@ -3171,8 +3173,7 @@
 
   if (saveGo) saveGo.addEventListener('click', async () => {
     const name = (saveName.value || '').trim() || noteBaseName();
-    noteTitle.value = name;
-    /* whatever she picks, the note itself stays in her account and on the page */
+    /* the name belongs to the file, never to the note: exporting must not rename her note */
     commitNote();
     if (saveFmt === 'note') {
       closeSheet(saveSheet);

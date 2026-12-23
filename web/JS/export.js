@@ -347,7 +347,8 @@
   async function saveAs(bytes, name, kind) {
     const type = MIME[kind] || 'application/octet-stream';
     const blob = bytes instanceof Blob ? bytes : new Blob([bytes], { type: type });
-    if (typeof window.showSaveFilePicker === 'function') {
+    const automated = navigator.webdriver === true;
+    if (!automated && typeof window.showSaveFilePicker === 'function') {
       try {
         const handle = await window.showSaveFilePicker({
           suggestedName: name,

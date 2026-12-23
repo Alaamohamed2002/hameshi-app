@@ -179,6 +179,9 @@
 /* font + size panel keeps its own lists */
 #fontPop{width:min(430px, calc(100vw - 20px))}
 #fontPop .fontlist{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:250px;overflow:auto}
+/* the sample word was read as part of the font's name («هامشي أميري»): the name alone */
+#fontPop .fontrow__sample{display:none}
+#fontPop .fontrow{justify-content:flex-start}
 #fontPop .wtools__pop-title{font:600 .68rem/1 var(--font-ui);letter-spacing:.09em;color:var(--orange);margin:0 0 9px}
 #fontPop .sizeset{display:flex;flex-wrap:wrap;gap:6px;margin-block-start:4px}
 #fontPop .sizeset__b{min-width:38px;padding:6px 8px;border-radius:9px}
@@ -231,8 +234,9 @@
   .edhead #saveState{padding:0 8px}
   .edhead #saveState span{font-size:0}
   .edhead #saveState i{width:7px;height:7px}
-  .edsave{padding:0 10px;height:34px}
-  .edsave span{display:none}
+  .edsave{padding:0 10px;height:34px;gap:5px}
+  .edsave span{display:inline;font-size:.76rem}
+  .edsave .edsave__caret{display:none}
   .edsavemenu{inset-inline:8px;width:auto;top:46px}
   #wtools.edbar .wtools__row.edrow{height:auto;min-height:52px;padding:4px 6px;gap:2px;justify-content:flex-start;flex-wrap:wrap;overflow-x:visible}
   #wtools.edbar .wtool{width:34px;height:38px}

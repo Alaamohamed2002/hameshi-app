@@ -59,7 +59,7 @@
     '</button>' +
     '<button type="button" class="edsavemenu__item" data-save="as">' +
       '<span class="edsavemenu__ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.6v9.4M8.4 10.6 12 14.2l3.6-3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 16.4v1.9a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2v-1.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>' +
-      '<span class="edsavemenu__txt"><b>' + L('حفظ باسم…', 'Save as…') + '</b><small>' + L('صورة، PDF، وورد، أو الملف الأصلي — وتختاري مكان الحفظ', 'Image, PDF, Word or the original file — and pick where it goes') + '</small></span>' +
+      '<span class="edsavemenu__txt"><b>' + L('حفظ على الجهاز…', 'Save to my device…') + '</b><small>' + L('صورة، PDF، وورد، أو الملف الأصلي — وتختاري مكان الحفظ', 'Image, PDF, Word or the original file — and pick where it goes') + '</small></span>' +
     '</button>' +
     '<a class="edsavemenu__foot" href="/api/export/">' + L('نسخة احتياطية من كل الملاحظات', 'A backup of all your notes') + '</a>';
 
@@ -291,6 +291,18 @@
     paintPalettes();
   });
   petal.addEventListener('click', () => { /* the app's own .swatch handler paints the text */ });
+
+  /* a colour is applied, then the sheet gets out of the way and the text stops looking
+     selected, so she can see the colour she just picked */
+  function donePicking() {
+    setTimeout(function () {
+      closePanels();
+      try { const s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); } catch (err) {}
+    }, 70);
+  }
+  colourSheet.addEventListener('click', e => { if (e.target.closest('.swatch')) donePicking(); });
+  const anyInput = colourSheet.querySelector('#colorInput');
+  if (anyInput) anyInput.addEventListener('change', donePicking);
 
   /* ---------------- 7. panels: open, place, close ---------------- */
   const panels = {
