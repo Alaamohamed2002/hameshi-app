@@ -3,7 +3,9 @@
 A quiet notebook for writing in Arabic and English, built for one person and her notes: paper-cream pages, one orange accent, and the ink left to you.
 It runs on the web, keeps every note on the server, and opens the same notebook on a phone and a laptop.
 
-**Live:** https://hameshi.pythonanywhere.com
+**Live:** https://hameshi.pythonanywhere.com/new/
+
+The new build is served at `/new/`. The root of the site (https://hameshi.pythonanywhere.com) still serves the earlier version of the app, which is left as it was.
 
 ## Screenshots
 
