@@ -1,17 +1,26 @@
 import json
+import re
+import uuid
+from datetime import timedelta
 from django.contrib.auth import login, logout
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib.auth.decorators import login_required
+from django import forms
+from django.forms.utils import ErrorList
+from django.utils.http import url_has_allowed_host_and_scheme
+from functools import wraps
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse, HttpResponseBadRequest
 from django.shortcuts import render, redirect
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 from django.db import transaction
+from django.db.models import Count, F, Q
 from django.utils import timezone
 from django.utils import translation
 from urllib.parse import quote
-from .models import Note, Category, plain_preview
+from .models import Note, Category, DraftNote, Tag, WritingTime, UserPref, plain_preview
+from . import home_data
 
 
 def static_version():
@@ -19,7 +28,8 @@ def static_version():
     newest = 0
     for rel in ('index.html', 'CSS/main.css', 'CSS/pwa.css', 'CSS/redesign.css',
                 'assets/fonts/fonts-extra.css', 'JS/app.js', 'JS/export.js', 'JS/sync.js', 'JS/scene.js',
-                'JS/pwa.js', 'JS/redesign.js', 'JS/sidepanel.js', 'manifest.webmanifest', 'sw.js'):
+                'JS/pwa.js', 'JS/redesign.js', 'JS/sidepanel.js', 'manifest.webmanifest', 'sw.js',
+                'v2.html', 'JS/v2-extras.js', 'JS/sw-v2.js'):
         try:
             newest = max(newest, int((settings.WEB_DIR / rel).stat().st_mtime))
         except OSError:
@@ -34,10 +44,11 @@ def app_shell(request):
     return HttpResponse(html.replace('__V__', static_version()))
 
 
-@login_required
 @ensure_csrf_cookie
 def app_shell_v2(request):
-    """v2: the same notes and the same account, a different shell. v1 stays where it is."""
+    """النسخة الجديدة بقت هي الموقع نفسه. القديمة عايشة على /old/ كخطة احتياطية."""
+    if not request.user.is_authenticated:
+        return redirect('/accounts/login/?next=/')
     html = (settings.WEB_DIR / 'v2.html').read_text(encoding='utf-8')
     return HttpResponse(html.replace('__V__', static_version()))
 
@@ -180,29 +191,55 @@ def ui_lang(request):
     return 'en' if request.COOKIES.get('hameshi_lang') == 'en' else 'ar'
 
 
+def _v2(request):
+    """كل الموقع بقى v2؛ بس القشرة القديمة على /old/ هي v1."""
+    return not request.path.startswith('/old/')
+
+
+def v2_redirect(request, rest=''):
+    """روابط /v2/ القديمة تفضل شغالة بعد ما بقت النسخة الجديدة على الجذر."""
+    if rest == 'sw.js':
+        return redirect('/sw-v2.js')
+    return redirect('/' + rest)
+
+
+def _home(request):
+    return 'app-v2' if _v2(request) else 'app'
+
+
+def _after_login(request):
+    """بعد الدخول: لو جاية من /old/ ترجعله، غير كده تروح للنسخة الجديدة."""
+    nxt = request.POST.get('next') or request.GET.get('next') or ''
+    if nxt.startswith('/old/'):
+        return redirect(nxt)
+    return redirect(_home(request))
+
+
 def signup(request):
     if request.user.is_authenticated:
-        return redirect('app')
+        return redirect(_home(request))
     lang = ui_lang(request)
     with translation.override(lang):
         form = UserCreationForm(request.POST or None)
         if request.method == 'POST' and form.is_valid():
             user = form.save()
             login(request, user)
-            return redirect('app')
-        return render(request, 'auth.html', {'form': form, 'mode': 'signup', 'lang': lang})
+            return _after_login(request)
+        tpl = 'auth_v2.html' if _v2(request) else 'auth.html'
+        return render(request, tpl, {'form': form, 'mode': 'signup', 'lang': lang, 'next': request.GET.get('next', '')})
 
 
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect('app')
+        return redirect(_home(request))
     lang = ui_lang(request)
     with translation.override(lang):
         form = AuthenticationForm(request, data=request.POST or None)
         if request.method == 'POST' and form.is_valid():
             login(request, form.get_user())
-            return redirect('app')
-        return render(request, 'auth.html', {'form': form, 'mode': 'login', 'lang': lang})
+            return _after_login(request)
+        tpl = 'auth_v2.html' if _v2(request) else 'auth.html'
+        return render(request, tpl, {'form': form, 'mode': 'login', 'lang': lang, 'next': request.GET.get('next', '')})
 
 
 def logout_view(request):
@@ -248,6 +285,817 @@ def manifest_view(request):
 def service_worker(request):
     # الخدمة دي لازم تخدم من الجذر عشان تتحكم في كل صفحات التطبيق
     return _web_file('sw.js', 'text/javascript; charset=utf-8', {'Service-Worker-Allowed': '/'})
+
+
+def v2_service_worker(request):
+    """عامل خدمة نسخة v2: بيفتح الصفحة من غير نت، والنوتات دايمًا من السيرفر."""
+    return _web_file('JS/sw-v2.js', 'text/javascript; charset=utf-8', {'Service-Worker-Allowed': '/'})
+
+
+
+# --- التطبيق الجديد: بيتبني صفحة صفحة على /new/، والجذر و /old/ ما بيتلمسوش ---------
+def _new_lang(request):
+    """النسخة الجديدة بتفتح إنجليزي زي التصميم، والزرار بيحوّلها عربي."""
+    c = request.COOKIES.get('hameshi_lang')
+    return 'ar' if c == 'ar' else 'en'
+
+
+def _lang_redirect(request):
+    """?lang=ar|en على صفحات /new/ بتحفظ الاختيار وترجع لنفس الصفحة."""
+    pick = request.GET.get('lang')
+    if pick in ('ar', 'en'):
+        return pick
+    return None
+
+
+def _ago(dt):
+    """A short relative time, the way the recent list says it."""
+    secs = max(1, int((timezone.now() - dt).total_seconds()))
+    if secs < 60:
+        return 'Just now'
+    mins = secs // 60
+    if mins < 60:
+        return '%d min ago' % mins if mins > 1 else '1 min ago'
+    hours = mins // 60
+    if hours < 24:
+        return '%d hours ago' % hours if hours > 1 else '1 hour ago'
+    days = hours // 24
+    if days == 1:
+        return 'Yesterday'
+    if days < 7:
+        return '%d days ago' % days
+    if days < 30:
+        w = days // 7
+        return '%d week ago' % w if w == 1 else '%d weeks ago' % w
+    return dt.strftime('%d %b')
+
+
+# ---------------------------------------------------------------------------
+# صفحة الرئيسية — المحتوى ستاتيك دلوقتي زي ما آلاء طلبت.
+# كل حاجة بتتقرأ من المكان الواحد ده، فلما نوصّلها بالداتا بيز بعدين
+# بنغيّر الدالة دي بس (أو بنبني نفس الشكل من الكويريز) والتيمبليت مايتلمسش.
+# ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# بناء جديد: بوابة الدخول. كل صفحات /new/ مقفولة، والزائر اللي مش داخل بيتحوّل
+# لصفحة الدخول الجديدة ومعاه عنوان الصفحة اللي كان رايحها، وبيرجع لها بعد الدخول.
+# ---------------------------------------------------------------------------
+
+def _new_next(request, fallback='/new/'):
+    """العنوان اللي نرجع له بعد الدخول — بس لو جوه /new/ وعلى نفس الموقع."""
+    raw = request.POST.get('next') or request.GET.get('next') or ''
+    if raw and url_has_allowed_host_and_scheme(raw, allowed_hosts={request.get_host()},
+                                               require_https=request.is_secure()):
+        if raw.startswith('/new/'):
+            return raw
+    return fallback
+
+
+def _asset_v(*rels):
+    """بصمة على ملفات الصفحة، عشان المتصفح ما يمسكش نسخة قديمة بعد أي تعديل."""
+    try:
+        return int(max((settings.WEB_DIR / r).stat().st_mtime for r in rels))
+    except (OSError, ValueError):
+        return 0
+
+
+def _new_asset_v():
+    return _asset_v('CSS/new-auth.css', 'JS/new-auth.js')
+
+
+def new_login_required(view):
+    @wraps(view)
+    def _wrapped(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect('/new/login/?next=' + quote(request.get_full_path(), safe='/'))
+        return view(request, *args, **kwargs)
+    return _wrapped
+
+
+# نصوص الأخطاء بكلام مفهوم، عربي وإنجليزي، وكل واحدة جنب الحقل بتاعها
+_AUTH_TXT = {
+    'en': {
+        'email_required': 'Enter your email address.',
+        'email_invalid': "That doesn't look like an email address. Check for a missing @ or a typo.",
+        'email_unique': 'There is already an account with this email. Sign in instead.',
+        'email_long': 'That email is too long.',
+        'pw_required': 'Choose a password.',
+        'pw_short': 'Use at least 8 characters.',
+        'pw_common': 'That password is too common. Pick something less guessable.',
+        'pw_numeric': "Don't use numbers only.",
+        'pw_similar': 'That is too close to your email. Pick something else.',
+        'pw2_required': 'Type the password again.',
+        'pw2_mismatch': "The two passwords don't match.",
+        'login_email_required': 'Enter your email address.',
+        'login_pw_required': 'Enter your password.',
+    },
+    'ar': {
+        'email_required': 'اكتبي إيميلك.',
+        'email_invalid': 'ده مش شكل إيميل. شوفي فيه @ ناقصة ولا حرف غلط.',
+        'email_unique': 'فيه حساب بالإيميل ده بالفعل. ادخلي بيه بدل ما تعملي واحد جديد.',
+        'email_long': 'الإيميل ده طويل أوي.',
+        'pw_required': 'اختاري كلمة سر.',
+        'pw_short': 'خليها 8 حروف على الأقل.',
+        'pw_common': 'كلمة السر دي شائعة أوي. اختاري حاجة أصعب في التخمين.',
+        'pw_numeric': 'متخليهاش أرقام بس.',
+        'pw_similar': 'قريبة أوي من الإيميل. اختاري حاجة تانية.',
+        'pw2_required': 'اكتبي كلمة السر تاني.',
+        'pw2_mismatch': 'كلمتين السر مش زي بعض.',
+        'login_email_required': 'اكتبي إيميلك.',
+        'login_pw_required': 'اكتبي كلمة السر.',
+    },
+}
+
+# كود الخطأ -> النص بتاعه. دجانجو بيحط أخطاء قواعد كلمة السر على الحقل التاني،
+# فالخريطة دي بتشتغل على أي حقل.
+_REQUIRED_KEY = {
+    'username': 'email_required',
+    'password1': 'pw_required',
+    'password2': 'pw2_required',
+    'password': 'login_pw_required',
+}
+_CODE_KEY = {
+    'invalid': 'email_invalid',
+    'unique': 'email_unique',
+    'max_length': 'email_long',
+    'password_too_short': 'pw_short',
+    'password_too_common': 'pw_common',
+    'password_entirely_numeric': 'pw_numeric',
+    'password_too_similar': 'pw_similar',
+    'password_mismatch': 'pw2_mismatch',
+}
+
+
+# قواعد كلمة السر دجانجو بيحطها على حقل التأكيد، وهي في الحقيقة عن كلمة السر
+# نفسها — فنرجّعها لمكانها اللي المستخدم كتب فيه.
+_PW_RULES = ('password_too_short', 'password_too_common',
+             'password_entirely_numeric', 'password_too_similar')
+
+
+def _plain_errors(form, lang):
+    """بيستبدل رسايل دجانجو الجاهزة بكلام مفهوم، وكل واحدة جنب حقلها."""
+    if not form._errors:
+        return
+    t = _AUTH_TXT.get(lang, _AUTH_TXT['en'])
+    moved = {}
+    for field, errs in form.errors.as_data().items():
+        msgs = []
+        for e in errs:
+            key = _REQUIRED_KEY.get(field) if e.code == 'required' else _CODE_KEY.get(e.code)
+            if key:
+                msgs.append(t[key])
+            if e.code in _PW_RULES and field == 'password2':
+                moved.setdefault('password1', []).append(t[_CODE_KEY[e.code]])
+        if msgs:
+            form._errors[field] = ErrorList(msgs)
+    for field, msgs in moved.items():
+        form._errors[field] = ErrorList(msgs)
+
+
+class NewLoginForm(AuthenticationForm):
+    """نفس فورم دجانجو، بس الأخطاء بكلام مفهوم."""
+    def __init__(self, *a, lang='en', **kw):
+        super().__init__(*a, **kw)
+        self._lang = lang
+
+    def full_clean(self):
+        super().full_clean()
+        _plain_errors(self, self._lang)
+
+
+class NewSignupForm(UserCreationForm):
+    """تسجيل بإيميل حقيقي: الشكل بيتأكد منه السيرفر، والتكرار بيقولها بوضوح."""
+    username = forms.EmailField(
+        label='Email', max_length=150,
+        error_messages={'required': 'Enter your email address.',
+                        'invalid': "That doesn't look like an email address.",
+                        'max_length': 'That email is too long.'})
+
+    def __init__(self, *a, lang='en', **kw):
+        super().__init__(*a, **kw)
+        self._lang = lang
+        self.fields['username'].widget.attrs.pop('autofocus', None)
+
+    def clean_username(self):
+        return (self.cleaned_data.get('username') or '').strip().lower()
+
+    def full_clean(self):
+        super().full_clean()
+        _plain_errors(self, self._lang)
+
+
+def _note_kind(note):
+    """نوع النوتة من محتواها: بيتحدد من المستند نفسه، مش من حاجة محفوظة زيادة."""
+    doc = note.doc if isinstance(note.doc, dict) else {}
+    st = note.settings if isinstance(note.settings, dict) else {}
+    if st.get('ink'):
+        return 'draw'
+    html = (doc.get('html') or '').lower()
+    if '<table' in html:
+        return 'table'
+    if 'class="code' in html or '<pre' in html:
+        return 'code'
+    if 'class="ck' in html:
+        return 'check'
+    if '<img' in html:
+        return 'image'
+    if '<ul' in html or '<ol' in html:
+        return 'list'
+    return 'text'
+
+
+def _note_card(note, now=None):
+    """بيانات الكارت في صفحة النوتات: من غير المستند، عشان النت البطيء."""
+    cat = note.category.name if note.category_id else ''
+    return {
+        'id': note.client_id,
+        'title': (note.title or '').strip(),
+        'preview': (note.preview or '').strip(),
+        'cat': cat,
+        'chip': home_data._colour(cat, home_data.CHIPS) if cat else '',
+        'fav': note.fav,
+        'kind': _note_kind(note),
+        'when': home_data.relative_time(note.updated_at, now),
+        'at': timezone.localtime(note.updated_at).strftime('%d %b %Y · %H:%M'),
+    }
+
+
+def _workspace_cards(user):
+    """مساحات العمل: كل تصنيف عندها وعدد النوتات الحقيقية اللي جواه."""
+    from django.db.models import Count, Q
+    cats = (user.categories.all()
+            .annotate(n=Count('notes', filter=Q(notes__deleted_at__isnull=True,
+                                                notes__archived=False)))
+            .order_by('name'))
+    return [{
+        'id': c.pk,
+        'name': c.name,
+        'count': c.n,
+        'dot': home_data._colour(c.name, home_data.DOTS),
+        'chip': home_data._colour(c.name, home_data.CHIPS),
+    } for c in cats]
+
+
+def _sidebar_tree(user):
+    return [{'name': c.name, 'dot': home_data._colour(c.name, home_data.DOTS),
+             'open': False, 'kids': []} for c in user.categories.all().order_by('name')]
+
+
+@new_login_required
+@ensure_csrf_cookie
+def new_workspaces(request):
+    """صفحة مساحات العمل: القايمة، وإنشاء مساحة جديدة."""
+    items = _workspace_cards(request.user)
+    return render(request, 'new/workspaces.html', {
+        'mode': 'workspaces',
+        'page_title': 'Workspaces',
+        'page_sub': 'Your workspaces, and the notes inside them.',
+        'items': items,
+        'count': len(items),
+        'tree': _sidebar_tree(request.user),
+        'av': _asset_v('CSS/new-notes.css', 'CSS/new-workspaces.css', 'JS/new-workspaces.js'),
+    })
+
+
+_PREFS_READY = False
+
+
+def ensure_prefs_table():
+    """جدول اختيارات الإعدادات بيتعمل أول مرة لوحده (مفيش صلاحية migrate من هنا)."""
+    global _PREFS_READY
+    if _PREFS_READY:
+        return
+    try:
+        from django.db import connection
+        if 'notes_userpref' not in connection.introspection.table_names():
+            with connection.schema_editor() as se:
+                se.create_model(UserPref)
+            try:
+                from django.db.migrations.recorder import MigrationRecorder
+                MigrationRecorder(connection).record_applied('notes', '0006_userpref')
+            except Exception:
+                pass
+    except Exception:
+        pass
+    _PREFS_READY = True
+
+
+def _user_prefs(user):
+    try:
+        ensure_prefs_table()
+        row = UserPref.objects.filter(owner=user).first()
+        return row.data if row else {}
+    except Exception:
+        return {}
+
+
+@new_login_required
+def new_prefs(request):
+    """اختيارات الإعدادات: قراءة، وحفظ لكل حساب عشان تفضل معاها على أي جهاز."""
+    if request.method == 'POST':
+        try:
+            body = json.loads(request.body.decode('utf-8') or '{}')
+        except Exception:
+            body = {}
+        data = body.get('prefs') if isinstance(body.get('prefs'), dict) else body
+        keep = {}
+        for key in ('theme', 'accent', 'accent_d', 'autosave', 'wordcount', 'sidebar_min', 'name'):
+            if key in data:
+                val = data[key]
+                if key == 'name':
+                    val = (val or '').strip()[:40] if isinstance(val, str) else ''
+                keep[key] = val
+        ensure_prefs_table()
+        row, _ = UserPref.objects.get_or_create(owner=request.user, defaults={'data': {}})
+        merged = dict(row.data or {})
+        merged.update(keep)
+        row.data = merged
+        row.save(update_fields=['data'])
+        return JsonResponse({'ok': True, 'prefs': row.data})
+    return JsonResponse({'prefs': _user_prefs(request.user)})
+
+
+@new_login_required
+def new_settings(request):
+    """صفحة الإعدادات: الحساب، وتصدير الملاحظات."""
+    notes = request.user.notes.filter(deleted_at__isnull=True)
+    return render(request, 'new/settings.html', {
+        'nav': 'settings',
+        'build': 'New build · v2 · 24 Dec 2026',
+        'prefs': _user_prefs(request.user),
+        'name': home_data.display_name(request.user),
+        'email': (request.user.email or request.user.get_username() or ''),
+        'note_count': notes.count(),
+        'fav_count': notes.filter(fav=True).count(),
+        'tag_count': Tag.objects.filter(owner=request.user).count(),
+        'ws_count': request.user.categories.count(),
+        'tree': _sidebar_tree(request.user),
+        'av': _asset_v('CSS/new-notes.css', 'CSS/new-settings.css'),
+    })
+
+
+@new_login_required
+def new_workspace_create(request):
+    """إنشاء مساحة عمل: فورم عادي، وبعدها رجوع للصفحة."""
+    if request.method != 'POST':
+        return redirect('/new/workspaces/')
+    name = (request.POST.get('name') or '').strip()[:60]
+    if name:
+        Category.objects.get_or_create(owner=request.user, name=name)
+    return redirect('/new/workspaces/')
+
+
+@new_login_required
+@ensure_csrf_cookie
+def new_workspace_detail(request, name):
+    """نوتات مساحة عمل واحدة، بنفس كروت صفحة النوتات."""
+    cat = request.user.categories.filter(name=name).first()
+    if cat is None:
+        return redirect('/new/workspaces/')
+    now = timezone.now()
+    qs = (request.user.notes
+          .filter(category=cat, archived=False, deleted_at__isnull=True)
+          .select_related('category').order_by('-updated_at'))
+    cards = [_note_card(n, now) for n in qs[:300]]
+    return render(request, 'new/notes.html', {
+        'mode': 'workspace',
+        'page_title': cat.name,
+        'page_sub': 'Notes in this workspace.',
+        'cards': cards,
+        'count': len(cards),
+        'tree': _sidebar_tree(request.user),
+        'ws_name': cat.name,
+        'av': _asset_v('CSS/new-notes.css', 'JS/new-notes.js'),
+    })
+
+
+@require_http_methods(['POST'])
+def new_workspace_action(request, pk, action):
+    """تغيير اسم مساحة عمل أو حذفها — والنوتات تفضل موجودة من غير مساحة."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'signin'}, status=403)
+    cat = request.user.categories.filter(pk=pk).first()
+    if cat is None:
+        return JsonResponse({'error': 'not found'}, status=404)
+    if action == 'rename':
+        try:
+            data = json.loads(request.body.decode('utf-8') or '{}')
+        except Exception:
+            data = {}
+        name = (data.get('name') or request.POST.get('name') or '').strip()[:60]
+        if not name:
+            return JsonResponse({'error': 'name required'}, status=400)
+        if request.user.categories.filter(name=name).exclude(pk=cat.pk).exists():
+            return JsonResponse({'error': 'exists'}, status=409)
+        cat.name = name
+        cat.save(update_fields=['name'])
+        return JsonResponse({'ok': True, 'name': name})
+    if action == 'delete':
+        cat.delete()          # النوتات بتفضل، وبترجع من غير مساحة
+        return JsonResponse({'ok': True})
+    return JsonResponse({'error': 'unknown action'}, status=400)
+
+
+PAGE_TEXT = {
+    'all': ('All Notes', 'Everything you have written, newest first.'),
+    'fav': ('Favorites', 'The notes you starred.'),
+    'trash': ('Trash', 'Notes you threw away. Restore them or empty the trash.'),
+}
+
+
+@new_login_required
+@ensure_csrf_cookie
+def new_notes(request, mode='all'):
+    """صفحات النوتات: كل الملاحظات، المفضلة، السلة — كلها من الداتابيز."""
+    now = timezone.now()
+    base = request.user.notes.filter(archived=False)
+    if mode == 'trash':
+        qs = base.filter(deleted_at__isnull=False).order_by('-deleted_at')
+    elif mode == 'fav':
+        qs = base.filter(deleted_at__isnull=True, fav=True).order_by('-updated_at')
+    else:
+        qs = base.filter(deleted_at__isnull=True).order_by('-updated_at')
+    cards = [_note_card(n, now) for n in qs.select_related('category')[:300]]
+    title, sub = PAGE_TEXT.get(mode, PAGE_TEXT['all'])
+    tree = [{'name': c.name, 'dot': home_data._colour(c.name, home_data.DOTS), 'open': False, 'kids': []}
+            for c in request.user.categories.all().order_by('name')]
+    return render(request, 'new/notes.html', {
+        'mode': mode,
+        'tree': tree,
+        'page_title': title,
+        'page_sub': sub,
+        'cards': cards,
+        'count': len(cards),
+        'av': _asset_v('CSS/new-notes.css', 'JS/new-notes.js'),
+    })
+
+
+@require_http_methods(['POST'])
+def new_note_action(request, client_id, action):
+    """نجمة، رمي في السلة، رجوع من السلة، أو حذف نهائي — لنوتة واحدة."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'signin'}, status=403)
+    note = request.user.notes.filter(client_id=client_id).first()
+    if note is None:
+        return JsonResponse({'error': 'not found'}, status=404)
+    if action == 'fav':
+        note.fav = not note.fav
+        note.save(update_fields=['fav'])
+        return JsonResponse({'ok': True, 'fav': note.fav})
+    if action == 'trash':
+        if note.deleted_at is None:
+            note.deleted_at = timezone.now()
+            note.rev = (note.rev or 1) + 1
+            note.save(update_fields=['deleted_at', 'rev'])
+        return JsonResponse({'ok': True})
+    if action == 'restore':
+        note.deleted_at = None
+        note.rev = (note.rev or 1) + 1
+        note.save(update_fields=['deleted_at', 'rev'])
+        return JsonResponse({'ok': True})
+    if action == 'purge':
+        note.delete()
+        return JsonResponse({'ok': True})
+    return JsonResponse({'error': 'unknown action'}, status=400)
+
+
+@require_http_methods(['POST'])
+def new_trash_empty(request):
+    """تفريغ السلة: بيمسح النوتات اللي هي رمتها، وبس."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'signin'}, status=403)
+    gone = request.user.notes.filter(deleted_at__isnull=False).delete()
+    return JsonResponse({'ok': True, 'removed': gone[0] if gone else 0})
+
+
+@new_login_required
+def new_home(request):
+    """الرئيسية (صفحة ٢): كل حاجة فيها من الداتابيز الحقيقية."""
+    ensure_note_extras()
+    ensure_writing_table()
+    return render(request, 'new/home.html', {'d': home_data.home_context(request.user)})
+
+
+_DRAFT_READY = False
+
+
+def ensure_draft_table():
+    """جدول نوتات البناء الجديد بيتعمل أول مرة لوحده (مفيش صلاحية migrate من هنا)."""
+    global _DRAFT_READY
+    if _DRAFT_READY:
+        return
+    try:
+        from django.db import connection
+        if 'notes_draftnote' not in connection.introspection.table_names():
+            with connection.schema_editor() as se:
+                se.create_model(DraftNote)
+            try:
+                from django.db.migrations.recorder import MigrationRecorder
+                MigrationRecorder(connection).record_applied('notes', '0005_draftnote')
+            except Exception:
+                pass
+    except Exception:
+        pass
+    _DRAFT_READY = True
+
+
+# ألوان الورق القديمة (اسم) -> أقرب لون من الخمسة الجديدة. القديم كان أسماء
+# ستايلات ورق (cream/warm/wide/blank) بألوان محددة، والجديد خمس خلفيات.
+OLD_PAPER_HEX = {
+    'cream': '#fdf7ea',
+    'wide': '#fdf7ea',
+    'blank': '#fdf7ea',
+    'broad': '#fdf7ea',
+    'warm': '#f6e3c8',
+}
+
+
+def _paper_hex(note):
+    """خلفية النوتة: إعدادات المحرر الجديد الأول، وبعدها الاسم القديم."""
+    st = note.settings or {}
+    bg = (st.get('bg') or '').strip()
+    if re.match(r'^#[0-9a-fA-F]{6}$', bg):
+        return bg
+    style = (note.style or '').strip().lower()
+    if re.match(r'^#[0-9a-fA-F]{6}$', style):
+        return style
+    return OLD_PAPER_HEX.get(style, '')
+
+
+def _editor_ctx(request, note=None):
+    """بيانات المحرر: من نوتة حقيقية في جدول النوتات، أو نوتة جديدة من البوب-أب."""
+    q = request.GET
+    if note is not None:
+        st = note.settings or {}
+        style = note.style or ''
+        return {
+            'title': note.title or 'Untitled note',
+            'cat': (note.category.name if note.category_id else '')[:60],
+            'paper_hex': _paper_hex(note),
+            'note_id': json.dumps(note.client_id),
+            'note_html': (note.doc or {}).get('html', ''),
+            'note_set': json.dumps({
+                'size': st.get('size'), 'fam': st.get('fam'),
+                'color': st.get('color'), 'view': st.get('view'),
+                'bg': st.get('bg'), 'ink': st.get('ink') or [],
+            }),
+            'note_at': timezone.localtime(note.updated_at).isoformat(),
+            'note_tags': json.dumps([t.name for t in note.tags.all()]),
+            'fresh': False,
+        }
+    title = (q.get('title') or '').strip()
+    paper = (q.get('paper') or '').strip()
+    if not re.match(r'^#[0-9a-fA-F]{6}$', paper):
+        paper = ''
+    tags = [t.strip()[:40] for t in (q.get('tags') or '').split(',') if t.strip()][:12]
+    return {
+        'title': (title or 'Untitled note')[:120],
+        'cat': (q.get('cat') or '')[:60],
+        'paper_hex': paper,
+        'note_id': 'null',
+        'note_html': '',
+        'note_set': 'null',
+        'note_at': '',
+        'note_tags': json.dumps(tags),
+        'fresh': bool(title),
+    }
+
+
+@new_login_required
+@ensure_csrf_cookie
+def new_editor(request, note_id=None):
+    """المحرر (صفحة ٤). بينفتح جديد أو بيفتح نوتة من جدول النوتات نفسه."""
+    ensure_note_extras()
+    note = None
+    if note_id:
+        note = (Note.objects.filter(owner=request.user, client_id=note_id,
+                                    deleted_at__isnull=True)
+                .select_related('category').first())
+        if note is None:
+            return redirect('/new/editor/')
+    ctx = _editor_ctx(request, note)
+    ctx['av'] = _asset_v('JS/new-editor-heartbeat.js', 'JS/new-editor-focus.js',
+                             'JS/new-editor-table.js', 'CSS/new-editor-table.css',
+                             'JS/new-editor-format.js', 'JS/new-editor-list.js',
+                             'CSS/new-editor-list.css', 'JS/new-editor-code.js',
+                             'JS/new-editor-image.js', 'CSS/new-editor-blocks.css',
+                             'JS/new-editor-fonts.js', 'JS/new-editor-inline.js',
+                             'JS/new-editor-history.js',
+                             'JS/new-editor-outline.js',
+                             'JS/new-editor-export.js', 'CSS/new-editor-export.css',
+                             'JS/new-editor-draw.js', 'JS/new-editor-callout.js',
+                             'JS/new-editor-pdf.js', 'JS/new-editor-shapes.js',
+                             'CSS/new-editor-shapes.css', 'JS/new-editor-progress.js',
+                             'CSS/new-editor-progress.css', 'JS/new-editor-saveas-menu.js',
+                             'assets/fonts/gf.css', 'assets/fonts/extra.css',
+                             'assets/fonts/fonts-extra.css')
+    return render(request, 'new/editor.html', ctx)
+
+
+_NOTE_EXTRAS_READY = False
+
+
+def ensure_note_extras():
+    """أعمدة وجداول الوسوم وإعدادات المحرر على جدول النوتات نفسه (من غير migrate)."""
+    global _NOTE_EXTRAS_READY
+    if _NOTE_EXTRAS_READY:
+        return
+    try:
+        from django.db import connection
+        tables = set(connection.introspection.table_names())
+        with connection.schema_editor() as se:
+            if 'notes_tag' not in tables:
+                se.create_model(Tag)
+            if 'notes_note_tags' not in tables:
+                se.create_model(Note.tags.through)
+            with connection.cursor() as cur:
+                cols = {c.name for c in connection.introspection.get_table_description(cur, 'notes_note')}
+            if 'settings' not in cols:
+                se.add_field(Note, Note._meta.get_field('settings'))
+            if 'archived' not in cols:
+                se.add_field(Note, Note._meta.get_field('archived'))
+        try:
+            from django.db.migrations.recorder import MigrationRecorder
+            MigrationRecorder(connection).record_applied('notes', '0007_note_tags_settings')
+        except Exception:
+            pass
+    except Exception:
+        pass
+    _NOTE_EXTRAS_READY = True
+
+
+_WRITING_READY = False
+
+
+def ensure_writing_table():
+    """جدول وقت الكتابة بيتعمل أول مرة لوحده (مفيش صلاحية migrate من هنا)."""
+    global _WRITING_READY
+    if _WRITING_READY:
+        return
+    try:
+        from django.db import connection
+        if 'notes_writingtime' not in connection.introspection.table_names():
+            with connection.schema_editor() as se:
+                se.create_model(WritingTime)
+            try:
+                from django.db.migrations.recorder import MigrationRecorder
+                MigrationRecorder(connection).record_applied('notes', '0006_writingtime')
+            except Exception:
+                pass
+    except Exception:
+        pass
+    _WRITING_READY = True
+
+
+@new_login_required
+@require_http_methods(['POST'])
+def new_heartbeat(request):
+    """نبضة من المحرر: بتسجّل الوقت اللي بيتكتب فيه فعلاً، يوم بيوم.
+
+    المحرر بيبعت كل نص دقيقة، والسيرفر بيرفض أي رقم أكبر من دقيقتين،
+    عشان الرقم يفضل حقيقي.
+    """
+    ensure_writing_table()
+    try:
+        data = json.loads(request.body.decode('utf-8') or '{}')
+    except Exception:
+        return HttpResponseBadRequest('bad json')
+    try:
+        seconds = int(data.get('seconds') or 0)
+    except (TypeError, ValueError):
+        seconds = 0
+    seconds = max(0, min(seconds, 120))
+    if seconds:
+        day = timezone.localdate()
+        row, _ = WritingTime.objects.get_or_create(owner=request.user, day=day)
+        WritingTime.objects.filter(pk=row.pk).update(seconds=F('seconds') + seconds)
+    return JsonResponse({'ok': True})
+
+
+@require_http_methods(['POST'])
+def new_editor_save(request):
+    """حفظ النوتة في جدول النوتات الحقيقي — نفس الجدول اللي فيه نوتاتها القديمة.
+
+    بنكتب في النوتة نفسها وبنسيب أي حاجة المحرر الجديد مابيعرفهاش (زي رسم اليد)
+    مكانها في المستند، فمفيش تحويل ولا إعادة كتابة لنوتة قديمة.
+    """
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'signin', 'login': '/new/login/?next=/new/editor/'}, status=403)
+    ensure_note_extras()
+    try:
+        data = json.loads(request.body.decode('utf-8'))
+    except Exception:
+        return HttpResponseBadRequest('bad json')
+    title = (data.get('title') or '').strip()[:200]
+    html = (data.get('html') or '')[:2000000]
+    settings = data.get('settings') if isinstance(data.get('settings'), dict) else {}
+    client_id = (data.get('id') or '').strip()
+
+    note = None
+    if client_id:
+        note = Note.objects.filter(owner=request.user, client_id=client_id,
+                                   deleted_at__isnull=True).first()
+    created = note is None
+    if note is None:
+        note = Note(owner=request.user, client_id=uuid.uuid4().hex, doc={'v': 1, 'html': ''})
+
+    doc = dict(note.doc or {})
+    doc['v'] = doc.get('v') or 1
+    doc['html'] = html
+    note.doc = doc
+    note.title = title or 'Untitled note'
+    note.preview = plain_preview(html)
+
+    st = dict(note.settings or {})
+    st.update(settings)
+    note.settings = st
+
+    bg = (settings.get('bg') or '').strip()
+    if (created or data.get('style_changed')) and re.match(r'^#[0-9a-fA-F]{6}$', bg):
+        note.style = bg
+
+    cat = (settings.get('cat') or '').strip()[:60]
+    if cat:
+        note.category, _ = Category.objects.get_or_create(owner=request.user, name=cat)
+
+    note.rev = (note.rev or 1) + 1
+    note.save()
+
+    if 'tags' in data:
+        names = []
+        for t in (data.get('tags') or []):
+            t = str(t).strip()[:40]
+            if t and t not in names:
+                names.append(t)
+        objs = []
+        for name in names[:12]:
+            tag, _ = Tag.objects.get_or_create(owner=request.user, name=name)
+            objs.append(tag)
+        note.tags.set(objs)
+
+    return JsonResponse({'id': note.client_id, 'created': created,
+                         'at': timezone.localtime(note.updated_at).isoformat()})
+
+
+@new_login_required
+def new_note(request):
+    """زرار النوتة الجديدة: بيعمل نوتة حقيقية في الحساب ويفتحها."""
+    if request.method != 'POST':
+        return redirect('/new/')
+    note = Note.objects.create(owner=request.user, client_id=uuid.uuid4().hex,
+                               title='', style='cream', doc={'v': 1, 'html': ''})
+    return redirect('/new/note/%s/' % note.client_id)
+
+
+@new_login_required
+def new_note_open(request, client_id):
+    """نوتة من القائمة بتفتح في المحرر (المحرر الجديد هو الصفحة الجاية)."""
+    if not request.user.notes.filter(client_id=client_id, deleted_at__isnull=True).exists():
+        return redirect('/new/')
+    return redirect('/?devopen=%s' % client_id)
+
+
+def new_login(request):
+    nxt = _new_next(request)
+    if request.user.is_authenticated:
+        return redirect(nxt)
+    pick = _lang_redirect(request)
+    if pick:
+        resp = redirect('/new/login/?next=' + quote(nxt, safe='/') if nxt != '/new/' else '/new/login/')
+        resp.set_cookie('hameshi_lang', pick, max_age=31536000, samesite='Lax')
+        return resp
+    lang = _new_lang(request)
+    with translation.override(lang):
+        form = NewLoginForm(request, data=request.POST or None, lang=lang)
+        if request.method == 'POST' and form.is_valid():
+            login(request, form.get_user())
+            return redirect(_new_next(request))
+        return render(request, 'new/auth.html', {'form': form, 'mode': 'login', 'lang': lang,
+                                                 'next_url': nxt if nxt != '/new/' else '', 'av': _new_asset_v()})
+
+
+def new_signup(request):
+    nxt = _new_next(request)
+    if request.user.is_authenticated:
+        return redirect(nxt)
+    pick = _lang_redirect(request)
+    if pick:
+        resp = redirect('/new/register/?next=' + quote(nxt, safe='/') if nxt != '/new/' else '/new/register/')
+        resp.set_cookie('hameshi_lang', pick, max_age=31536000, samesite='Lax')
+        return resp
+    lang = _new_lang(request)
+    with translation.override(lang):
+        form = NewSignupForm(request.POST or None, lang=lang)
+        if request.method == 'POST' and form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect(_new_next(request))
+        return render(request, 'new/auth.html', {'form': form, 'mode': 'signup', 'lang': lang,
+                                                 'next_url': nxt if nxt != '/new/' else '', 'av': _new_asset_v()})
+
+
+def new_logout(request):
+    logout(request)
+    return redirect('/new/login/')
 
 
 def ping(request):

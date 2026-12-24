@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hameshi — Settings</title>
+<link rel="stylesheet" href="/assets/fonts/gf.css">
+<link rel="stylesheet" href="/assets/fonts/extra.css">
+<link rel="preload" href="/assets/fonts/gochi-hand.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:'Baloo 2';font-style:normal;font-weight:600 800;font-display:swap;
+  src:url('/assets/fonts/baloo2-latin.woff2') format('woff2')}
+@font-face{font-family:'Hameshi Hand';font-style:normal;font-weight:400;font-display:swap;
+  src:url('/assets/fonts/gochi-hand.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+2019,U+2026,U+2661}
+:root{
+  --bg:#1b1917; --sb1:#2c2421; --sb2:#1f1917;
+  --panel:#f8e6d3; --card:#fdf3e5;
+  --ink:#241c17; --muted:#8b7767; --line:#f1e2cf;
+  --orange:#e98220; --orange-d:#c96c1c;
+  --sbw:326px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Cairo","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background-image:radial-gradient(ellipse at 20% -10%,#2a2420 0,transparent 55%);
+}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+img{max-width:100%}
+
+/* ================= sidebar ================= */
+.sb{
+  position:fixed;z-index:40;inset:16px auto 16px 16px;width:var(--sbw);
+  border:1px solid #3b2f29;border-radius:26px;
+  background:linear-gradient(165deg,var(--sb1),var(--sb2) 65%);
+  color:#fff2e6;padding:22px 16px 16px;display:flex;flex-direction:column;
+  box-shadow:0 16px 40px #0006;
+}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px 26px}
+.brand svg{width:44px;height:44px;flex:none}
+.brand b{font-family:'Baloo 2',"Cairo",sans-serif;font-weight:700;font-size:27px;line-height:1;color:#fff4e8}
+
+.nav{display:grid;gap:6px}
+.nav a{
+  display:flex;align-items:center;gap:14px;padding:15px 16px;border-radius:14px;
+  font-size:16px;color:#f4e4d5;transition:background .16s;
+}
+.nav a svg{width:22px;height:22px;flex:none;opacity:.95}
+.nav a:hover{background:#ffffff0d}
+.nav a.on{
+  background:linear-gradient(100deg,#e08b2c,#c26a1a);color:#fff;font-weight:700;
+  box-shadow:0 6px 14px #00000038;
+}
+
+.wshead{display:flex;align-items:center;justify-content:space-between;margin:30px 10px 12px;
+  font-size:13.5px;font-weight:700;color:#f4e4d5}
+.wshead button,.wshead a.wsplus{width:26px;height:26px;border-radius:50%;border:1px solid #4d3d34;background:#2b2320;
+  color:#ffd9ae;font-size:17px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.wshead button:hover,.wshead a.wsplus:hover{background:#352b26}
+
+.tree{display:grid;gap:3px;overflow:auto;scrollbar-width:thin}
+.tree .row{display:flex;align-items:center;gap:11px;padding:12px 10px;border-radius:11px;
+  font-size:15px;color:#f6e7d8;background:transparent;border:0;width:100%;text-align:left;cursor:pointer;text-decoration:none}
+.tree .row:hover{background:#ffffff0d}
+.tree .row.on{background:#332b26}
+.tree .row b{font-weight:600}
+.tree .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.tree .chev{margin-left:auto;color:#c9b3a1;display:flex;align-items:center}
+.tree .chev svg{width:13px;height:13px}
+.tree .kid{padding-left:34px;font-size:14px}
+.tree .kid .dot{width:12px;height:12px}
+.dot.orange{background:#f0912a}.dot.gray{background:#9c9aa1}.dot.rose{background:#dca0a4}
+.dot.violet{background:#a86cd8}.dot.green{background:#8cb85c}.dot.blue{background:#5aa6d8}
+.dot.pink{background:#e79ab3}
+
+.sbfoot{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 6px 4px}
+.sbfoot .sun,.sbfoot .moon{width:17px;height:17px;color:#c7a887;display:block}
+.sbfoot .moon{color:#8d7a6a}
+.switch{width:44px;height:24px;border-radius:20px;background:linear-gradient(100deg,#f0912a,#e07d15);
+  position:relative;border:0;cursor:pointer;flex:none}
+.switch:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;
+  background:#fff8ee;box-shadow:0 1px 3px #0003}
+
+/* ================= panel ================= */
+.panel{
+  position:relative;margin:16px 27px 16px calc(var(--sbw) + 32px);
+  min-height:calc(100vh - 32px);border-radius:26px;overflow:hidden;
+  background:linear-gradient(165deg,#faead7,#f7e3cd 72%);
+  padding:24px 30px 26px;
+}
+.topbar{display:flex;align-items:center;gap:16px;position:relative;z-index:3}
+.search{display:flex;align-items:center;gap:10px;height:46px;flex:1;max-width:545px;
+  background:#f4e4d1;border-radius:23px;padding:0 18px;color:#4a3a2e}
+.search svg{width:18px;height:18px;flex:none}
+.search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;color:#3a2c22}
+.search input::placeholder{color:#8b7767}
+.search .kbd{font-size:13.5px;color:#8b7767;white-space:nowrap}
+.tbr{margin-left:auto;display:flex;align-items:center;gap:18px}
+.bell{border:0;background:transparent;cursor:pointer;color:#2f231b;display:grid;place-items:center}
+.bell svg{width:23px;height:23px}
+.avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;
+  background:#b8662c;color:#fff8ee;font-weight:700;font-size:17px}
+
+/* ---- hero ---- */
+.hero{position:relative;padding-top:clamp(18px,4vh,34px);min-height:clamp(150px,23vh,232px)}
+.hello{position:relative;z-index:2;max-width:min(60%,600px)}
+.hello h1{margin:0;font-size:35px;line-height:1.15;font-weight:800;letter-spacing:-.2px;color:#221a14}
+.hello h1 .wave{display:inline-block;width:31px;height:31px;vertical-align:-3px;margin-left:2px;transform:rotate(-8deg)}
+.hello h1 .wave svg{width:100%;height:100%;display:block}
+.hello p{margin:9px 0 0;font-size:15.5px;color:#7f6c5d}
+.art{position:absolute;right:-30px;top:-58px;width:452px;height:250px;pointer-events:none;z-index:1}
+.art svg{width:100%;height:100%;display:block}
+.art .note{position:absolute;left:236px;top:52px;width:206px;height:184px;
+  transform:rotate(-3.2deg);transform-origin:50% 50%;
+  display:flex;flex-direction:column;justify-content:center;gap:6px;
+  padding:0 0 0 32px;color:#3b2a1c;
+  font-family:'Hameshi Hand','Marhey',"Baloo 2",sans-serif;font-size:25px;line-height:1.32;font-weight:400}
+.art .note .hrt{width:17px;height:17px;display:inline-block;vertical-align:-2px;color:#3b2a1c}
+
+/* ---- stats ---- */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:clamp(14px,3vh,26px)}
+.stat{display:flex;align-items:center;gap:15px;padding:clamp(15px,2.4vh,22px) 20px;border-radius:19px;min-width:0;
+  background:var(--card);box-shadow:0 8px 20px #8a5c2e12,0 1px 0 #fff9 inset}
+.stat .ic{width:47px;height:47px;border-radius:15px;flex:none;display:grid;place-items:center;position:relative}
+.stat .ic svg{width:24px;height:24px;position:relative}
+.stat .ic:before{content:"";position:absolute;inset:-7px;border-radius:50%;filter:blur(7px);opacity:.55}
+.stat.orange .ic{background:linear-gradient(160deg,#f4a94a,#e8852a)}
+.stat.orange .ic:before{background:#f5b45e}
+.stat.amber .ic{background:linear-gradient(160deg,#f6b95c,#ea8f24)}
+.stat.amber .ic:before{background:#f6bd63}
+.stat.red .ic{background:transparent}
+.stat.red .ic svg{width:32px;height:32px;color:#e2422f}
+.stat.red .ic:before{background:#f08b8b;inset:-9px}
+.stat.blue .ic{background:linear-gradient(160deg,#5cb3ea,#3d94dd)}
+.stat.blue .ic:before{background:#7cc3ee}
+.stat .v{font-size:28px;font-weight:800;line-height:1.05;letter-spacing:-.3px;white-space:nowrap}
+.stat .l{margin-top:4px;font-size:13px;color:#8b7767;white-space:nowrap}
+
+/* ---- two columns ---- */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:18px;margin-top:clamp(16px,3.4vh,30px);align-items:start}
+.cols>*{min-width:0}
+
+.recent{background:var(--card);border-radius:22px;padding:clamp(15px,2.4vh,22px) 22px 10px;overflow:hidden;
+  box-shadow:0 8px 22px #8a5c2e10}
+.recent header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.recent h2{margin:0;font-size:21px;font-weight:800;letter-spacing:-.2px;white-space:nowrap}
+.recent .viewall{font-size:13.5px;font-weight:700;color:#4a3a2e;display:flex;align-items:center;gap:7px;
+  border:0;background:transparent;cursor:pointer;white-space:nowrap;flex:none}
+.recent .viewall svg{width:15px;height:15px}
+.nrow{display:flex;align-items:center;gap:14px;padding:clamp(10px,1.6vh,17px) 0;border-top:1px solid var(--line)}
+.nrow:first-of-type{border-top:0}
+.nrow .ni{width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;position:relative}
+.nrow .ni svg{width:20px;height:20px;position:relative;color:#fff}
+.nrow .ni:before{content:"";position:absolute;inset:-5px;border-radius:50%;filter:blur(6px);opacity:.5}
+.nrow.blue .ni{background:linear-gradient(160deg,#6bb9ea,#4b9ede)}
+.nrow.blue .ni:before{background:#8ccbf0}
+.nrow.orange .ni{background:linear-gradient(160deg,#f4a94a,#e8852a)}
+.nrow.orange .ni:before{background:#f5b45e}
+.nrow.green .ni{background:linear-gradient(160deg,#9ac86a,#78ac48)}
+.nrow.green .ni:before{background:#a8d47c}
+.nrow .t{font-size:16.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto}
+.nrow .chip{font-size:12.5px;font-weight:700;padding:4px 11px;border-radius:20px;white-space:nowrap}
+.chip.lav{background:#ded1f7;color:#4b2f8a}
+.chip.grn{background:#d7e9c9;color:#3d6a1e}
+.chip.pnk{background:#f8d6e2;color:#8c2b4a}
+.nrow .ago{margin-left:auto;font-size:14px;color:#7f6c5d;white-space:nowrap}
+.nrow .dots{width:26px;height:26px;border:0;background:transparent;color:#7f6c5d;cursor:pointer;
+  display:grid;place-items:center;flex:none;border-radius:50%}
+.nrow .dots:hover{background:#f0e2d1}
+.nrow .dots svg{width:16px;height:16px}
+
+.create{background:var(--card);border-radius:22px;padding:clamp(15px,2.4vh,22px) 18px 24px;text-align:center;
+  box-shadow:0 8px 22px #8a5c2e10;position:relative;overflow:hidden}
+.create .glow{position:absolute;left:50%;top:52px;width:230px;height:180px;transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 45%,#f7d6ae88,transparent 68%);pointer-events:none}
+.create .nb{position:relative;width:100%;height:clamp(112px,17vh,150px);display:block;margin-top:-2px}
+.create .nb svg{width:100%;height:100%;display:block}
+.create p{position:relative;margin:14px 6px 18px;font-size:15.5px;line-height:1.42;font-weight:700;color:#2c211a}
+.create .cta{position:relative;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
+  height:50px;border:0;border-radius:15px;cursor:pointer;font-size:15px;font-weight:800;color:#3a2410;
+  background:linear-gradient(100deg,#f2a23e,#e8851f);box-shadow:0 8px 18px #e8851f44}
+.create .cta:hover{filter:brightness(1.03)}
+.create .cta svg{width:15px;height:15px}
+
+/* ================= new note modal ================= */
+.scrim{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:24px;
+  background:#12100ecc;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.scrim[hidden]{display:none}
+.sheet{width:min(460px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(170deg,#f9e9d4,#f6e2c9);border:1px solid #efd9bd;border-radius:24px;
+  box-shadow:0 30px 70px #00000066,0 2px 0 #fff8ee inset;color:#2a1d14}
+.sheet>header{display:flex;align-items:center;justify-content:space-between;padding:24px 28px 4px;flex:none}
+.sheet>header h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.2px}
+.sheet .x{width:34px;height:34px;border:0;background:transparent;color:#3a2a1e;cursor:pointer;
+  display:grid;place-items:center;border-radius:50%;flex:none}
+.sheet .x:hover{background:#0000000d}
+.sheet .x svg{width:18px;height:18px}
+.sbody{overflow:auto;padding:18px 28px 14px;display:grid;gap:20px;min-height:0;overscroll-behavior:contain}
+.lab{display:block;font-size:13.5px;font-weight:700;color:#3a2a1e;margin-bottom:8px}
+.field{min-width:0}
+.inp{width:100%;height:52px;border-radius:12px;border:1px solid #eeddc4;background:#fffdf9;
+  padding:0 16px;font:inherit;font-size:16px;color:#2a1d14;outline:0}
+.inp::placeholder{color:#a8978a}
+.inp:focus{border-color:#e9a355;box-shadow:0 0 0 3px #e9822022}
+.selwrap{position:relative}
+.sel{display:flex;align-items:center;gap:10px;width:100%;height:52px;padding:0 16px;cursor:pointer;
+  border-radius:12px;border:1px solid #eeddc4;background:#fffdf9;text-align:left;
+  font:inherit;font-size:16px;color:#2a1d14}
+.sel:hover{border-color:#dcc3a2}
+.sel .v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel .chev{width:16px;height:16px;flex:none;color:#5b4738;transition:transform .16s}
+.sel .dot,.menu .dot{width:14px;height:14px;border-radius:50%;flex:none;display:block}
+.selwrap.open .sel{border-color:#e9a355;box-shadow:0 0 0 3px #e9822022}
+.selwrap.open .chev{transform:rotate(180deg)}
+.menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;margin:0;padding:6px;list-style:none;
+  background:#fffdf9;border:1px solid #e6d3b8;border-radius:12px;box-shadow:0 14px 30px #7a4d1f2e;
+  max-height:196px;overflow:auto}
+.menu[hidden]{display:none}
+.menu li{display:flex;align-items:center;gap:10px;padding:10px 11px;border-radius:9px;cursor:pointer;font-size:14.5px}
+.menu li:hover{background:#f8ecda}
+.menu li[aria-selected="true"]{background:#f7e3c6;font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-height:52px;padding:8px 11px;
+  border-radius:12px;border:1px solid #eeddc4;background:#fffdf9}
+.tags:focus-within{border-color:#e9a355;box-shadow:0 0 0 3px #e9822022}
+.tag{display:inline-flex;align-items:center;gap:5px;background:#e7dbf3;color:#453258;
+  font-size:13.5px;font-weight:600;padding:6px 7px 6px 11px;border-radius:9px;line-height:1.35}
+.tag button{border:0;background:transparent;color:#6b5780;cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
+.tag button:hover{color:#3a2a4a}
+.tags input{flex:1;min-width:96px;border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;
+  padding:4px 2px;color:#2a1d14}
+.papers{display:flex;gap:12px;align-items:center}
+.paper{width:36px;height:36px;border-radius:50%;border:1px solid #ddc4a2;cursor:pointer;padding:0;
+  box-shadow:0 1px 3px #00000012}
+.paper[aria-pressed="true"]{box-shadow:0 0 0 2px #f9e9d4,0 0 0 4px #e98220}
+.sheet>footer{position:relative;flex:none;padding:16px 28px 26px;
+  background:#f8e6cf}
+.sheet>footer:before{content:"";position:absolute;left:0;right:0;top:-30px;height:30px;opacity:0;
+  pointer-events:none;transition:opacity .18s;
+  background:linear-gradient(180deg,#f8e6cf00,#f8e6cf 88%)}
+.sheet.more:not(.atend)>footer{box-shadow:0 -8px 14px -10px #7a4d1f66}
+.sheet.more:not(.atend)>footer:before{opacity:1}
+.sheet.more:not(.atend) .sbody{padding-bottom:34px}
+.mkbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:52px;border:0;
+  border-radius:26px;cursor:pointer;font-size:16px;font-weight:800;color:#fff;
+  background:linear-gradient(100deg,#f2a23e,#e8851f);box-shadow:0 10px 22px #e8851f44}
+.mkbtn:hover{filter:brightness(1.04)}
+.mkbtn svg{width:16px;height:16px}
+
+/* ================= phone: icon rail ================= */
+@media (max-width:860px){
+  :root{--rail:64px}
+  .sb{inset:0 auto 0 0;width:var(--rail);border:0;border-radius:0 20px 20px 0;
+    padding:14px 0 12px;align-items:center;gap:6px}
+  .brand{padding:0 0 14px}
+  .brand b,.nav a span,.wshead,.tree .row span,.tree .chev,.sbfoot .sun,.sbfoot .moon{display:none}
+  .brand svg{width:34px;height:34px}
+  .nav{width:100%;gap:8px;justify-items:center}
+  .nav a{justify-content:center;padding:0;width:42px;height:42px;border-radius:13px;margin:0 auto}
+  .nav a svg{width:22px;height:22px}
+  .wshead{display:flex;justify-content:center;margin:8px 0 6px;width:100%;padding-top:10px;border-top:1px solid #ffffff14}
+  .wshead b{display:none}
+  .tree{width:100%;gap:8px;justify-items:center;overflow:visible}
+  .tree .row{width:36px;height:36px;padding:0;justify-content:center;border-radius:12px}
+  .tree .row .dot{width:14px;height:14px}
+  .tree .kid{padding-left:0}
+  .sbfoot{margin-top:auto;padding:10px 0 2px}
+  .switch{width:26px;height:38px;border-radius:14px}
+  .switch:after{right:4px;top:4px;width:18px;height:18px}
+
+  .panel{margin:10px 10px 10px calc(var(--rail) + 8px);padding:14px 14px 18px;border-radius:20px;
+    min-height:calc(100vh - 20px)}
+  .topbar{gap:10px}
+  .search{height:42px;padding:0 14px;border-radius:21px;min-width:0}
+  .search input{width:100%}
+  .search .kbd{display:none}
+  .search input{font-size:13.5px}
+  .tbr{gap:10px}
+  .bell svg{width:21px;height:21px}
+  .avatar{width:34px;height:34px;font-size:14px}
+
+  .hero{padding-top:16px;min-height:0;display:flex;flex-direction:column}
+  .hello{max-width:100%}
+  .hello h1{font-size:20px;line-height:1.25}
+  .hello h1 .wave{width:18px;height:18px;vertical-align:-2px;margin-left:1px}
+  .hello p{margin-top:6px;font-size:13.5px}
+  .art{position:relative;right:auto;top:auto;width:100%;height:170px;margin:6px 0 -6px}
+  .art .note{left:auto;right:9px;top:29px;width:127px;height:112px;padding-left:12px;font-size:14.5px;line-height:1.24;gap:2px}
+  .art .note .hrt{width:11px;height:11px}
+
+  .stats{grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .stat{padding:12px 10px;gap:8px;border-radius:16px;min-width:0;overflow:hidden}
+  .stat>div{min-width:0}
+  .stat .ic{width:34px;height:34px;border-radius:11px}
+  .stat .ic svg{width:20px;height:20px}
+  .stat.red .ic svg{width:26px;height:26px}
+  .stat .v{font-size:16.5px;white-space:nowrap;letter-spacing:-.2px}
+  .stat .l{font-size:11px;margin-top:1px;letter-spacing:-.1px}
+
+  .cols{grid-template-columns:1fr;gap:14px;margin-top:14px}
+  .recent{padding:16px 14px 6px;border-radius:18px}
+  .recent h2{font-size:15.5px}
+  .recent .viewall{font-size:12px;gap:4px}
+  .nrow{gap:9px;padding:11px 0}
+  .nrow .ni{width:32px;height:32px;border-radius:10px}
+  .nrow .ni svg{width:17px;height:17px}
+  .nrow .t{font-size:14px}
+  .nrow .chip{display:none}
+  .nrow .ago{font-size:11.5px}
+  .nrow .dots{display:none}
+  .create{padding:16px 16px 18px;border-radius:18px}
+  .create .nb{height:104px}
+  .create p{font-size:14px;margin:8px 4px 14px}
+  .create .cta{height:44px;font-size:14.5px}
+}
+@media (max-width:400px){
+  .hello h1{font-size:20px;line-height:1.25}
+  .art{height:150px}
+  .art .note{width:127px;height:112px;font-size:14.5px;line-height:1.24}
+}
+@media (max-width:860px){
+  .scrim{padding:10px}
+  .sheet{width:100%;border-radius:20px}
+  .sheet>header{padding:16px 18px 2px}
+  .sheet>header h2{font-size:18px}
+  .sheet .x{width:30px;height:30px}
+  .sbody{padding:12px 18px 4px;gap:13px}
+  .lab{font-size:12px;margin-bottom:6px}
+  .inp,.sel{height:44px;font-size:16px;padding:0 13px}
+  .tags{min-height:44px;padding:6px 8px}
+  .tags input{font-size:16px;min-width:80px}
+  .sheet>footer{padding:12px 18px 15px}
+  .sheet>footer:before{top:-44px;height:44px;background:linear-gradient(180deg,#f8e6cf00,#f8e6cf 60%)}
+  .sheet.more:not(.atend) .sbody{padding-bottom:38px}
+  .mkbtn{height:46px;font-size:15px}
+  .paper{width:30px;height:30px}
+  .papers{gap:11px}
+}
+</style>
+<link rel="stylesheet" href="/CSS/new-notes.css?v={{ av }}">
+<link rel="stylesheet" href="/CSS/new-settings.css?v=20261224g">
+<link rel="stylesheet" href="/CSS/new-theme.css?v=20261224g">
+</head>
+<body>
+<aside class="sb">
+  <div class="brand">
+    <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path d="M6 14.5c0-1.6 1.3-2.9 2.9-2.9H20c1.6 0 2.9 1.3 2.9 2.9v20.2c0-1.7-1.3-3-3-3H8.9c-1.6 0-2.9-1.3-2.9-2.9V14.5Z" stroke="#ffeedd" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M42 14.5c0-1.6-1.3-2.9-2.9-2.9H28c-1.6 0-2.9 1.3-2.9 2.9v20.2c0-1.7 1.3-3 3-3h11c1.6 0 2.9-1.3 2.9-2.9V14.5Z" stroke="#ffeedd" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M25.1 12.6v23.2" stroke="#ffeedd" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M9 30.6h11.2M27.8 30.6H39" stroke="#f0912a" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M14 6.4l.9 1.9 1.9.9-1.9.9-.9 1.9-.9-1.9-1.9-.9 1.9-.9.9-1.9Z" fill="#ffd9a8"/>
+      <path d="M33.4 5.2l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7.7-1.5Z" fill="#ffd9a8"/>
+    </svg>
+    <b>Hameshi</b>
+  </div>
+
+  <nav class="nav">
+    <a href="/new/">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-4.6v-6H9.6v6H5a1 1 0 0 1-1-1v-9.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="/new/notes/" title="All Notes">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h10l4 4v12H5V4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.4 9.6h7.2M8.4 13.2h7.2M8.4 16.8h4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span>All Notes</span>
+    </a>
+    <a href="/new/favorites/" title="Favorites">
+      <svg viewBox="0 0 24 24" fill="none"><path d="m12 4.2 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.6 10.3l5.8-.8L12 4.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <span>Favorites</span>
+    </a>
+    <a href="/new/trash/" title="Trash">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5.4 7h13.2M9.6 7V5.2h4.8V7M7.2 7l.8 12.1a1 1 0 0 0 1 .9h6a1 1 0 0 0 1-.9L16.8 7" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <span>Trash</span>
+    </a>
+    <a href="/new/settings/" title="Settings">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.7"/><path d="M19.2 13.6a7.6 7.6 0 0 0 0-3.2l1.7-1.2-1.8-3.1-2 .7a7.6 7.6 0 0 0-2.8-1.6L13.9 3h-3.8l-.4 2.2a7.6 7.6 0 0 0-2.8 1.6l-2-.7L3.1 9.2l1.7 1.2a7.6 7.6 0 0 0 0 3.2l-1.7 1.2 1.8 3.1 2-.7a7.6 7.6 0 0 0 2.8 1.6l.4 2.2h3.8l.4-2.2a7.6 7.6 0 0 0 2.8-1.6l2 .7 1.8-3.1-1.7-1.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      <span>Settings</span>
+    </a>
+  </nav>
+
+  <div class="wshead"><b>Workspaces</b><a class="wsplus" href="/new/workspaces/" aria-label="Add workspace">+</a></div>
+  <div class="tree">
+    {% for w in tree %}
+      <a class="row{% if w.open %} on{% endif %}" href="/new/workspace/{{ w.name|urlencode }}/" title="{{ w.name }}">
+        <i class="dot {{ w.dot }}"></i><span><b>{{ w.name }}</b></span>
+        {% if w.open %}<span class="chev"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{% endif %}
+      </a>
+      {% for k in w.kids %}
+        <button class="row kid" type="button" title="{{ k.name }}">
+          <i class="dot {{ k.dot }}"></i><span>{{ k.name }}</span>
+          {% if k.chev %}<span class="chev"><svg viewBox="0 0 24 24" fill="none"><path d="m5 9 7 7 7-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{% endif %}
+        </button>
+      {% endfor %}
+    {% endfor %}
+  </div>
+
+  <div class="sbfoot">
+    <svg class="sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.1" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+    <button class="switch" type="button" aria-label="Theme"></button>
+    <svg class="moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16 4.6a7.6 7.6 0 1 0 3.6 10.2A6.1 6.1 0 0 1 16 4.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+  </div>
+</aside>
+
+<main class="panel notespanel wspanel">
+  <header class="nhead">
+    <div class="nheadl">
+      <h1>Settings</h1>
+      <p>Your look, your editor, and what is inside your notebook.</p>
+    </div>
+    <div class="nheadr">
+      <a class="nbtn go sclose" href="/new/" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Close</span>
+      </a>
+    </div>
+  </header>
+
+  <div class="stabs" role="tablist">
+    <button class="stab on" type="button" data-tab="appearance" role="tab">Appearance</button>
+    <button class="stab" type="button" data-tab="editor" role="tab">Editor</button>
+    <button class="stab" type="button" data-tab="about" role="tab">About</button>
+  </div>
+
+  <section class="spanel on" id="tab-appearance">
+    <h2 class="slabel">Your name</h2>
+    <input class="snamein" id="nameIn" type="text" maxlength="40" autocomplete="name" placeholder="Your name" value="{{ prefs.name|default:'' }}" aria-label="Your name">
+    <p class="sh">This is the name the home page greets you with.</p>
+
+    <h2 class="slabel slabel--gap">Theme</h2>
+    <div class="sthumbwrap">
+      <button class="sthumb" type="button" data-theme="light">
+        <span class="smini"><i class="smini__side"></i><i class="smini__paper"></i></span>
+        <b>Light</b>
+      </button>
+      <button class="sthumb" type="button" data-theme="dark">
+        <span class="smini smini--dark"><i class="smini__side"></i><i class="smini__paper"></i></span>
+        <b>Dark</b>
+      </button>
+      <button class="sthumb" type="button" data-theme="auto">
+        <span class="smini smini--auto"><i class="smini__side"></i><i class="smini__paper"></i></span>
+        <b>Auto</b>
+      </button>
+    </div>
+
+    <h2 class="slabel slabel--gap">Primary colour</h2>
+    <div class="sswatches">
+      <button class="ssw" type="button" data-accent="#e98220" data-accent-d="#c96c1c" style="--sw:#e98220" aria-label="Orange"></button>
+      <button class="ssw" type="button" data-accent="#c25a3f" data-accent-d="#a04a33" style="--sw:#c25a3f" aria-label="Brick"></button>
+      <button class="ssw" type="button" data-accent="#5f8a4e" data-accent-d="#4c703e" style="--sw:#5f8a4e" aria-label="Olive"></button>
+      <button class="ssw" type="button" data-accent="#b4832b" data-accent-d="#976d20" style="--sw:#b4832b" aria-label="Gold"></button>
+      <button class="ssw" type="button" data-accent="#2f7f76" data-accent-d="#256661" style="--sw:#2f7f76" aria-label="Teal"></button>
+      <button class="ssw" type="button" data-accent="#8d5a3c" data-accent-d="#734a31" style="--sw:#8d5a3c" aria-label="Cocoa"></button>
+    </div>
+  </section>
+
+  <section class="spanel" id="tab-editor">
+    <div class="srow srow--wide">
+      <div class="stext"><b>Enable Auto Save</b><p class="sh">Keeps saving your note while you write.</p></div>
+      <button class="switch stoggle" type="button" data-pref="autosave" role="switch" aria-checked="true"></button>
+    </div>
+    <div class="srow srow--wide">
+      <div class="stext"><b>Show Word Count</b><p class="sh">Shows how many words your note has while you write.</p></div>
+      <button class="switch stoggle" type="button" data-pref="wordcount" role="switch" aria-checked="true"></button>
+    </div>
+    <div class="srow srow--wide">
+      <div class="stext"><b>Minimize Sidebar on Mobile</b><p class="sh">Keeps the sidebar as icons on your phone, so the note gets the room.</p></div>
+      <button class="switch stoggle" type="button" data-pref="sidebar_min" role="switch" aria-checked="false"></button>
+    </div>
+  </section>
+
+  <section class="spanel" id="tab-about">
+    <h2 class="slabel">هامشي</h2>
+    <p class="sh">A quiet notebook for writing, in Arabic and English. Your notes live on the server, so the same notebook opens on your phone and your laptop.</p>
+
+    <div class="srow"><span class="sk">Version</span><span class="sv">{{ build }}</span></div>
+    <div class="srow"><span class="sk">Account</span><span class="sv">{% if name %}{{ name }}{% endif %}{% if name and email %} · {% endif %}{% if email %}{{ email }}{% endif %}</span></div>
+    <div class="srow"><span class="sk">Notes</span><span class="sv">{{ note_count }} note{{ note_count|pluralize }}</span></div>
+    <div class="srow"><span class="sk">Favorites</span><span class="sv">{{ fav_count }}</span></div>
+    <div class="srow"><span class="sk">Workspaces</span><span class="sv">{{ ws_count }}</span></div>
+    <div class="srow"><span class="sk">Tags</span><span class="sv">{{ tag_count }}</span></div>
+    <div class="srow srow--wide">
+      <div class="stext"><b>Export notes</b><p class="sh">Every note in one file, yours to keep.</p></div>
+      <a class="nbtn add" href="/api/export/">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 4v10.4M8 11l4 4 4-4M5 19.4h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Download</span>
+      </a>
+    </div>
+
+    <h2 class="slabel slabel--gap">Credits</h2>
+    <p class="sh">Paper cream, one orange accent, and the ink left to you. Nothing here was designed to look like every other app.</p>
+    <p class="sfoot">هامشي — النسخة الجديدة · ٢٤ ديسمبر ٢٠٢٦<br>Made with care, in Cairo.</p>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="/JS/new-workspaces.js?v={{ av }}" defer></script>
+<script src="/JS/new-theme.js?v=20261224g" defer></script>
+<script src="/JS/new-settings.js?v=20261224g" defer></script>
+</body>
+</html>

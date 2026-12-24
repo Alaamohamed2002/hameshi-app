@@ -1,0 +1,62 @@
+/* هامشي — صفحة الإعدادات */
+.scard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px;margin:0 0 16px;box-shadow:0 10px 26px rgba(36,28,23,.06)}
+.slabel{margin:0 0 12px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--line)}
+.srow:first-of-type{border-top:0}
+.sk{color:var(--muted);font-size:14px}
+.sv{font-weight:600;font-size:15px;color:var(--ink);text-align:right;overflow-wrap:anywhere}
+.stext b{display:block;font-size:15px;color:var(--ink)}
+.sh{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+.sfoot{margin:22px 2px 0;color:var(--muted);font-size:13px;line-height:1.6}
+@media (max-width:700px){
+  .scard{padding:15px 16px;border-radius:18px}
+  .srow{flex-direction:column;align-items:flex-start;gap:5px}
+  .srow--wide{flex-direction:column;align-items:flex-start;gap:12px}
+  .srow--wide .nbtn{align-self:flex-start}
+  .stext{width:100%}
+  .sv{text-align:left}
+  .sfoot{margin-top:16px}
+}
+
+/* ===== لوحة الإعدادات: التبويبات، معاينات الوضع، ولون التمييز ===== */
+.stabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.stab{border:0;background:transparent;color:var(--muted);font-weight:700;font-size:15px;padding:8px 14px;border-radius:12px;cursor:pointer}
+.stab:hover{background:rgba(233,130,32,.08);color:var(--ink)}
+.stab.on{color:var(--orange);background:rgba(233,130,32,.12)}
+.spanel{display:none}
+.spanel.on{display:block}
+.slabel--gap{margin-top:24px}
+.sthumbwrap{display:flex;gap:14px;flex-wrap:wrap}
+.sthumb{display:flex;flex-direction:column;align-items:center;gap:8px;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:10px 10px 8px;cursor:pointer;width:112px}
+.sthumb b{font-size:13px;font-weight:700;color:var(--muted)}
+.sthumb.on{border-color:var(--orange);box-shadow:0 0 0 3px rgba(233,130,32,.16)}
+.sthumb.on b{color:var(--orange)}
+.smini{position:relative;display:block;width:88px;height:58px;border-radius:9px;overflow:hidden;background:#f8e6d3;border:1px solid var(--line)}
+.smini__side{position:absolute;inset:0 auto 0 0;width:26px;background:#2c2421}
+.smini__paper{position:absolute;inset:8px 8px 8px 34px;border-radius:5px;background:#fff8ee;border:1px solid #ecdcc7}
+.smini--dark{background:#12100e;border-color:#3a2e27}
+.smini--dark .smini__side{background:#241d19}
+.smini--auto{background:linear-gradient(100deg,#f8e6d3 0 50%,#12100e 50% 100%)}
+.smini--auto .smini__side{background:linear-gradient(180deg,#2c2421 0 50%,#241d19 50% 100%)}
+.sswatches{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.ssw{width:34px;height:34px;border-radius:50%;border:2px solid transparent;background:var(--sw);cursor:pointer;box-shadow:0 2px 6px rgba(36,28,23,.18)}
+.ssw.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(233,130,32,.25)}
+.srow .switch{flex:0 0 auto}
+.srow--wide .stext{max-width:70%}
+@media (max-width:700px){
+  .stabs{gap:2px;padding-bottom:8px}
+  .stab{padding:7px 10px;font-size:14px}
+  .sthumb{width:96px}
+  .smini{width:72px;height:50px}
+  .srow--wide .stext{max-width:100%}
+}
+
+/* مفتاح مقفول: يبان إنه مش شغال */
+.switch.off{background:#ddcdb9}
+.switch.off:after{right:auto;left:3px}
+html[data-theme="dark"] .switch.off{background:#4a3b32}
+
+/* اسم المستخدمة في الترحيب */
+.snamein{width:100%;max-width:340px;height:44px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);padding:0 14px;font:inherit;font-size:15px;font-weight:600}
+.snamein:focus{outline:2px solid rgba(233,130,32,.35);outline-offset:1px}

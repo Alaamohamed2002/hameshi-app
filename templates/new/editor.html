@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Hameshi — {{ title }}</title>
+<link rel="stylesheet" href="/assets/fonts/gf.css">
+<link rel="stylesheet" href="/assets/fonts/extra.css">
+<link rel="stylesheet" href="/assets/fonts/fonts-extra.css">
+<style>
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url('/assets/fonts/inter.woff2') format('woff2')}
+@font-face{font-family:'Lora';font-style:normal;font-weight:400;font-display:swap;src:url('/assets/fonts/lora.woff2') format('woff2')}
+@font-face{font-family:'Baloo 2';font-style:normal;font-weight:600 800;font-display:swap;src:url('/assets/fonts/baloo2-latin.woff2') format('woff2')}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:400;font-display:swap;src:url('/assets/fonts/ar-cairo-400.woff2') format('woff2')}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:700;font-display:swap;src:url('/assets/fonts/ar-cairo-700.woff2') format('woff2')}
+@font-face{font-family:'Hameshi Hand';font-style:normal;font-weight:400;font-display:swap;src:url('/assets/fonts/gochi-hand.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+2019,U+2026}
+:root{
+  --bg:#1b1917; --cream:#f8e6d3; --cream2:#f4e0c8; --card:#fdf3e5;
+  --ink:#241c17; --muted:#8b7767; --line:#eadcc6;
+  --orange:#e98220; --orange-d:#c96c1c;
+  --rule:34px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--cream);color:var(--ink);overflow:hidden;
+  font-family:'Inter','Cairo',system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+
+/* ---------- top bar ---------- */
+.top{display:flex;align-items:center;gap:14px;height:64px;padding:0 20px;background:#fae9d6;
+  border-bottom:1px solid #f0dfc9;flex:none}
+.back{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;color:#2f231b}
+.back:hover{background:#0000000d}
+.back svg{width:20px;height:20px}
+.ttl{margin:0;font-family:'Baloo 2','Inter',sans-serif;font-weight:700;font-size:20px;line-height:1.2;
+  color:#2a1d14;outline:0;max-width:34vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  padding:2px 4px;border-radius:6px}
+.ttl:focus{background:#fff8ee;box-shadow:0 0 0 2px #e9822033}
+.tagchips{display:inline-flex;gap:6px;margin-inline-start:8px;vertical-align:middle}
+.tagchips .tchip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#f0e6d6;color:#7a6350}
+.chip{font-size:12px;font-weight:700;padding:4px 11px;border-radius:20px;background:#ded1f7;color:#4b2f8a;
+  white-space:nowrap;flex:none}
+.topr{margin-left:auto;display:flex;align-items:center;gap:10px}
+.status{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#5b4738;white-space:nowrap}
+.status .dot{width:15px;height:15px;border-radius:50%;background:#9c8f82;display:grid;place-items:center;flex:none}
+.status .dot:after{content:"";width:7px;height:4px;border-left:1.8px solid #fff;border-bottom:1.8px solid #fff;
+  transform:rotate(-45deg) translate(1px,-1px)}
+.status.saved .dot{background:#3fa758}
+.btn{display:flex;align-items:center;gap:7px;height:38px;padding:0 15px;border-radius:19px;cursor:pointer;
+  font-size:13.5px;font-weight:700;white-space:nowrap}
+.btn svg{width:16px;height:16px;flex:none}
+.btn.prev{background:#fffdf9;border:1px solid #e6d3b8;color:#3a2a1e}
+.btn.prev:hover{background:#fff}
+.btn.save{background:linear-gradient(100deg,#f2a23e,#e8851f);border:0;color:#fff;
+  box-shadow:0 6px 14px #e8851f3d}
+.btn.save:hover{filter:brightness(1.04)}
+.gear{width:38px;height:38px;border-radius:11px;border:1px solid #e6d3b8;background:#fffdf9;color:#3a2a1e;
+  display:grid;place-items:center;cursor:pointer;flex:none}
+.gear svg{width:18px;height:18px}
+.wc{font-size:12.5px;font-weight:600;color:#8a7461;white-space:nowrap}
+
+/* ---------- toolbar ---------- */
+.tools{display:flex;align-items:center;gap:4px;height:52px;padding:0 14px;background:#f7e5d0;
+  border-bottom:1px solid #eedcc6;flex:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.tools::-webkit-scrollbar{display:none}
+.tg{display:flex;align-items:center;gap:2px;flex:none}
+.sep{width:1px;height:22px;background:#e3cfb6;margin:0 7px;flex:none}
+.tools button{width:32px;height:32px;border:0;background:transparent;border-radius:8px;cursor:pointer;
+  display:grid;place-items:center;color:#3a2a1e;flex:none}
+.tools button:hover{background:#0000000d}
+.tools button.on{background:#f2d9b8}
+.tools button svg{width:18px;height:18px}
+.tools .b{font-weight:800;font-size:15px}
+.tools .i{font-style:italic;font-family:Georgia,serif;font-size:15px;font-weight:600}
+.tools .u{text-decoration:underline;font-size:15px;font-weight:600}
+.tools .s{text-decoration:line-through;font-size:15px;font-weight:600}
+.tools .h{font-size:12px;font-weight:700;letter-spacing:-.2px}
+.tools .wide{width:auto;padding:0 10px;gap:4px;font-size:13px;font-weight:600}
+.tools .wide svg{width:13px;height:13px;opacity:.75}
+.tools select{border:0;background:transparent;font:inherit;font-size:13px;font-weight:600;color:#3a2a1e;
+  cursor:pointer;outline:0;padding:6px 2px;max-width:104px}
+.morewrap{position:relative}
+.pop{position:absolute;z-index:60;top:calc(100% + 8px);left:0;background:#fffdf9;border:1px solid #e6d3b8;
+  border-radius:12px;box-shadow:0 16px 34px #7a4d1f2e;padding:8px;min-width:150px}
+.pop[hidden]{display:none}
+.pop button{width:100%;height:auto;padding:8px 10px;justify-content:flex-start;display:flex;border-radius:8px;
+  font-size:13.5px;text-align:left;gap:8px}
+.pop.colors{display:flex;gap:9px;padding:10px}
+.pop.colors button{width:24px;height:24px;padding:0;border-radius:50%;border:1px solid #d9c3a4}
+
+/* ---------- stage ---------- */
+.stage{display:flex;gap:18px;padding:18px 20px;height:calc(100% - 116px);align-items:stretch}
+.sheet{position:relative;border-radius:16px;border:1px solid #ecdcc6;background:#fdf7ea;
+  box-shadow:0 14px 34px #8a5c2e14;overflow:hidden}
+.paper{position:relative;isolation:isolate;flex:1;min-width:0;overflow:auto;outline:0;padding:26px 40px 34px;
+  -webkit-user-select:text;user-select:text;touch-action:manipulation;
+  font-family:'Inter','Cairo',sans-serif;font-size:16px;line-height:var(--rule);
+  background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rule) - 1px),#eee2cd calc(var(--rule) - 1px) var(--rule));
+  background-position:0 22px}
+.paper.dark{background:#2b2723;border-color:#3a342e;color:#f4e6d5;
+  background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rule) - 1px),#3a342e calc(var(--rule) - 1px) var(--rule))}
+.paper p{margin:0 0 var(--rule)}
+.paper h1,.paper h2,.paper h3{font-family:'Baloo 2','Inter',sans-serif;line-height:1.25;margin:0 0 10px}
+.paper h1{font-size:2em;font-weight:800;letter-spacing:-.3px}
+.paper h2{font-size:1.5em;font-weight:700}
+.paper h3{font-size:1.2em;font-weight:700}
+.paper mark{background:#e3d3f8;color:inherit;border-radius:4px;padding:0 3px}
+.paper ul,.paper ol{margin:0 0 var(--rule);padding-left:26px}
+.paper img{max-width:100%;border-radius:10px;margin:6px 0}
+.paper a{color:#b4651c;text-decoration:underline}
+.hrow{display:flex;align-items:flex-start;gap:16px;margin-bottom:2px}
+.rlogo{flex:none;width:52px;height:52px;margin-top:6px}
+.rlogo svg{width:100%;height:100%;display:block}
+.hrow h1{background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 14' preserveAspectRatio='none'><path d='M4 9c34-6 66-7 98-5 30 2 56 6 84 3 16-2 30-4 50-3' fill='none' stroke='%23e8a13c' stroke-width='4.4' stroke-linecap='round'/><path d='M8 12.4c36-4 70-4.4 100-2.6' fill='none' stroke='%23f0bd72' stroke-width='2' stroke-linecap='round' opacity='.8'/></svg>") no-repeat left bottom/100% 13px;
+  padding-bottom:15px;display:inline-block}
+.ck{display:flex;align-items:flex-start;gap:14px;line-height:var(--rule);margin:0 0 2px;padding-left:6px}
+.ck .box{width:19px;height:19px;border:2px solid #3a2a1e;border-radius:4px;flex:none;margin-top:calc((var(--rule) - 19px) / 2);
+  cursor:pointer;position:relative}
+.paper.dark .ck .box{border-color:#e8d7c2}
+.ck.done .box{background:var(--orange);border-color:var(--orange)}
+.ck.done .box:after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;
+  border-right:2.4px solid #fff;border-bottom:2.4px solid #fff;transform:rotate(40deg)}
+.ck .txt{flex:1;min-width:0;outline:0}
+.ck.done .txt{text-decoration:line-through;opacity:.6}
+.ck .txt{font-family:'Lora',Georgia,serif;font-size:14.5px}
+.key{font-family:'Baloo 2','Inter',sans-serif;font-weight:700;font-size:1.12em;display:flex;align-items:center;gap:10px}
+.key .spark{color:#e8a13c;flex:none;display:grid;place-items:center}
+.key .spark svg{width:17px;height:17px}
+.arrowart{position:absolute;right:24px;top:140px;width:150px;height:132px;pointer-events:none}
+.arrowart svg{width:100%;height:100%;display:block}
+
+/* ---------- blocks ---------- */
+.callout{background:#fdf0d5;border-left:4px solid var(--orange);border-radius:10px;padding:12px 16px;
+  margin:0 0 var(--rule);font-size:.95em;line-height:1.7}
+.callout .clab{display:block;font-family:'Cairo','Inter',sans-serif;font-weight:700;color:#a8631a;
+  font-size:12.5px;margin-bottom:2px;direction:rtl;text-align:right}
+.paper.dark .callout{background:#3a3128;color:#f6e7d3}
+.code{background:#26262b;border-radius:12px;overflow:hidden;contain:paint;max-width:100%;margin:0 0 var(--rule);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.65}
+.codeh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;
+  background:#33333a;color:#e7e3f0;font-size:12px;font-weight:600}
+.codeh .copy{display:flex;align-items:center;gap:6px;background:#3f3f47;border:1px solid #4d4d57;color:#ece9f4;
+  border-radius:8px;padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
+.codeh .copy:hover{background:#4a4a55}
+.codeh .copy svg{width:12px;height:12px}
+.codebody{padding:10px 0 12px;overflow-x:auto}
+.ln{display:flex;gap:14px;padding:0 16px;white-space:pre;font-size:13px;color:#d7d3e3;width:max-content;min-width:100%}
+.ln .n{color:#6b6b7a;min-width:14px;text-align:right;flex:none;user-select:none}
+.ln code{font:inherit}
+.k{color:#c792ea}.s{color:#c3e88d}.f{color:#82aaff}.p{color:#a6accd}.num{color:#f78c6c}.c{color:#6b6f8a}
+.code[contenteditable="true"] .ln{outline:0}
+
+.paperwrap{position:relative;flex:1;min-width:0;display:flex}
+
+/* ---------- panel ---------- */
+.panel{width:272px;flex:none;background:#fffdf9;border:1px solid #eeddc4;border-radius:16px;
+  box-shadow:0 14px 34px #8a5c2e12;padding:16px 18px 20px;overflow:auto}
+.stage.nopanel .panel{display:none}
+.panel header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.panel h2{margin:0;font-size:16px;font-weight:800;letter-spacing:-.2px}
+.panel .x{width:26px;height:26px;border:0;background:transparent;color:#7a6350;cursor:pointer;border-radius:50%;
+  display:grid;place-items:center}
+.panel .x:hover{background:#0000000d}
+.panel .x svg{width:14px;height:14px}
+.pset{margin-bottom:16px}
+.plab{display:block;font-size:12px;font-weight:700;color:#3a2a1e;margin-bottom:8px}
+.prow{display:flex;align-items:center;gap:10px}
+.prow .aa{font-size:15px;font-weight:700;color:#3a2a1e;flex:none}
+.prow .aa small{font-size:11px}
+.prow input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:4px;border-radius:3px;
+  background:#e7d7c2;outline:0}
+.prow input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+  background:#e8851f;border:2px solid #fffdf9;box-shadow:0 1px 4px #0003;cursor:pointer}
+.prow input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#e8851f;border:2px solid #fffdf9;cursor:pointer}
+.prow .szv{font-size:12.5px;font-weight:700;color:#3a2a1e;min-width:38px;text-align:right;flex:none}
+.psel{width:100%;height:40px;border-radius:10px;border:1px solid #e6d3b8;background:#fffdf9;font:inherit;
+  font-size:13.5px;font-weight:600;color:#3a2a1e;padding:0 10px;cursor:pointer;outline:0}
+.dots{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.dots button{width:24px;height:24px;border-radius:50%;border:1px solid #dfc9aa;cursor:pointer;padding:0;flex:none}
+.dots button.on{box-shadow:0 0 0 2px #fffdf9,0 0 0 4px #e98220}
+.views{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.views button{height:48px;border-radius:11px;border:1px solid #ecdcc6;background:#fbf4e9;color:#6b5540;
+  display:grid;place-items:center;cursor:pointer}
+.views button svg{width:20px;height:20px}
+.views button[aria-pressed="true"]{background:#fbe6c9;border-color:#e8a13c;color:#c26a12}
+
+/* ---------- alt views, preview, toast ---------- */
+.alt{flex:1;min-width:0;overflow:auto;padding:26px 40px 60px;background:#fdf7ea;font-family:'Inter',sans-serif}
+.alt[hidden]{display:none}
+.li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #f0e4d1;font-size:14.5px;line-height:1.5}
+.li .ic{width:22px;height:22px;border-radius:6px;background:#f4e6d2;color:#a8631a;display:grid;place-items:center;flex:none}
+.li .ic svg{width:13px;height:13px}
+.li b{font-weight:700}
+.li .tick{color:#3fa758;font-weight:700}
+.cvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:12px;color:#8b7767}
+.cv pre{margin:0;background:#26262b;color:#d7d3e3;border-radius:12px;padding:16px;font-size:12.5px;line-height:1.6;
+  white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,Consolas,monospace}
+.cvh button{border:1px solid #e6d3b8;background:#fffdf9;border-radius:8px;padding:5px 11px;font-size:12px;font-weight:700;cursor:pointer}
+.pv{position:fixed;inset:0;z-index:120;background:#1b1917d9;display:grid;place-items:center;padding:24px}
+.pv[hidden]{display:none}
+.pvcard{width:min(760px,100%);max-height:100%;overflow:auto;background:#fdf7ea;border-radius:16px;padding:34px 40px 44px;
+  box-shadow:0 30px 70px #00000066;position:relative;font-family:'Inter',sans-serif;font-size:16px;line-height:1.75}
+.pvcard .close{position:absolute;top:14px;right:14px;width:32px;height:32px;border:0;background:#00000008;
+  border-radius:50%;cursor:pointer;display:grid;place-items:center;color:#5b4738}
+#pvBody.paper{padding:0;overflow:visible;flex:none;min-width:0;border:0;box-shadow:none;background-clip:padding-box}
+.pvcard .tag{position:absolute;top:16px;left:40px;font-size:11px;font-weight:700;color:#8b7767;letter-spacing:.4px;text-transform:uppercase}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);z-index:200;
+  background:#2b2320;color:#fff2e6;padding:11px 18px;border-radius:12px;font-size:13px;font-weight:600;
+  box-shadow:0 12px 30px #00000055;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- phone ---------- */
+@media (max-width:860px){
+  .top{height:56px;padding:0 10px;gap:8px}
+  .back{width:34px;height:34px}
+  .ttl{font-size:16px;max-width:none;flex:1;min-width:0}
+  .chip{font-size:11px;padding:3px 9px}
+  .topr{gap:6px}
+  .status{display:none}
+  .btn{padding:0;width:36px;height:36px;justify-content:center;border-radius:12px}
+  .btn span{display:none}
+  .btn.save{width:38px}
+  .gear{width:34px;height:34px;border-radius:10px}
+  .tools{height:48px;padding:0 8px;gap:2px}
+  .sep{margin:0 4px}
+  .stage{padding:8px 8px 10px;height:calc(100% - 112px);gap:0}
+  .paper,.alt{padding:16px 14px 40px}
+  .paper{overflow-x:hidden}
+  .codebody{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .paperwrap{justify-content:flex-start}
+  .paper{border-radius:10px;max-width:100%}
+  .arrowart{display:none}
+  .paperwrap.a4 .paper{width:calc(100% - 14px);flex:none;margin-left:14px;padding:14px 12px 30px 12px;
+    min-height:calc((100vw - 40px) * 1.3);box-shadow:0 10px 26px #8a5c2e1f}
+  .paperwrap.a4 .margin{display:block}
+  .margin{display:none;position:absolute;top:0;bottom:0;left:0;width:14px;background:#f6e3cd;
+    border-right:1px solid #e9d5ba;z-index:2}
+  .panel{position:fixed;left:0;right:0;bottom:0;width:auto;max-height:74vh;z-index:90;
+    border-radius:20px 20px 0 0;transform:translateY(102%);transition:transform .24s ease;padding-bottom:26px}
+  .panel.open{transform:none}
+  .pscrim{position:fixed;inset:0;z-index:80;background:#1b191799;opacity:0;pointer-events:none;transition:opacity .2s}
+  .pscrim.on{opacity:1;pointer-events:auto}
+  .pvcard{padding:26px 18px 30px;font-size:15px}
+  .pvcard .tag{left:18px}
+}
+.paper.dark.blank{background-image:none}
+.paper.blank{background-image:none}
+.paperwrap[hidden],.stage[hidden]{display:none}
+</style>
+<link rel="stylesheet" href="/CSS/new-editor-table.css?v={{ av }}">
+<link rel="stylesheet" href="/CSS/new-editor-blocks.css?v={{ av }}">
+<link rel="stylesheet" href="/CSS/new-editor-list.css?v={{ av }}">
+<link rel="stylesheet" href="/CSS/new-editor-shapes.css?v={{ av }}">
+<link rel="stylesheet" href="/CSS/new-editor-progress.css?v={{ av }}">
+<link rel="stylesheet" href="/CSS/new-editor-export.css?v={{ av }}">
+<link rel="stylesheet" href="/CSS/new-theme.css?v=20261224g">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="/new/" aria-label="Back to Home">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0 6.4-6.4M5 12l6.4 6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </a>
+  <h1 class="ttl" id="ttl" contenteditable="true" spellcheck="false">{{ title }}</h1>
+  <span class="chip" id="catChip"{% if not cat %} hidden{% endif %}>{{ cat }}</span>
+  <span class="tagchips" id="tagChips"></span>
+  <div class="topr">
+    <span class="wc" id="wc" hidden></span>
+    <span class="status" id="status"><i class="dot"></i><span id="stxt">Draft • not saved yet</span></span>
+    <button class="btn prev" id="btnPrev" type="button">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M2.4 12S6 5.6 12 5.6 21.6 12 21.6 12 18 18.4 12 18.4 2.4 12 2.4 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Preview</span>
+    </button>
+    <button class="btn save" id="btnSave" type="button">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h10.5L19 7.5V20H5V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 4v5h7V4M8.5 20v-5.5h7V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span>Save</span>
+    </button>
+    <button class="gear" id="btnGear" type="button" aria-label="Note settings">
+      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.2v2.2M12 18.6v2.2M4.8 7.9l1.9 1.1M17.3 15l1.9 1.1M4.8 16.1l1.9-1.1M17.3 9l1.9-1.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="tools" id="tools">
+  <div class="tg">
+    <button type="button" data-cmd="undo" title="Undo"><svg viewBox="0 0 24 24" fill="none"><path d="M8.4 6.6 4.2 10.8l4.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 10.8h9.2a5.6 5.6 0 0 1 0 11.2H9.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+    <button type="button" data-cmd="redo" title="Redo"><svg viewBox="0 0 24 24" fill="none"><path d="M15.6 6.6l4.2 4.2-4.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.4 10.8H10.2a5.6 5.6 0 0 0 0 11.2h4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+  </div>
+  <span class="sep"></span>
+  <div class="tg">
+    <button type="button" class="b" data-cmd="bold" title="Bold">B</button>
+    <button type="button" class="i" data-cmd="italic" title="Italic">I</button>
+    <button type="button" class="u" data-cmd="underline" title="Underline">U</button>
+    <button type="button" class="s" data-cmd="strikeThrough" title="Strikethrough">S</button>
+  </div>
+  <span class="sep"></span>
+  <div class="tg">
+    <button type="button" class="h" data-block="h1" title="Heading 1">H1</button>
+    <button type="button" class="h" data-block="h2" title="Heading 2">H2</button>
+    <button type="button" class="h" data-block="h3" title="Heading 3">H3</button>
+  </div>
+  <span class="sep"></span>
+  <div class="tg">
+    <button type="button" data-cmd="insertUnorderedList" title="Bullet list"><svg viewBox="0 0 24 24" fill="none"><path d="M9 7h11M9 12h11M9 17h11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="4.6" cy="7" r="1.4" fill="currentColor"/><circle cx="4.6" cy="12" r="1.4" fill="currentColor"/><circle cx="4.6" cy="17" r="1.4" fill="currentColor"/></svg></button>
+    <button type="button" data-cmd="insertOrderedList" title="Numbered list"><svg viewBox="0 0 24 24" fill="none"><path d="M9.4 7h10.6M9.4 12h10.6M9.4 17h10.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M4 5.4h1.2V9M3.4 9h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.6 14.4h2.2l-2.2 2.6h2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-act="check" title="Checkbox list"><svg viewBox="0 0 24 24" fill="none"><rect x="3.4" y="4.4" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.8"/><rect x="3.4" y="13.6" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.8"/><path d="M5 7.4l1.3 1.3L9 5.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.6 7.4h8M12.6 16.6h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+  </div>
+  <span class="sep"></span>
+  <div class="tg">
+    <button type="button" data-act="image" title="Image"><svg viewBox="0 0 24 24" fill="none"><rect x="3.4" y="5" width="17.2" height="14" rx="2.4" stroke="currentColor" stroke-width="1.8"/><circle cx="8.6" cy="10" r="1.6" stroke="currentColor" stroke-width="1.6"/><path d="M4.4 17.4l4.6-4.4 3.4 3.2 3-2.6 4.2 3.8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-act="link" title="Link"><svg viewBox="0 0 24 24" fill="none"><path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l2.4-2.4a3.6 3.6 0 0 0-5.1-5.1L11.4 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-2.4 2.4a3.6 3.6 0 0 0 5.1 5.1l1.2-1.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button type="button" data-act="pen" id="btnPen" title="Pen"><svg viewBox="0 0 24 24" fill="none"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.7 7.3l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button type="button" data-act="note" id="btnNote" title="Important note"><svg viewBox="0 0 24 24" fill="none"><rect x="4.6" y="4" width="14.8" height="16" rx="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.6v4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1" fill="currentColor"/></svg></button>
+  </div>
+  <span class="sep"></span>
+  <div class="tg">
+    <button type="button" data-act="align" id="btnAlign" title="Align left"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.6h16M4 11h10M4 15.4h16M4 19.8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+    <button type="button" id="famTop" class="fontpick" title="Font family" aria-haspopup="listbox" aria-expanded="false"><span class="fname">Inter</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" id="sizeTop" class="fontpick sizepick" title="Font size" aria-haspopup="listbox" aria-expanded="false"><span class="fname">16px</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <span class="sep"></span>
+  <div class="tg morewrap">
+    <button type="button" data-act="color" id="btnColor" class="norestore" title="Text colour"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.6a8.4 8.4 0 1 0 0 16.8c1.3 0 1.9-.9 1.9-1.9 0-1.4 1.1-2.2 2.4-2.2h1.6a2.5 2.5 0 0 0 2.5-2.5c0-5.6-4.5-10.2-8.4-10.2Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8.6" cy="10.4" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/><circle cx="15.6" cy="10" r="1.2" fill="currentColor"/></svg></button>
+    <div class="pop colors" id="popColor" hidden></div>
+    <button type="button" data-act="hi" id="btnHi" title="Highlight"><svg viewBox="0 0 24 24" fill="none"><path d="M4.6 16.6 14 7.2l2.8 2.8-9.4 9.4H4.6v-2.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.2 8l2.8 2.8M9.4 19.4h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+  </div>
+
+  <span class="sep"></span>
+  <div class="tg morewrap">
+    <button type="button" data-act="more" id="btnMore" class="norestore" title="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
+    <div class="pop" id="popMore" hidden>
+      <button type="button" id="tbInsert">Insert table</button>
+      <button type="button" id="tbCode">Code block</button>
+      <button type="button" id="tbSaveAs">حفظ باسم</button>
+      <button type="button" id="tbPdf">PDF file</button>
+      <button type="button" id="tbImage">Image</button>
+      <button type="button" class="shpbtn" data-shape="rect"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.8" y="6.6" width="16.4" height="10.8" rx="1.9" stroke="currentColor" stroke-width="1.7"/></svg>Rectangle</button>
+      <button type="button" class="shpbtn" data-shape="circle"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="1.7"/></svg>Circle</button>
+      <button type="button" class="shpbtn" data-shape="arrow"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19.6 12H4.4M9.2 7.2 4.4 12l4.8 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Arrow</button>
+      <button type="button" class="shpbtn" data-shape="line"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Line</button>
+      <button type="button" id="tbProgress"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.4" y="9.6" width="17.2" height="4.8" rx="2.4" stroke="currentColor" stroke-width="1.7"/><path d="M3.4 12h9.2" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>Progress block</button>
+      <button type="button" data-block="clear">Clear formatting</button>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="tbar" id="tableBar" hidden>
+  <button type="button" data-t="row">+ Row</button>
+  <button type="button" data-t="col">+ Column</button>
+  <button type="button" data-t="delrow">Delete row</button>
+  <button type="button" data-t="delcol">Delete column</button>
+  <button type="button" class="del" data-t="deltable">Delete table</button>
+</div>
+
+<main class="stage" id="stage">
+  <div class="paperwrap a4" id="paperwrap">
+    <span class="margin" aria-hidden="true"></span>
+    <section class="sheet paper" id="paper" contenteditable="true" spellcheck="false">
+      <svg class="inklayer" id="inkLayer" contenteditable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+      {% if note_html %}{{ note_html|safe }}{% elif fresh %}
+        <div class="hrow"><span class="rlogo" contenteditable="false"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="5" fill="#61dafb"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6" transform="rotate(120 32 32)"/></svg></span><h1>{{ title }}</h1></div>
+        <p><br></p>
+      {% else %}
+        <div class="hrow"><span class="rlogo" contenteditable="false"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="5" fill="#61dafb"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6" transform="rotate(120 32 32)"/></svg></span><h1>React Hooks</h1></div>
+        <p>Hooks are a new addition in React 16.8, allowing you to use state and other <mark>React</mark> features without writing a class.</p>
+        <p class="key"><span class="spark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 1.8l2.3 7.9 7.9 2.3-7.9 2.3L12 22.2l-2.3-7.9L1.8 12l7.9-2.3L12 1.8Z" fill="#e8a13c"/></svg></span>Key Hooks:</p>
+        <div class="ck"><span class="box" contenteditable="false"></span><span class="txt">useState()</span></div>
+        <div class="ck"><span class="box" contenteditable="false"></span><span class="txt">useEffect()</span></div>
+        <div class="ck"><span class="box" contenteditable="false"></span><span class="txt">useContext()</span></div>
+        <div class="code" contenteditable="false"><div class="codeh"><span class="lang">JavaScript · JSX</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none"><rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M15.6 8.4V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.6a2 2 0 0 0 2 2h2.4" stroke="currentColor" stroke-width="1.7"/></svg>Copy</button></div><div class="codebody"><pre class="codegutter" aria-hidden="true"></pre><code class="codearea" contenteditable="true" spellcheck="false" dir="ltr" data-ph="// write code here">import React, { useState } from 'react';
+function Counter() {
+  const [count, setCount] = useState(0);
+  return &lt;button onClick={() =&gt; setCount(count + 1)}&gt;
+    {count}&lt;/button&gt;
+}</code></div></div>
+        <div class="arrowart" contenteditable="false" aria-hidden="true"><svg viewBox="0 0 150 132" fill="none"><path d="M126 14c-3 36-24 62-54 74" stroke="#2f2a26" stroke-width="2.1" stroke-linecap="round"/><path d="M81 79.5 71 87.5l9.5 6" stroke="#2f2a26" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 30l2.6 8.6 8.6 2.6-8.6 2.6-2.6 8.6-2.6-8.6-8.6-2.6 8.6-2.6L112 30Z" fill="#e8a13c"/><path d="M134 52l1.7 5.6 5.6 1.7-5.6 1.7-1.7 5.6-1.7-5.6-5.6-1.7 5.6-1.7 1.7-5.6Z" fill="#e8a13c"/><path d="M96 14l1.3 4.3 4.3 1.3-4.3 1.3L96 25.2l-1.3-4.3-4.3-1.3 4.3-1.3L96 14Z" fill="#e8a13c"/></svg></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="alt" id="alt" hidden></div>
+
+  <aside class="panel" id="panel">
+    <header>
+      <h2>Note Settings</h2>
+      <button class="x" id="panelX" type="button" aria-label="Close settings"><svg viewBox="0 0 24 24" fill="none"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    </header>
+    <div class="pset">
+      <label class="plab" for="sizeRange">Font Size</label>
+      <div class="prow"><span class="aa">A<small>a</small></span><input type="range" id="sizeRange" min="0" max="10" step="1" value="4" aria-label="Font size"><button type="button" class="szv fontpick sizepick" id="sizeVal" aria-haspopup="listbox" aria-expanded="false"><span class="fname">16px</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    </div>
+    <div class="pset">
+      <label class="plab" for="famPanel">Font Family</label>
+      <button type="button" class="psel fontpick" id="famPanel" aria-haspopup="listbox" aria-expanded="false"><span class="fname">Inter</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <div class="pset">
+      <span class="plab">Text Color</span>
+      <div class="dots" id="colorDots"></div>
+    </div>
+    <div class="pset">
+      <span class="plab">Background</span>
+      <div class="dots" id="bgDots"></div>
+    </div>
+    <div class="pset">
+      <span class="plab">View Mode</span>
+      <div class="views" id="viewMode">
+        <button type="button" data-view="doc" aria-pressed="true" title="Document"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.6h8L18.4 8v12.4H6V3.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11h6M9 14.4h6M9 17.4h3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+        <button type="button" data-view="list" aria-pressed="false" title="List"><svg viewBox="0 0 24 24" fill="none"><path d="M8.6 6.6H20M8.6 12H20M8.6 17.4H20" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="4.6" cy="6.6" r="1.3" fill="currentColor"/><circle cx="4.6" cy="12" r="1.3" fill="currentColor"/><circle cx="4.6" cy="17.4" r="1.3" fill="currentColor"/></svg></button>
+        <button type="button" data-view="code" aria-pressed="false" title="Code"><svg viewBox="0 0 24 24" fill="none"><path d="M8.4 8 4.6 12l3.8 4M15.6 8l3.8 4-3.8 4M13.4 6.2l-2.8 11.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <div class="pset">
+      <a class="pslink" href="/new/settings/">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span>الإعدادات</span>
+      </a>
+    </div>
+  </aside>
+</main>
+
+<div class="pscrim" id="pscrim"></div>
+
+<div class="pv" id="pv" hidden>
+  <div class="pvcard">
+    <span class="tag">Preview · read only</span>
+    <button class="close" id="pvClose" type="button" aria-label="Close preview"><svg viewBox="0 0 24 24" fill="none" width="16" height="16"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <div id="pvBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="imgIn" accept="image/*" hidden>
+<input type="file" id="pdfIn" accept="application/pdf" hidden>
+<script>window.NOTE_BG = "{{ paper_hex }}"; window.NOTE_ID = {{ note_id|safe }}; window.NOTE_SET = {{ note_set|safe }}; window.NOTE_AT = "{{ note_at }}"; window.NOTE_TAGS = {{ note_tags|safe }};</script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var paper = $('paper'), ttl = $('ttl'), alt = $('alt'), stage = $('stage'), wrap = $('paperwrap');
+  var SIZES = [12,13,14,15,16,17,18,20,22,26,30];
+  var FAMS = [
+    {n:'Inter', v:"'Inter','Cairo',sans-serif"},
+    {n:'Cairo', v:"'Cairo','Inter',sans-serif"},
+    {n:'Tajawal', v:"'Tajawal','Inter',sans-serif"},
+    {n:'Almarai', v:"'Almarai','Inter',sans-serif"},
+    {n:'El Messiri', v:"'El Messiri','Cairo',serif"},
+    {n:'Reem Kufi', v:"'Reem Kufi','Cairo',sans-serif"},
+    {n:'Amiri', v:"'Amiri','Cairo',serif"},
+    {n:'Noto Naskh', v:"'Noto Naskh Arabic','Cairo',serif"},
+    {n:'Scheherazade', v:"'Scheherazade New','Cairo',serif"},
+    {n:'Aref Ruqaa', v:"'Aref Ruqaa','Cairo',serif"},
+    {n:'Lalezar', v:"'Lalezar','Cairo',sans-serif"},
+    {n:'Marhey', v:"'Marhey','Cairo',sans-serif"},
+    {n:'Rakkas', v:"'Rakkas','Cairo',serif"},
+    {n:'Harmattan', v:"'Harmattan','Cairo',serif"},
+    {n:'Lora', v:"'Lora',Georgia,serif"},
+    {n:'Baloo 2', v:"'Baloo 2','Inter',sans-serif"},
+    {n:'Hand', v:"'Hameshi Hand','Inter',cursive"}
+  ];
+  var COLORS = ['#241c17','#7a6350','#e8851f','#3f8f4f','#4a6fdc','#8b6cd8','#e06a94'];
+  var BGS = [
+    {hex:'#fdf7ea', dark:false}, {hex:'#fbf1dd', dark:false}, {hex:'#f6e3c8', dark:false},
+    {hex:'#e9cba6', dark:false}, {hex:'#2b2723', dark:true}
+  ];
+  var NOTE = {id: window.NOTE_ID || null, tags: window.NOTE_TAGS || [], busy: false, dirty: false};
+  var bgTouched = false;
+
+  var sizeIdx = 4, famIdx = 0, colorIdx = 0, bgIdx = 0;
+  var initBg = (window.NOTE_BG || '').trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(initBg)) {
+    var found = -1;
+    for (var i=0;i<BGS.length;i++) if (BGS[i].hex.toLowerCase() === initBg.toLowerCase()) found = i;
+    if (found >= 0) bgIdx = found; else { BGS.push({hex: initBg, dark: false}); bgIdx = BGS.length - 1; }
+  }
+
+  /* ---------- controls ---------- */
+  var famTop = $('famTop'), sizeTop = $('sizeTop'), famPanel = $('famPanel');
+  var colorDots = $('colorDots'), bgDots = $('bgDots'), popColor = $('popColor');
+  COLORS.forEach(function(c, i){
+    [colorDots, popColor].forEach(function(box){
+      var b = document.createElement('button'); b.type = 'button'; b.style.background = c;
+      b.dataset.i = i; b.setAttribute('aria-label', 'Text colour ' + (i + 1)); box.appendChild(b);
+    });
+  });
+  BGS.forEach(function(b, i){
+    var e = document.createElement('button'); e.type = 'button'; e.style.background = b.hex;
+    e.dataset.i = i; e.setAttribute('aria-label', 'Paper colour ' + (i + 1)); bgDots.appendChild(e);
+  });
+
+  function applyState(){
+    paper.style.fontSize = SIZES[sizeIdx] + 'px';
+    paper.style.fontFamily = FAMS[famIdx].v;
+    paper.style.backgroundColor = BGS[bgIdx].hex;
+    paper.style.setProperty('--paper-bg', BGS[bgIdx].hex);
+    /* ورق غامق + الحبر الافتراضي = حبر فاتح، وإلا الكلام يختفي */
+    paper.style.color = (BGS[bgIdx].dark && COLORS[colorIdx] === COLORS[0]) ? '#f4e6d5' : COLORS[colorIdx];
+    paper.classList.toggle('dark', !!BGS[bgIdx].dark);
+    window.__famIdx = famIdx;
+    if (window.__syncFontLabel) window.__syncFontLabel(famIdx);
+    window.__sizeIdx = sizeIdx;
+    if (window.__syncSizeLabel) window.__syncSizeLabel(sizeIdx);
+    $('sizeRange').value = sizeIdx;
+    [].forEach.call(colorDots.children, function(b, i){ b.classList.toggle('on', i === colorIdx); });
+    [].forEach.call(bgDots.children, function(b, i){ b.classList.toggle('on', i === bgIdx); });
+  }
+  applyState();
+  var initSet = window.NOTE_SET;
+  if (initSet){
+    if (typeof initSet.size === 'number'){ var si = SIZES.indexOf(initSet.size); if (si >= 0) sizeIdx = si; }
+    if (initSet.fam){ for (var fi = 0; fi < FAMS.length; fi++) if (FAMS[fi].n === initSet.fam) famIdx = fi; }
+    if (initSet.color){ var ci = COLORS.indexOf(initSet.color); if (ci >= 0) colorIdx = ci; }
+    applyState();
+  }
+
+  /* ---------- save ---------- */
+  var statusEl = $('status'), stxt = $('stxt'), saveTimer = null;
+  function renderTags(){
+    var box = $('tagChips'); if (!box) return;
+    box.innerHTML = '';
+    (NOTE.tags || []).forEach(function(name){
+      var s = document.createElement('span'); s.className = 'tchip'; s.textContent = name; box.appendChild(s);
+    });
+  }
+  renderTags();
+  if (window.NOTE_ID && window.NOTE_AT){
+    statusEl.classList.add('saved');
+    stxt.textContent = 'Auto Saved • ' + fmt(new Date(window.NOTE_AT));
+  }
+  function fmt(d){
+    var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12; return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+  }
+  function toast(msg){
+    var t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(t._t); t._t = setTimeout(function(){ t.classList.remove('on'); }, 2400);
+  }
+  function csrf(){
+    var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function payload(){
+    return {
+      id: NOTE.id,
+      title: (ttl.textContent || '').trim().slice(0, 200),
+      /* طبقة الحبر مش بتتحفظ جوه الـHTML: بتتحفظ كبيانات في الإعدادات، عشان ما يتكررش svg مع كل حفظ */
+      html: (function(){
+        var c = paper.cloneNode(true);
+        [].forEach.call(c.querySelectorAll('svg.inklayer'), function(sv){ sv.remove(); });
+        return c.innerHTML;
+      })(),
+      tags: NOTE.tags,
+      style_changed: !!bgTouched,
+      settings: { size: SIZES[sizeIdx], fam: FAMS[famIdx].n, color: COLORS[colorIdx],
+                  bg: BGS[bgIdx].hex, view: view,
+                  ink: (window.__edInkData ? window.__edInkData() : []),
+                  cat: (($('catChip').textContent || '').trim()) }
+    };
+  }
+  function save(manual){
+    if (NOTE.busy) { NOTE.dirty = true; return; }
+    NOTE.busy = true;
+    stxt.textContent = 'Saving…';
+    fetch('/new/api/save/', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+      credentials: 'same-origin',
+      body: JSON.stringify(payload())
+    }).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function(d){
+        NOTE.id = d.id;
+        statusEl.classList.add('saved');
+        stxt.textContent = 'Auto Saved • ' + fmt(new Date(d.at));
+        if (d.created) history.replaceState({hameshiEditor: 1}, '', '/new/editor/' + d.id + '/');
+        if (manual) toast('Saved to your notes in this build');
+        NOTE.busy = false;
+        if (NOTE.dirty) { NOTE.dirty = false; save(false); }
+      })
+      .catch(function(){
+        statusEl.classList.remove('saved');
+        stxt.textContent = 'Not saved • connection';
+        NOTE.busy = false;
+        if (manual) toast('Could not save, try again');
+      });
+  }
+  function prefOn(key, dflt){
+    var p = null;
+    try { p = JSON.parse(localStorage.getItem('hameshi_prefs') || 'null'); } catch (e) {}
+    if (!p) p = window.hameshiPrefs || null;
+    if (!p || p[key] === undefined) return dflt;
+    return !!p[key];
+  }
+  function scheduleSave(){
+    clearTimeout(saveTimer);
+    if (!prefOn('autosave', true)){
+      statusEl.classList.remove('saved');
+      stxt.textContent = 'Draft • not saved yet';
+      return;
+    }
+    saveTimer = setTimeout(function(){ save(false); }, 1500);
+  }
+
+  /* ---------- عدّاد الكلمات ---------- */
+  var wcEl = $('wc');
+  function updateWc(){
+    if (!wcEl) return;
+    if (!prefOn('wordcount', true)){ wcEl.hidden = true; return; }
+    var txt = (paper.innerText || '').trim();
+    var n = txt ? txt.split(/\s+/).filter(function(w){ return w.replace(/[^\w\u0600-\u06FF]/g, '').length; }).length : 0;
+    wcEl.hidden = false;
+    wcEl.textContent = n + (n === 1 ? ' word' : ' words');
+  }
+  paper.addEventListener('input', updateWc);
+  window.addEventListener('focus', updateWc);
+  document.addEventListener('hameshi:prefs', updateWc);
+  updateWc();
+  window.__edSave = scheduleSave;
+  $('btnSave').addEventListener('click', function(){ clearTimeout(saveTimer); save(true); });
+
+  /* ---------- formatting ---------- */
+  function keep(fn){ return function(e){ e.preventDefault(); fn(); scheduleSave(); }; }
+  function cmd(name, val){ try{ document.execCommand(name, false, val || null); }catch(e){} }
+  [].forEach.call(document.querySelectorAll('[data-cmd]'), function(b){
+    b.addEventListener('mousedown', keep(function(){ cmd(b.dataset.cmd); }));
+  });
+  [].forEach.call(document.querySelectorAll('.tools [data-block]'), function(b){
+    b.addEventListener('mousedown', keep(function(){
+      var k = b.dataset.block;
+      if (k === 'h1' || k === 'h2' || k === 'h3') cmd('formatBlock', '<' + k + '>');
+      else if (k === 'bullet') cmd('insertUnorderedList');
+      else if (k === 'check') insertCheck();
+      else if (k === 'clear') cmd('removeFormat');
+      closePops();
+    }));
+  });
+  function caretRange(){
+    var sel = window.getSelection();
+    if (sel && sel.rangeCount && paper.contains(sel.anchorNode)) return sel.getRangeAt(0);
+    return null;
+  }
+  function insertCheck(){
+    var d = document.createElement('div');
+    d.className = 'ck';
+    d.innerHTML = '<span class="box" contenteditable="false"></span><span class="txt">New task</span>';
+    var r = caretRange();
+    if (r){
+      r.deleteContents(); r.insertNode(d);
+      var p = document.createElement('p'); p.innerHTML = '<br>';
+      d.parentNode.insertBefore(p, d.nextSibling);
+      var rr = document.createRange(); rr.setStart(p, 0); rr.collapse(true);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(rr);
+    } else { paper.appendChild(d); }
+    paper.focus();
+  }
+
+  /* الصور: web/JS/new-editor-image.js */
+  var alignIdx = 0, ALIGN = [['justifyLeft','Align left'],['justifyCenter','Align centre'],['justifyRight','Align right']];
+  [].forEach.call(document.querySelectorAll('.tools [data-act]'), function(b){
+    b.addEventListener('mousedown', keep(function(){
+      var a = b.dataset.act;
+      if (a === 'image') { $('imgIn').click(); }
+      else if (a === 'link') { if (window.__openLink) window.__openLink(); }
+      else if (a === 'pen') { if (window.__drawToggle) window.__drawToggle(); }
+      else if (a === 'note') { if (window.__insertCallout) window.__insertCallout(); }
+      else if (a === 'hi') { if (window.__openHighlight) window.__openHighlight(); }
+      else if (a === 'align') { alignIdx = (alignIdx + 1) % 3; cmd(ALIGN[alignIdx][0]); $('btnAlign').title = ALIGN[alignIdx][1]; }
+      else if (a === 'color') { togglePop(popColor); }
+      else if (a === 'more') { togglePop($('popMore')); }
+    }));
+  });
+
+  /* ---------- colour ---------- */
+  function applyColor(i){
+    if (window.__markColour) window.__markColour(COLORS[i]);
+    /* لون النص بيتطبق على التحديد بس؛ لون النوتة كله من إعدادات النوتة */
+    if (window.__applyColour) window.__applyColour(COLORS[i]);
+    else cmd('foreColor', COLORS[i]);
+    closePops(); scheduleSave();
+  }
+  [].forEach.call(colorDots.children, function(b){
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); applyColor(+b.dataset.i); });
+  });
+  [].forEach.call(popColor.children, function(b){
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); applyColor(+b.dataset.i); });
+  });
+  [].forEach.call(bgDots.children, function(b){
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); bgIdx = +b.dataset.i; bgTouched = true; applyState(); scheduleSave(); });
+  });
+
+  /* ---------- selects ---------- */
+  function onFam(v){ famIdx = +v; applyState(); scheduleSave(); }
+  function onSize(v){ sizeIdx = +v; applyState(); scheduleSave(); }
+  /* قائمة الخطوط بقت قايمة مخصصة: web/JS/new-editor-fonts.js */
+  window.__setFam = onFam;
+  window.__getFams = function(){ return FAMS; };
+  window.__setSize = onSize;
+  window.__getSizes = function(){ return SIZES; };
+  $('sizeRange').addEventListener('input', function(){ onSize(this.value); });
+
+  /* ---------- popovers ---------- */
+  function closePops(){ [].forEach.call(document.querySelectorAll('.pop'), function(p){ p.hidden = true; });
+    document.dispatchEvent(new CustomEvent('hameshi:close-menus')); }
+  function togglePop(p){ var was = !p.hidden; closePops(); p.hidden = was; }
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    if (!t.closest) return;
+    /* ضغطة على زرار البوب-أب نفسه أو على اللوحة بتاعته ما تقفلوش */
+    if (t.closest('.morewrap') || t.closest('.pop') || t.closest('.fontpop') || t.closest('.tblpick') ||
+        t.closest('#btnPen') || t.closest('.drawpop') || t.closest('.hipop') || t.closest('.linkpop')) return;
+    closePops();
+  });
+
+  /* ---------- checklist + copy ---------- */
+  paper.addEventListener('mousedown', function(e){
+    if (e.target.closest && e.target.closest('.box')) e.preventDefault();
+  });
+  paper.addEventListener('click', function(e){
+    var box = e.target.closest && e.target.closest('.box');
+    if (box){ box.parentNode.classList.toggle('done'); scheduleSave(); return; }
+    var cp = e.target.closest && e.target.closest('.copy');
+    if (cp){
+      var code = cp.closest('.code');
+      var txt = code ? (code.querySelector('.codebody') || code).innerText : '';
+      try{ navigator.clipboard.writeText(txt); toast('Code copied'); }
+      catch(err){ toast('Copy is blocked in this browser'); }
+    }
+  });
+  paper.addEventListener('input', scheduleSave);
+  ttl.addEventListener('input', scheduleSave);
+
+  /* ---------- view mode ---------- */
+  var view = 'doc';
+  function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  /* عرض القايمة: مخطط مرتب للنوتة، لكل نوع بلوك أيقونته واسمه الهادي */
+  var LI_ICON = {
+    h1: '<path d="M5 6v12M13 6v12M5 12h8"/>',
+    h2: '<path d="M5 6v12M13 6v12M5 12h8"/>',
+    h3: '<path d="M5 6v12M13 6v12M5 12h8"/>',
+    title: '<path d="M5 6h14M12 6v12"/>',
+    p: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+    check: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.4 12.2 2.8 2.8 4.6-5.4"/>',
+    bullet: '<circle cx="5.4" cy="7" r="1.5" fill="currentColor" stroke="none"/><circle cx="5.4" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="5.4" cy="17" r="1.5" fill="currentColor" stroke="none"/><path d="M10 7h9M10 12h9M10 17h9"/>',
+    num: '<path d="M4 8h2v8M3.2 16h3.6"/><path d="M11 7h9M11 12h9M11 17h9"/>',
+    code: '<path d="m9 8-4 4 4 4M15 8l4 4-4 4"/>',
+    callout: '<rect x="4" y="5" width="16" height="14" rx="4"/><path d="M12 9.4v3.8"/><circle cx="12" cy="16.2" r="1" fill="currentColor" stroke="none"/>',
+    table: '<rect x="4" y="5" width="16" height="14" rx="2.4"/><path d="M4 10h16M10.4 10v9"/>',
+    image: '<rect x="4" y="5" width="16" height="14" rx="2.4"/><circle cx="9" cy="9.6" r="1.5"/><path d="m5.2 17.4 4.2-4.2 2.8 2.8 2.6-2.4 4 4"/>',
+    shape: '<rect x="4.4" y="6.4" width="10.6" height="11.2" rx="2"/><circle cx="17" cy="9" r="3"/>',
+    pdf: '<path d="M6.4 4h7.2L18 8.4V20H6.4z"/><path d="M13.4 4v4.6H18"/>'
+  };
+  function liRow(kind, label, text, extra){
+    var body = (text || '').trim();
+    return '<div class="oli k-' + kind + (extra || '') + '">' +
+      '<span class="oi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (LI_ICON[kind] || LI_ICON.p) + '</svg></span>' +
+      '<span class="ot">' + (body ? esc(body) : '<i class="onone">—</i>') + '</span>' +
+      (label ? '<span class="ok">' + esc(label) + '</span>' : '') +
+      '</div>';
+  }
+  function listHTML(){
+    var rows = [];
+    [].forEach.call(paper.children, function(el){
+      var tn = el.tagName;
+      if (tn === 'svg' || tn === 'SVG') return;
+      if (el.classList.contains('hrow')){
+        var h = el.querySelector('h1');
+        rows.push(liRow('title', 'Title', h ? h.textContent : ''));
+        return;
+      }
+      if (/^H[1-3]$/.test(tn)) { rows.push(liRow(tn.toLowerCase(), 'Heading ' + tn[1], el.textContent)); return; }
+      if (el.classList.contains('ck')){
+        rows.push(liRow('check', 'To do', el.querySelector('.txt') ? el.querySelector('.txt').textContent : '',
+          el.classList.contains('done') ? ' done' : ''));
+        return;
+      }
+      if (el.classList.contains('code')){
+        var line = el.querySelector('.ln code') || el.querySelector('.ln');
+        var head = el.querySelector('.codeh');
+        var txt = line ? line.textContent.trim() : '';
+        if (!txt && head) txt = head.textContent.replace(/Copy/i, '').trim();
+        rows.push(liRow('code', 'Code', txt));
+        return;
+      }
+      if (el.classList.contains('icallout')){
+        var ib = el.querySelector('.ibody');
+        rows.push(liRow('callout', 'Note', ib ? ib.textContent : ''));
+        return;
+      }
+      if (el.classList.contains('pdfcard')){
+        rows.push(liRow('pdf', 'PDF', el.querySelector('b') ? el.querySelector('b').textContent : ''));
+        return;
+      }
+      if (el.classList.contains('imgblock') || el.querySelector('img')){
+        rows.push(liRow('image', 'Image', ''));
+        return;
+      }
+      if (el.classList.contains('shapeblock') || el.classList.contains('shapewrap')) {
+        rows.push(liRow('shape', 'Shape', ''));
+        return;
+      }
+      if (el.querySelector && el.querySelector('table')){
+        var tb = el.querySelector('table');
+        var cols = tb.rows.length ? tb.rows[0].cells.length : 0;
+        rows.push(liRow('table', 'Table', cols + ' × ' + tb.rows.length + ' — ' +
+          (tb.rows[0] ? [].map.call(tb.rows[0].cells, function(c){ return c.textContent.trim(); }).join(' · ') : '')));
+        return;
+      }
+      if (tn === 'UL' || tn === 'OL'){
+        [].forEach.call(el.children, function(li){
+          rows.push(liRow(tn === 'UL' ? 'bullet' : 'num', tn === 'UL' ? 'Bullet' : 'Numbered', li.textContent));
+        });
+        return;
+      }
+      if (el.textContent.trim()) rows.push(liRow('p', '', el.textContent.trim()));
+    });
+    if (!rows.length) return '<div class="li-empty">النوتة فاضية لسه.</div>';
+    return '<div class="li-list">' + rows.join('') + '</div>';
+  }
+  function codeHTML(){
+    return '<div class="cvh"><span>Note source · HTML</span><button type="button" id="cvCopy">Copy</button></div>' +
+      '<pre>' + esc(paper.innerHTML) + '</pre>';
+  }
+  function setView(v){
+    view = v;
+    [].forEach.call($('viewMode').children, function(b){ b.setAttribute('aria-pressed', String(b.dataset.view === v)); });
+    if (v === 'doc'){ wrap.hidden = false; alt.hidden = true; return; }
+    wrap.hidden = true; alt.hidden = false;
+    alt.innerHTML = v === 'list' ? listHTML() : codeHTML();
+    if (v === 'code'){
+      var cb = $('cvCopy');
+      if (cb) cb.addEventListener('click', function(){
+        try{ navigator.clipboard.writeText(paper.innerHTML); toast('Copied'); }catch(e){ toast('Copy is blocked'); }
+      });
+    }
+  }
+  [].forEach.call($('viewMode').children, function(b){
+    b.addEventListener('click', function(){ setView(b.dataset.view); });
+  });
+
+  /* ---------- panel ---------- */
+  var panel = $('panel'), scrim = $('pscrim');
+  function isPhone(){ return window.matchMedia('(max-width:860px)').matches; }
+  function openPanel(){
+    if (isPhone()){ panel.classList.add('open'); scrim.classList.add('on'); }
+    else stage.classList.remove('nopanel');
+  }
+  function closePanel(){
+    if (isPhone()){ panel.classList.remove('open'); scrim.classList.remove('on'); }
+    else stage.classList.add('nopanel');
+  }
+  $('btnGear').addEventListener('click', function(){
+    var opening = isPhone() ? !panel.classList.contains('open') : stage.classList.contains('nopanel');
+    /* لو اللوحة بتفتح: اقفل أي بوب-أب مفتوح (قلم، ألوان، خطوط، «···») */
+    if (opening){
+      closePops();
+      if (window.__closeDrawPanel) window.__closeDrawPanel();
+    }
+    if (opening) openPanel(); else closePanel();
+  });
+  window.__closePanel = closePanel;
+  window.__closePops = closePops;
+  $('panelX').addEventListener('click', closePanel);
+  scrim.addEventListener('click', closePanel);
+
+  /* ---------- preview ---------- */
+  var pv = $('pv');
+  $('btnPrev').addEventListener('click', function(){
+    /* البريفيو بياخد نفس كلاس الورقة ونفس ستايلها، عشان الجداول والعناوين والألوان تطلع زي النوتة بالظبط */
+    var b = $('pvBody');
+    b.className = 'paper' + (paper.classList.contains('dark') ? ' dark' : '');
+    var st = paper.getAttribute('style');
+    if (st) b.setAttribute('style', st); else b.removeAttribute('style');
+    b.innerHTML = paper.innerHTML;
+    [].forEach.call(b.querySelectorAll('[contenteditable]'), function(e){ e.removeAttribute('contenteditable'); });
+    pv.hidden = false;
+  });
+  $('pvClose').addEventListener('click', function(){ pv.hidden = true; });
+  pv.addEventListener('click', function(e){ if (e.target === pv) pv.hidden = true; });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape'){ pv.hidden = true; closePops(); if (isPhone()) closePanel(); }
+  });
+})();
+</script>
+<script src="/JS/new-editor-heartbeat.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-focus.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-table.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-format.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-code.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-image.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-fonts.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-inline.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-draw.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-callout.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-pdf.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-outline.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-list.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-shapes.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-progress.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-saveas-menu.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-export.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-history.js?v={{ av }}" defer></script>
+<script src="/JS/new-theme.js?v=20261224g" defer></script>
+</body>
+</html>

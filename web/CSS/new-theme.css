@@ -1,0 +1,102 @@
+/* هامشي — الوضع الليلي ولون التمييز على صفحات /new/.
+   المكتب بيغمق، والورق (الكروت والنوتة) بيفضل كريمي بكتابة غامقة. */
+html[data-theme="dark"]{
+  --bg:#12100e; --sb1:#241d19; --sb2:#191412;
+  color-scheme:dark;
+}
+html[data-theme="dark"] body{
+  background:#12100e;
+  background-image:radial-gradient(ellipse at 20% -10%,#2b221c 0,transparent 55%);
+}
+html[data-theme="dark"] .sb{border-color:#3a2e27}
+html[data-theme="dark"] .panel{
+  background:linear-gradient(165deg,#251e19,#1b1614 72%);
+}
+html[data-theme="dark"] .nhead :is(h1,h2,h3,p,span,strong),
+html[data-theme="dark"] .nheadl :is(h1,h2,h3,p,span,strong),
+html[data-theme="dark"] .hello :is(h1,h2,h3,p,span,strong),
+html[data-theme="dark"] .hero :is(h1,h2,h3,p,span,strong){color:#f7ecdd}
+html[data-theme="dark"] .nhead p,
+html[data-theme="dark"] .nheadl p,
+html[data-theme="dark"] .hello p{color:#b7a493}
+html[data-theme="dark"] .ncount{background:#33281f;color:#e7d7c4}
+html[data-theme="dark"] .nbtn{background:#2f2520;border-color:#3d3029;color:#f0e2d2}
+html[data-theme="dark"] .nbtn:hover{background:#3a2e26}
+html[data-theme="dark"] .nnewin{background:#2f2520;border-color:#3d3029;color:#f4e9db}
+html[data-theme="dark"] .nnewin::placeholder{color:#9c8a7b}
+html[data-theme="dark"] .stab{color:#b7a493}
+html[data-theme="dark"] .stab.on{color:var(--orange);background:rgba(233,130,32,.16)}
+html[data-theme="dark"] .stabs{border-color:#3d3029}
+html[data-theme="dark"] .slabel{color:#cbb9a7}
+html[data-theme="dark"] .sfoot,
+html[data-theme="dark"] .sh,
+html[data-theme="dark"] .nempty,
+html[data-theme="dark"] .nempty p{color:#b7a493}
+html[data-theme="dark"] .search{background:#2f2520;color:#e7d7c4}
+html[data-theme="dark"] .search input{color:#f4e9db}
+html[data-theme="dark"] .search input::placeholder,
+html[data-theme="dark"] .search .kbd{color:#9c8a7b}
+html[data-theme="dark"] .sthumb{background:#2f2520;border-color:#3d3029}
+html[data-theme="dark"] .switch.off{background:#4a3b32}
+html[data-sidebar="min"] .sb .nav span,
+html[data-sidebar="min"] .sb .brand b,
+html[data-sidebar="min"] .sb .wshead,
+html[data-sidebar="min"] .sb .tree{display:none}
+
+/* لوحة «إعدادات النوتة» في المحرر: نصوص أوضح على المكتب الغامق */
+html[data-theme="dark"] .panel header h2,
+html[data-theme="dark"] .panel .plab,
+html[data-theme="dark"] .panel .prow .aa,
+html[data-theme="dark"] .panel .prow .szv{color:#efe0cd}
+html[data-theme="dark"] .panel .psel{background:#2f2520;border-color:#3d3029;color:#f4e9db}
+html[data-theme="dark"] .panel .psel .fname,
+html[data-theme="dark"] .panel .pset .fontpick .fname{color:#f4e9db}
+html[data-theme="dark"] .panel .pset .fontpick,
+html[data-theme="dark"] .panel .prow .szv{background:#2f2520;border-color:#3d3029;color:#efe0cd}
+html[data-theme="dark"] .panel .x{color:#d9c6b1}
+html[data-theme="dark"] .panel .x:hover{background:rgba(255,255,255,.09)}
+
+/* الموبايل: القائمة بتفضل أيقونات، ودوسة المقبض بتفتح لوحة بالأسماء فوق المحتوى */
+@media (max-width:860px){
+  html:not([data-sidebar="min"]) .sb{z-index:300;transition:width .18s ease}
+  html[data-sbopen] .sb{width:236px;align-items:stretch;padding:14px 10px 12px;
+    box-shadow:8px 0 34px #00000066;overflow:hidden}
+  html[data-sbopen] .sb .brand{justify-content:flex-start;padding:0 6px 12px}
+  html[data-sbopen] .sb .brand b,
+  html[data-sbopen] .sb .nav a span,
+  html[data-sbopen] .sb .tree .row span,
+  html[data-sbopen] .sb .wshead b{display:inline}
+  html[data-sbopen] .sb .nav a{justify-content:flex-start;gap:10px;padding:0 12px;width:100%;margin:0;height:42px}
+  html[data-sbopen] .sb .tree .row{width:100%;justify-content:flex-start;padding:0 10px;gap:9px}
+  html[data-sbopen] .sb .tree .row .dot{width:12px;height:12px}
+  html[data-sbopen] .sb .wshead{justify-content:space-between;padding:10px 6px 6px}
+}
+.sbhandle{display:none}
+@media (max-width:860px){
+  html:not([data-sidebar="min"]) .sbhandle{display:flex;align-items:center;justify-content:center;
+    width:38px;height:38px;margin:2px auto 6px;border:1px solid #ffffff1f;border-radius:11px;
+    background:#ffffff0f;color:inherit;cursor:pointer;flex:none}
+  html:not([data-sidebar="min"]) .sbhandle svg{width:18px;height:18px}
+}
+#sbScrim{display:none;position:fixed;inset:0;z-index:290;background:#00000066;border:0;padding:0}
+html[data-sbopen] #sbScrim{display:block}
+
+/* صف «الإعدادات» جوه لوحة إعدادات النوتة في المحرر */
+.pslink{display:flex;align-items:center;gap:9px;height:40px;padding:0 12px;border-radius:10px;
+  border:1px solid #e6d3b8;background:#fffdf9;color:#3a2a1e;text-decoration:none;font-weight:700;font-size:13px}
+.pslink:hover{background:#fdf3e3}
+.pslink svg{width:16px;height:16px;flex:none}
+html[data-theme="dark"] .pslink{background:#2f2520;border-color:#3d3029;color:#f4e9db}
+html[data-theme="dark"] .pslink:hover{background:#3a2e26}
+
+/* عدّاد الكلمات في المحرر */
+html[data-theme="dark"] .wc{color:#c9b6a3}
+
+/* صفحة الإعدادات: صفوف تبويب About والتبويبات في الوضع الليلي */
+html[data-theme="dark"] .panel .sv,
+html[data-theme="dark"] .panel .stext b,
+html[data-theme="dark"] .panel .slabel{color:#f0e2d2}
+html[data-theme="dark"] .panel .sk{color:#b7a493}
+html[data-theme="dark"] .panel .sh{color:#c2b0a0}
+html[data-theme="dark"] .panel .sfoot{color:#b7a493}
+html[data-theme="dark"] .panel .srow{border-top-color:#3a2e27}

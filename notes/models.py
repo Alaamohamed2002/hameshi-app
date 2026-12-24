@@ -26,6 +26,19 @@ class Category(models.Model):
         return self.name
 
 
+class Tag(models.Model):
+    """وسم على نوتة: اسم واحد لكل حساب، وبيتشارك بين النوتات."""
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tags')
+    name = models.CharField(max_length=40)
+
+    class Meta:
+        unique_together = ('owner', 'name')
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
 class Note(models.Model):
     """One note. The editor's document is stored whole, as JSON, never flattened."""
 
@@ -40,6 +53,10 @@ class Note(models.Model):
     # a note never disappears with its category: deleting one leaves the note uncategorised
     category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.SET_NULL, related_name='notes')
     rev = models.PositiveIntegerField(default=1)
+    # أرشفة: النوتة تفضل في الداتابيز زي ما هي، بس البناء الجديد ما يشوفهاش
+    archived = models.BooleanField(default=False)
+    settings = models.JSONField(default=dict, blank=True)
+    tags = models.ManyToManyField(Tag, blank=True, related_name='notes')
     # a deleted note stays as a tombstone: a stale copy on another device must never
     # be able to push it back to life
     deleted_at = models.DateTimeField(null=True, blank=True)
@@ -102,3 +119,47 @@ def _ensure_fav_column():
 
 
 _ensure_fav_column()
+
+
+class DraftNote(models.Model):
+    """نوتات البناء الجديد (/new/) — جدول منفصل تمامًا، مش بيتقرب من Note القديمة."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='drafts')
+    title = models.CharField(max_length=200, blank=True, default='')
+    html = models.TextField(blank=True, default='')
+    settings = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return self.title or 'Untitled note'
+
+class WritingTime(models.Model):
+    """الوقت اللي اتكتب فيه فعلاً: صف واحد لكل يوم، وبيزيد من نبضة المحرر."""
+
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                              related_name='writing_days')
+    day = models.DateField()
+    seconds = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        unique_together = ('owner', 'day')
+        ordering = ['-day']
+
+    def __str__(self):
+        return '%s %s' % (self.day, self.seconds)
+
+
+class UserPref(models.Model):
+    """اختياراتها في الإعدادات: الوضع، لون التمييز، ومفاتيح المحرر — صف لكل حساب."""
+
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+                                 related_name='prefs')
+    data = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return 'prefs %s' % self.owner_id

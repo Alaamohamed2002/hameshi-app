@@ -1,0 +1,73 @@
+/* هامشي — صفحات النوتات: كل الملاحظات، المفضلة، السلة. نفس ورق وألوان البناء الجديد. */
+.notespanel{padding:24px 28px 40px;overflow:auto}
+.nhead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.nheadl h1{margin:0;font-family:'Baloo 2','Inter',sans-serif;font-size:26px;font-weight:800;color:#2a1d14;letter-spacing:-.3px}
+.nheadl p{margin:4px 0 0;font-size:13.5px;color:#8b7767}
+.nheadr{display:flex;align-items:center;gap:10px}
+.ncount{font-size:12.5px;font-weight:700;color:#8b7767;background:#f3e6d4;border-radius:999px;padding:6px 12px;white-space:nowrap}
+.nbtn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 15px;border-radius:19px;border:1px solid #e6d3b8;
+  background:#fffdf9;color:#3a2a1e;font-size:13.5px;font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.nbtn svg{width:16px;height:16px;flex:none}
+.nbtn:hover{background:#fff}
+.nbtn.danger{background:#fdeceb;border-color:#f2c8c5;color:#b3261e}
+.nbtn.danger:hover{background:#fce2e0}
+
+.ngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(266px,1fr));gap:16px;align-items:start}
+.ncard{background:#fffaf0;border:1px solid #f0e2cc;border-radius:16px;padding:14px 15px 11px;
+  box-shadow:0 10px 24px rgba(138,92,46,.07);display:flex;flex-direction:column;gap:10px;
+  transition:transform .14s ease,box-shadow .14s ease,opacity .16s ease}
+.ncard:hover{transform:translateY(-2px);box-shadow:0 16px 30px rgba(138,92,46,.13)}
+.ncard.gone{opacity:0;transform:scale(.97)}
+.nopen{display:flex;gap:12px;align-items:flex-start;text-decoration:none;color:inherit;min-width:0}
+.nicon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;
+  background:#f3e6d4;color:#b4651c}
+.nicon svg{width:21px;height:21px}
+.k-code{background:#e9e7f6;color:#4b3f8a}
+.k-table{background:#e3efe3;color:#3f6b45}
+.k-check{background:#fdeedd;color:#b4651c}
+.k-draw{background:#fbe3ee;color:#a34a76}
+.k-image{background:#e4eefb;color:#3a6ea5}
+.k-list{background:#f6ecd9;color:#a2701f}
+.ntext{min-width:0;display:flex;flex-direction:column;gap:3px}
+.ntitle{font-family:'Baloo 2','Inter',sans-serif;font-size:15.5px;font-weight:700;color:#2a1d14;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nprev{font-size:12.8px;color:#8b7767;line-height:1.5;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.nfoot{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:9px;border-top:1px solid #f4e7d3}
+.nchip{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ded1f7;color:#4b2f8a;
+  max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nchip.grn{background:#d9ecd6;color:#3f6b45}
+.nchip.pnk{background:#fbdde8;color:#a34a76}
+.nwhen{font-size:11.8px;color:#a08a76;margin-inline-end:auto;white-space:nowrap}
+.nacts{display:flex;gap:3px;flex:none}
+.nact{width:28px;height:28px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;
+  color:#a08a76;cursor:pointer;padding:0}
+.nact svg{width:16px;height:16px}
+.nact:hover{background:#f3e6d4;color:#5b4738}
+.nact.star.on{color:#e8a13c}
+.nact.star.on svg path{fill:#f7c877;stroke:#e8a13c}
+.nact.purge:hover{background:#fdeceb;color:#b3261e}
+.nact.restore:hover{background:#e3efe3;color:#3f6b45}
+
+.nempty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;
+  padding:70px 20px;color:#a08a76}
+.nempty svg{width:44px;height:44px;opacity:.6;margin-bottom:6px}
+.nempty b{font-family:'Baloo 2','Inter',sans-serif;font-size:17px;color:#5b4738}
+.nempty span{font-size:13px}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#2a1d14;color:#fff8ee;
+  font-size:13px;font-weight:600;padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;
+  transition:opacity .18s,transform .18s;z-index:80}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:860px){
+  .notespanel{padding:16px 14px 90px}
+  .nhead{align-items:flex-start}
+  .nheadr{width:100%;flex-wrap:wrap;justify-content:flex-start}
+  .nhead{margin-bottom:14px}
+  .nheadl h1{font-size:22px}
+  .nheadl p{font-size:12.5px}
+  .ngrid{grid-template-columns:1fr;gap:12px}
+  .ncard{padding:13px 13px 10px}
+  .nbtn{height:36px;padding:0 13px;font-size:13px}
+}
