@@ -1,41 +1,85 @@
-# هامشي
+# Hameshi · هامشي
 
-دفتر ملاحظات على ورق الهامش: صفحة كريمية بسطور منقطة وشريط هامش جانبها تكتب فيه. فيه قوالب جاهزة تبدأ منها بدل الصفحة الفاضية، وبلوك تقدّم بيحسب الفاضل في كورس أو ميزانية بدل ما تحسبه بإيدك. كل حساب ليه ملاحظاته، وبتتحفظ على السيرفر وتفتح من أي جهاز.
+A quiet notebook for writing in Arabic and English, built for one person and her notes: paper-cream pages, one orange accent, and the ink left to you.
+It runs on the web, keeps every note on the server, and opens the same notebook on a phone and a laptop.
 
-A notes app with a margin-paper look: cream paper, dotted rules and a margin band beside the page. Ready templates to start from, and a progress block that works out what is left of a course or a budget. Notes are saved per account and open from any device.
+**Live:** https://hameshi.pythonanywhere.com
 
-![هامشي — محرّر النوتة](screenshots/editor.png)
+## Screenshots
 
-## شغّال على
+![Home](screenshots/new/home.png)
 
-https://hameshi.pythonanywhere.com
+![All notes](screenshots/new/notes.png)
 
-## اللي بيعمله
+![Workspaces](screenshots/new/workspaces.png)
 
-- حساب خاص: تسجيل ودخول، وكل حساب بيشوف ملاحظاته هو بس.
-- نوتة جديدة على ورق تختار شكله: سادة، كريمي، نقطي، مسطّر، أو هامش واسع.
-- شريط هامش جانب الصفحة، ورسم عليه بالقلم والممحاة، وأشكال: دائرة، سهم، مستطيل.
-- تنسيق جوّه النوتة: عريض، مائل، تحت خط، يتوسطه خط، ألوان، تظليل، أحجام خط، وخطوط أميري وريم كوفي وعارف رقعة.
-- جداول تختار صفوفها وأعمدتها، وبلوكات صورة وملف PDF وكولآوت.
-- قوالب جاهزة: تشيك ليست، جدول، تقويم، ملخص درس، نوتة كود، نوتة عادية، ملاحظة مهمة. القالب بيفتح نوتة حقيقية، والقالب نفسه ما بيتغيرش.
-- «حوّلي نوتة لقالب»: تحفظ نوتة من عندك كقالب تستخدمه تاني (القوالب المحفوظة بتتخزن في المتصفح اللي حفظتها منه).
-- بلوك تقدّم بيحسب: كورس (فاضل كام درس، وامتى يخلص على معدلك في الأسبوع)، مهام، وميزانية (فاضل كام).
-- بحث في الملاحظات وتصنيفات.
-- تصدير النوتة صورة PNG أو ملف PDF بالخطوط اللي جوّاها.
-- عربي وإنجليزي، ووضع نهاري وليلي.
+![Editor](screenshots/new/editor.png)
 
-![صفحة القوالب](screenshots/templates.png)
+![Editor, list view](screenshots/new/editor-list.png)
 
-## التشغيل عندك
+![Settings, dark](screenshots/new/settings-dark.png)
 
-    pip install -r requirements.txt
-    python manage.py migrate
-    python manage.py runserver
+## Features
 
-بعدها افتح `http://127.0.0.1:8000/` واعمل حساب. ولو هتنشره على سيرفر، متغيرات البيئة وطريقة التشغيل في [DEPLOY.md](DEPLOY.md).
+**Editor**
+- Rich text on a paper sheet, in Arabic (right to left) or English.
+- Three view modes: Note, List and Code. List shows the blocks you inserted (tables, code, PDFs, images, shapes, notes, progress) and jumps to one when you tap it. Code shows the note's HTML source.
+- Insert menu: table with a rows by columns chooser, code block, PDF file, image, rectangle, circle, arrow, line, progress block, and Important Note callouts.
+- Drawing layer with a pen and an eraser. Ink is kept out of the undo history on purpose: the eraser takes a stroke back.
+- Undo and redo that survive a page reload.
+- Note settings: font size, font family, text colour and paper background, per note.
+- Autosave with a word count, both switchable.
+- Save as, PDF export of a note, and templates.
 
-## التقنيات
+**Notes**
+- All notes, Favorites and Trash, with note cards, star and trash actions, restore and delete forever.
+- Workspaces: group notes by project. Deleting a workspace never deletes its notes.
+- Search, tags and categories.
 
-- Django 5.2 و SQLite (أو Postgres بمتغير `HAMESHI_DB_ENGINE`).
-- الواجهة HTML و CSS و JavaScript مكتوبة بإيد، من غير فريموورك.
-- WhiteNoise للملفات الثابتة، وThree.js لخلفية الصفحة الرئيسية.
+**Settings**
+- Appearance: the name used in the greeting, light, dark or auto theme, six accent colours.
+- Editor: auto save, word count, and a compact icon sidebar on phones.
+- About: version, account, note counts, and export of every note in one file.
+
+**Mobile**
+- The sidebar collapses to an icon rail, and tapping it slides a named panel over the content. Note settings becomes a bottom sheet.
+
+## Stack
+
+- Python 3 and Django, with server-rendered templates and small JSON endpoints.
+- Plain HTML, CSS and JavaScript on the front end. No build step and no framework.
+- SQLite in development, deployed on PythonAnywhere.
+- Fonts: Cairo, Baloo 2 and Gochi Hand.
+
+## Project structure
+
+```
+hameshi/          Django project (settings, urls, wsgi)
+notes/            the app: models, views, forms, export
+  views.py        pages and JSON endpoints for the new build
+  models.py       notes, categories, tags, preferences
+  home_data.py    the data the home page renders
+templates/
+  new/            the new build: home, notes, workspaces, settings, editor
+web/
+  JS/new-*.js     one file per feature (theme, notes, workspaces, editor parts)
+  CSS/new-*.css   the new build's stylesheets
+screenshots/      the images used in this README
+manage.py
+requirements.txt
+```
+
+The new build lives under `/new/`. The earlier pages are still served at `/` and are left as they are.
+
+## Running it yourself
+
+The repository carries no secrets and no data: no settings module with a key, no database, no accounts and no notes.
+
+To run it you need to supply your own:
+
+1. A Django settings module with your own `SECRET_KEY`, `DEBUG` and `ALLOWED_HOSTS`.
+2. A database. Run `python manage.py migrate` to create an empty one.
+3. Your own account, created with `python manage.py createsuperuser` or the site's sign-up page.
+4. `pip install -r requirements.txt`, then `python manage.py runserver`.
+
+Nothing else is needed: no external service, no API key and no paid dependency.
