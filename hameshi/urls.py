@@ -5,6 +5,7 @@ from notes import views
 
 urlpatterns = [
     path('', views.app_shell, name='app'),
+    path('v2/', views.app_shell_v2, name='app-v2'),
     path('accounts/', include('notes.auth_urls')),
     path('api/', include('notes.urls')),
     # لازم يكونوا على الجذر: المتصفح بيثبّت التطبيق من المانيفست، وعامل الخدمة بيمسك الموقع كله

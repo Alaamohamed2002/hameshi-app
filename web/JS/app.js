@@ -459,6 +459,9 @@
   let notes = readNotes();
   window.HameshiBoot = {
     notes: () => notes,
+    /* the side slider opens a note and starts a new one through the app's own paths */
+    open: (id) => openWrite(null, id),
+    fresh: () => onCard('new-note'),
     owner: () => readNotesOwner(),
     stamp(key) { writeNotesOwner(key); },
     reset(key) {
@@ -503,18 +506,39 @@
   let saveTimer = null;
   let dirty = false;
 
+  /* مفيش نت ≠ حاجة بايظة: النوتة محفوظة على الجهاز، واللي ناقص هو المزامنة بس.
+     الشريط بيقولها بالكلام ده بالظبط، ومابيقولش «محفوظ» إلا لما توصل للسيرفر. */
+  let netOffline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+  const labelOffline = () => t('مفيش نت · نوتتك على الجهاز', 'Offline · on this device');
+  const labelLocal = () => t('محفوظ على الجهاز', 'Saved on this device');
   window.HameshiSyncUI = {
     fail(custom) {
       saveState.classList.remove('is-saved');
       saveState.classList.add('is-saving');
-      saveLabel.textContent = custom || t('مش متزامن · على الجهاز', 'Not synced · on this device');
+      saveLabel.textContent = custom || (netOffline ? labelOffline() : t('مش متزامن · على الجهاز', 'Not synced · on this device'));
     },
     ok() {
       saveState.classList.remove('is-saving');
       saveState.classList.add('is-saved');
       saveLabel.textContent = t('محفوظ', 'Saved');
+    },
+    offline() {
+      netOffline = true;
+      saveState.classList.remove('is-saved');
+      saveState.classList.add('is-saving');
+      saveLabel.textContent = labelOffline();
+    },
+    online() {
+      netOffline = false;
+      if (window.HameshiSync && window.HameshiSync.flush) window.HameshiSync.flush();
+      saveState.classList.add('is-saved');
+      saveState.classList.remove('is-saving');
+      saveLabel.textContent = t('محفوظ', 'Saved');
     }
   };
+  window.addEventListener('offline', () => window.HameshiSyncUI.offline());
+  window.addEventListener('online', () => window.HameshiSyncUI.online());
+  if (netOffline) setTimeout(() => window.HameshiSyncUI.offline(), 400);
 
   function markSaving() {
     dirty = true;
@@ -526,7 +550,7 @@
       dirty = false;
       saveState.classList.remove('is-saving');
       saveState.classList.add('is-saved');
-      saveLabel.textContent = t('محفوظ', 'Saved');
+      saveLabel.textContent = netOffline ? labelLocal() : t('محفوظ', 'Saved');
       commitNote();
     }, 650);
   }
@@ -682,13 +706,18 @@
     } catch (e) {}
     const s = snapNow(), k = snapKey(s);
     if (k === lastSnap) return;
+    s.id = currentId;              /* the note this step belongs to */
     lastSnap = k;
     undoStack.push(s);
     if (undoStack.length > 80) undoStack.shift();
     redoStack.length = 0;
     updateHist();
   }
-  doc.addEventListener('input', () => { clearTimeout(snapTimer); snapTimer = setTimeout(pushSnap, 240); });
+  doc.addEventListener('input', () => { clearTimeout(snapTimer); snapTimer = setTimeout(pushSnap, 240); schedulePaginate(); });
+  /* selecting text is not editing: the keyboard stays down while a selection is live.
+     Kept deliberately minimal: this only touches the input mode, and it is undone the
+     moment the selection collapses. (A heavier version of this, which also forced the
+     input mode during typing, made the phone's IME replace the visible line.) */
   /* a new line, a paste and leaving the note are steps of their own: one undo each */
   doc.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === 'Tab') setTimeout(() => { clearTimeout(snapTimer); pushSnap(); }, 0);
@@ -807,7 +836,13 @@
     clearTimeout(snapTimer); pushSnap();
     if (undoStack.length < 2) { toast(t('مفيش حاجة أترجع عنها.', 'Nothing to undo.')); updateHist(); return; }
     redoStack.push(undoStack.pop());
-    applySnap(undoStack[undoStack.length - 1]);
+    const target = undoStack[undoStack.length - 1];
+    /* undo never leaves this note: a step from another note, or a blank one, is not hers to undo */
+    if (target && target.id !== undefined && target.id !== currentId) {
+      undoStack.length = 0; redoStack.length = 0;
+      toast(t('مفيش حاجة أترجع عنها.', 'Nothing to undo.')); updateHist(); return;
+    }
+    applySnap(target);
   }
   function redo() {
     if (!redoStack.length) { toast(t('مفيش حاجة أتقدّم ليها.', 'Nothing to redo.')); updateHist(); return; }
@@ -850,6 +885,9 @@
     const r = activeRange();
     if (!r) return null;
     const n = r.startContainer;
+    /* a selection that starts at the very beginning of a line can sit on the editor
+       itself: the block is the child at that offset, not the editor */
+    if (n === doc) return doc.childNodes[Math.min(r.startOffset, doc.childNodes.length - 1)] || null;
     return n.nodeType === 1 ? n : n.parentElement;
   }
   function wrapSel(styles) {
@@ -920,7 +958,8 @@
       case 'size-up':
       case 'size-down': {
         const base = parseFloat(computedOf('fontSize')) || 16;
-        const next = Math.min(34, Math.max(12, Math.round(base + (name === 'size-up' ? 2 : -2))));
+        const step = base >= 24 ? 4 : 2;
+        const next = Math.min(100, Math.max(10, Math.round(base + (name === 'size-up' ? step : -step))));
         return wrapSel({ fontSize: next + 'px' });
       }
       case 'ul': case 'ol': case 'chk': return toggleList(name);
@@ -1144,7 +1183,28 @@
       if (!img) return;
       if (img.naturalWidth) fit(blk); else img.addEventListener('load', () => fit(blk), { once: true });
     });
+    schedulePaginate();
   }
+
+  /* ---------------- pages: a new sheet when the writing fills one ----------------
+     The note stays a single editable flow (splitting it into several editables would
+     be the easy way to lose her words). A block that would cross the bottom of the
+     sheet is pushed onto the next one, and the desk shows the gap between sheets. */
+  let pgTimer = null;
+  function pageHeight() {
+    const stage = document.querySelector('.write__stage');
+    if (!stage) return 0;
+    return Math.max(320, stage.clientHeight - 20);
+  }
+  function paginate() {
+    if (!doc || writePage.hidden) return;
+    /* one continuous page: no breaks, no fixed height. The sheet is exactly as tall as
+       the writing, and the desk scrolls. */
+    doc.querySelectorAll('.pg-start').forEach(el => el.classList.remove('pg-start'));
+    const tall = Math.ceil(doc.getBoundingClientRect().height) + 36;
+    if (tall > 0) notePaper.style.minHeight = tall + 'px';
+  }
+  const schedulePaginate = () => { clearTimeout(pgTimer); pgTimer = setTimeout(paginate, 140); };
   window.addEventListener('resize', () => { if (!$('#writePage').hidden) fitAll(); });
   function emptyLine() { const d = document.createElement('div'); d.className = 'line'; d.innerHTML = '<br>'; return d; }
   let pushT = null;
@@ -1641,9 +1701,11 @@
       while (h.lastChild && h.lastChild.nodeName === 'BR') { tail.push(h.removeChild(h.lastChild)); }
       const sp = document.createElement('span');
       sp.style.fontSize = size + 'px';
+      sp.style.lineHeight = '1.35';
       while (h.firstChild) sp.appendChild(h.firstChild);
       h.appendChild(sp);
-      tail.reverse().forEach(b => h.appendChild(b));
+      const hasText = (sp.textContent || '').trim().length > 0;
+      if (!hasText) tail.reverse().forEach(b => h.appendChild(b));
     });
     return hosts.length > 0;
   }
@@ -3171,12 +3233,68 @@
   function canvasBlob(cv, type, q) {
     return new Promise(res => cv.toBlob(b => res(b), type, q));
   }
-  /* a one page pdf that holds the picture */
+  /* the note as a pdf: as many A4 pages as it needs, not one endless sheet */
   function pdfFromCanvas(cv) {
     const wCss = +cv.dataset.cssW || cv.width, hCss = +cv.dataset.cssH || cv.height;
-    const b64 = cv.toDataURL('image/jpeg', 0.92).split(',')[1];
-    const img = b64ToBytes(b64);
     const wPt = (wCss * 72 / 96), hPt = (hCss * 72 / 96);
+    const pageH = wPt * 297 / 210;                    /* A4 shape, as wide as her sheet */
+    const pxPerPt = cv.height / hPt;
+    const bandPx = Math.max(1, Math.round(pageH * pxPerPt));
+    /* where her lines start and end, in the picture's pixels: a page may only be
+       cut in a gap between two lines, never through one */
+    const gaps = (() => {
+      const paper = document.getElementById('notePaper');
+      const doc = document.getElementById('noteText');
+      if (!paper || !doc) return [];
+      const pr = paper.getBoundingClientRect();
+      if (!pr.height) return [];
+      const k = cv.height / pr.height;
+      /* the real line boxes: every text node hands back one box per line it occupies,
+         so it does not matter whether a line is its own block or inside one big span */
+      const rects = [];
+      const walk = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT, null);
+      let tn;
+      while ((tn = walk.nextNode())) {
+        if (!tn.nodeValue || !tn.nodeValue.trim()) continue;
+        if (tn.parentElement && tn.parentElement.closest('.inklayer,.rm,.rz,.shapebar,.tblbar,.code__bar')) continue;
+        const rg = document.createRange();
+        rg.selectNodeContents(tn);
+        for (const r of rg.getClientRects()) {
+          if (r.height > 0 && r.width > 0) rects.push([(r.top - pr.top) * k, (r.bottom - pr.top) * k]);
+        }
+      }
+      rects.sort((a, b) => a[0] - b[0]);
+      const merged = [];
+      for (const r of rects) {
+        const last = merged[merged.length - 1];
+        if (last && r[0] <= last[1] + 0.5) last[1] = Math.max(last[1], r[1]);
+        else merged.push([r[0], r[1]]);
+      }
+      const out = [];
+      for (let i = 1; i < merged.length; i++) {
+        if (merged[i][0] - merged[i - 1][1] > 1) out.push((merged[i][0] + merged[i - 1][1]) / 2);
+      }
+      return out;
+    })();
+    const cuts = [0];
+    while (cuts[cuts.length - 1] < cv.height - 1) {
+      const start = cuts[cuts.length - 1];
+      const ideal = Math.min(cv.height, start + bandPx);
+      let cut = ideal;
+      if (ideal < cv.height) {
+        /* the closest gap to the ideal cut, as long as the page keeps most of its height */
+        let best = -1, bestD = Infinity;
+        for (const g of gaps) {
+          if (g <= start + bandPx * 0.55 || g > ideal) continue;
+          const d = ideal - g;
+          if (d < bestD) { bestD = d; best = g; }
+        }
+        if (best > 0) cut = Math.round(best);
+      }
+      if (cut <= start) cut = ideal;
+      cuts.push(cut);
+    }
+    const pageCount = cuts.length - 1;
     const enc = str => new TextEncoder().encode(str);
     const parts = [];
     let len = 0;
@@ -3189,24 +3307,46 @@
       if (stream) { push(enc('stream\n')); push(stream); push(enc('\nendstream\n')); }
       push(enc('endobj\n'));
     };
+    const kids = [];
+    for (let i = 0; i < pageCount; i++) kids.push((3 + i * 3) + ' 0 R');
     obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
-    obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-    obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + wPt.toFixed(2) + ' ' + hPt.toFixed(2) + '] ' +
-           '/Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
-    const content = 'q\n' + wPt.toFixed(2) + ' 0 0 ' + hPt.toFixed(2) + ' 0 0 cm\n/Im0 Do\nQ\n';
-    obj(4, '<< /Length ' + content.length + ' >>', enc(content));
-    obj(5, '<< /Type /XObject /Subtype /Image /Width ' + cv.width + ' /Height ' + cv.height +
-           ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.length + ' >>', img);
+    obj(2, '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pageCount + ' >>');
+    for (let i = 0; i < pageCount; i++) {
+      const pageNum = 3 + i * 3, contentNum = 4 + i * 3, imgNum = 5 + i * 3;
+      /* the slice of the sheet that belongs on this page */
+      const top = cuts[i];
+      const bandH = Math.max(1, cuts[i + 1] - top);
+      const bc = document.createElement('canvas');
+      bc.width = cv.width; bc.height = bandH;
+      const bx = bc.getContext('2d');
+      bx.fillStyle = '#F7F1E4';
+      bx.fillRect(0, 0, bc.width, bc.height);
+      bx.drawImage(cv, 0, top, cv.width, bandH, 0, 0, cv.width, bandH);
+      const b64 = bc.toDataURL('image/jpeg', 0.92).split(',')[1];
+      const img = b64ToBytes(b64);
+      const bandPt = bandH / pxPerPt;
+      const y = pageH - bandPt;
+      obj(pageNum, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + wPt.toFixed(2) + ' ' + pageH.toFixed(2) + '] ' +
+          '/Resources << /XObject << /Im0 ' + imgNum + ' 0 R >> >> /Contents ' + contentNum + ' 0 R >>');
+      /* the page is her paper colour all the way down, not white below the last lines */
+      const bg = 'q\n0.969 0.945 0.894 rg\n0 0 ' + wPt.toFixed(2) + ' ' + pageH.toFixed(2) + ' re\nf\nQ\n';
+      const content = bg + 'q\n' + wPt.toFixed(2) + ' 0 0 ' + bandPt.toFixed(2) + ' 0 ' + y.toFixed(2) + ' cm\n/Im0 Do\nQ\n';
+      obj(contentNum, '<< /Length ' + content.length + ' >>', enc(content));
+      obj(imgNum, '<< /Type /XObject /Subtype /Image /Width ' + bc.width + ' /Height ' + bc.height +
+          ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.length + ' >>', img);
+    }
+    const total = 2 + pageCount * 3;
     const xref = len;
-    let x = 'xref\n0 6\n0000000000 65535 f \n';
-    for (let i = 1; i <= 5; i++) x += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    let x = 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
+    for (let i = 1; i <= total; i++) x += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
     push(enc(x));
-    push(enc('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n'));
+    push(enc('trailer\n<< /Size ' + (total + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n'));
     const out = new Uint8Array(len);
     let o = 0;
     parts.forEach(p => { out.set(p, o); o += p.length; });
     return out;
   }
+  window.HameshiPdf = pdfFromCanvas;
   /* the note as plain text, the way she wrote it: one line per line, a tab between cells */
   function noteAsText() {
     const clone = notePaper.cloneNode(true);

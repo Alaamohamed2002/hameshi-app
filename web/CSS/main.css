@@ -1789,3 +1789,6 @@ body.is-inkpanel .inkdone{display:none}
 .doc pre.code .tok-tag{color:#4EC9B0}
 .doc pre.code .tok-attr{color:#9CDCFE}
 .doc pre.code .tok-sel{color:#D7BA7D}
+
+/* sized text carries its own leading: a big size must not read as double spaced */
+.doc span[style*="font-size"]{line-height:1.35}

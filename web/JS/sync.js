@@ -6,18 +6,31 @@
   const inflight = new Map(), queued = new Map(), retried = new Set(), forked = new Set();
   /* notes the server says are deleted: nothing on this device may bring them back */
   const dead = new Set();
+  /* a save that did not reach the server is remembered on the device, so a reload
+     or a closed tab does not lose the wait: it is pushed the moment there is a net */
+  const OUTBOX_KEY = 'hameshi.outbox';
+  const outbox = () => {
+    try { const v = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+  };
+  const outboxAdd = (id) => { try { const v = outbox(); if (v.indexOf(id) < 0) { v.push(id); localStorage.setItem(OUTBOX_KEY, JSON.stringify(v)); } } catch (e) {} };
+  const outboxDrop = (id) => { try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox().filter(x => x !== id))); } catch (e) {} };
+  const outboxCount = () => outbox().length;
   const api = {
     enabled: false,
     authed: false,
     pending: new Set(),
     retryTimer: null,
     async init() {
+      /* الشل نفسه مش بيتعرض غير لحساب مسجّل، فبنبدأ مفكّرين إن فيه حساب:
+         لو مفيش نت، الحفظ لازم يتصطف على الجهاز بدل ما يتلغي من أصله. */
+      this.enabled = true;
+      this.authed = true;
       try {
         const r = await fetch('/api/notes/', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        if (r.status === 401 || r.status === 403) { this.enabled = false; this.authed = false; return; }
         if (!r.ok) return;
         const data = await r.json();
-        this.enabled = true;
-        this.authed = true;
         try {
           const m = await fetch('/api/me/', { credentials: 'same-origin' });
           if (m.ok) {
@@ -77,21 +90,33 @@
             }
           });
           window.HameshiBoot.apply(Array.from(byId.values()));
+          /* أي حاجة كانت مستنية من آخر مرة: تتزق دلوقتي */
+          if (outboxCount()) setTimeout(() => api.flush(), 300);
         }
       } catch (e) { /* offline: the app keeps using the local copy */ }
+      /* whatever the network did, anything still waiting gets a try on this load too */
+      if (outboxCount()) setTimeout(() => api.flush(), 1200);
     },
     scheduleRetry() {
+      /* مفيش نت؟ مفيش لف على الفاضي: بنستنى حدث online بدل مؤقت بيصحى كل شوية.
+         ولو النت موجود والسيرفر هو اللي مش راضي، بنباعد بين المحاولات: ١٥ ثانية،
+         بعدها ٣٠، بعدها دقيقة، وبعد كده دقيقتين — عشان التاب مايفضلش يلف. */
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       if (this.retryTimer) return;
-      this.retryTimer = setTimeout(() => { this.retryTimer = null; this.flush(); }, 15000);
+      const wait = this.retryWait || 15000;
+      this.retryWait = Math.min(120000, Math.round(wait * 2));
+      this.retryTimer = setTimeout(() => { this.retryTimer = null; this.flush(); }, wait);
     },
     async flush() {
-      if (!this.enabled || !this.pending.size) return;
+      if (!this.enabled) return;
       const all = (window.HameshiBoot && window.HameshiBoot.notes()) || [];
-      for (const id of Array.from(this.pending)) {
+      const ids = Array.from(new Set(Array.from(this.pending).concat(outbox())));
+      if (!ids.length) { if (window.HameshiSyncUI) window.HameshiSyncUI.ok(); return; }
+      for (const id of ids) {
         const n = all.find(x => x.id === id);
-        if (n) await this.save(n, true);
+        if (n) await this.save(n, true); else outboxDrop(id);
       }
-      if (!this.pending.size && window.HameshiSyncUI) window.HameshiSyncUI.ok();
+      if (!this.pending.size && !outboxCount() && window.HameshiSyncUI) window.HameshiSyncUI.ok();
     },
     async remove(id) {
       dead.add(id);
@@ -101,6 +126,25 @@
     dropLocal(id) {
       dead.add(id);
       if (window.HameshiBoot && window.HameshiBoot.drop) window.HameshiBoot.drop(id);
+    },
+    /* Her screen keeps her words. The other side's version is kept as its own
+       clearly named note, so neither device loses what was typed. */
+    async preserveOther(note, srv) {
+      if (!srv || forked.has(note.id)) return null;
+      forked.add(note.id);
+      const doc = srv.doc || {};
+      const base = ((srv.title || '').trim() || (note.title || '').trim());
+      const copy = {
+        id: 'n' + Date.now().toString(36) + 'c',
+        title: base ? base + ' \u2014 نسخة من الجهاز التاني' : 'نسخة من الجهاز التاني',
+        style: srv.style || note.style || 'cream',
+        html: doc.html || '', margin: doc.margin || '', ink: doc.ink || [],
+        body: '', at: Date.now(), rev: null, category: srv.category || ''
+      };
+      if (window.HameshiBoot && window.HameshiBoot.add) window.HameshiBoot.add(copy);
+      await this.save(copy, true);
+      if (window.HameshiSyncUI) window.HameshiSyncUI.fail('النوتة دي اتعدلت في مكان تاني · النسخة التانية اتحفظت في «' + copy.title + '»');
+      return copy;
     },
     conflict(note) {
       /* a stale revision must never multiply rows: one copy per note, ever */
@@ -113,16 +157,17 @@
       const base = (note.title || '').trim();
       const copy = {
         id: 'n' + Date.now().toString(36) + 'c',
-        title: base ? base + ' — نسخة' : (document.documentElement.lang === 'en' ? 'Copy' : 'نسخة'),
+        title: base ? base + ' — نسخة من جهازك' : (document.documentElement.lang === 'en' ? 'Your copy' : 'نسخة من جهازك'),
         style: note.style || 'cream',
         html: note.html || '', margin: note.margin || '', ink: note.ink || [],
         body: note.body || '', at: Date.now(), rev: null
       };
       if (window.HameshiBoot && window.HameshiBoot.add) window.HameshiBoot.add(copy);
       const ok = await this.save(copy, true);
+      /* بالكلام اللي تفهمه: النوتة الأصلية زي ما هي، وكلامها هو في نوتة تانية باسم واضح */
       if (window.HameshiSyncUI) window.HameshiSyncUI.fail(ok
-        ? 'نسخة أحدث · تعديلاتك في ملاحظة'
-        : 'نسخة أحدث · تعديلاتك على الجهاز');
+        ? 'النوتة دي اتعدلت في مكان تاني · كلامك اتحفظ في «' + copy.title + '»'
+        : 'النوتة دي اتعدلت في مكان تاني · كلامك على الجهاز في «' + copy.title + '»');
     },
     async ensure(note) {
       if (!this.enabled || !note || note.html !== null) return note;
@@ -177,6 +222,7 @@
           /* take the server's revision and send her copy once more before keeping a duplicate */
           const srv = j && j.server;
           if (srv && srv.rev) {
+            await this.preserveOther(note, srv);
             note.rev = srv.rev;
             if (!retried.has(note.id)) { retried.add(note.id); return this._save(note, quiet); }
           }
@@ -188,10 +234,13 @@
         if (j && j.rev) note.rev = j.rev;
         retried.delete(note.id);
         this.pending.delete(note.id);
-        if (!quiet && window.HameshiSyncUI) window.HameshiSyncUI.ok();
+        this.retryWait = 15000;
+        outboxDrop(note.id);
+        if (!quiet && window.HameshiSyncUI && !forked.has(note.id)) window.HameshiSyncUI.ok();
         return true;
       } catch (e) {
         this.pending.add(note.id);
+        outboxAdd(note.id);
         this.scheduleRetry();
         if (window.HameshiSyncUI) window.HameshiSyncUI.fail();
         return false;
@@ -200,5 +249,12 @@
   };
   window.HameshiSync = api;
   window.addEventListener('online', () => { api.flush(); });
+  /* back on the tab, or the tab came to the front: try again now instead of waiting */
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && (api.pending.size || outbox().length)) api.flush();
+  });
+  window.addEventListener('focus', () => {
+    if (api.pending.size || outbox().length) api.flush();
+  });
   document.addEventListener('DOMContentLoaded', () => api.init());
 })();

@@ -92,10 +92,30 @@
   /* ---------- 3. عامل الخدمة: على الموقع بس (https) ---------- */
   function serviceWorker() {
     if (!('serviceWorker' in navigator)) return;
-    if (location.protocol !== 'https:') return;
+    /* مفتاح إيقاف: لو العامل عمل مشكلة على جهازها، سطر واحد في الكونسول بيشيله ويمسح الكاش */
+    try {
+      if (localStorage.getItem('hameshi.sw.kill') === '1') {
+        localStorage.removeItem('hameshi.sw.kill');
+        navigator.serviceWorker.getRegistrations().then(function (rs) {
+          rs.forEach(function (r) { r.unregister(); });
+        });
+        if (window.caches && caches.keys) {
+          caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+        }
+        return;
+      }
+    } catch (e) {}
+    var secure = location.protocol === 'https:' ||
+                 location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!secure) return;
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .catch(function () {});
     });
+    /* المساحة: نطلب من المتصفح ما يمسحش ملاحظاتها لو الجهاز بقى زحم */
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+    } catch (e) {}
   }
 
   /* ---------- 4. نسخة اللابتوب: نبضة بتقول للسيرفر إن الصفحة لسه مفتوحة ---------- */

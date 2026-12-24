@@ -35,6 +35,7 @@ class Note(models.Model):
     style = models.CharField(max_length=20, blank=True, default='cream')
     # {"v": 1, "html": "...", "ink": [{"w": 2.6, "pts": [[x, y], ...]}], "margin": "..."}
     doc = models.JSONField(default=dict)
+    fav = models.BooleanField(default=False)
     preview = models.CharField(max_length=200, blank=True, default='')
     # a note never disappears with its category: deleting one leaves the note uncategorised
     category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.SET_NULL, related_name='notes')
@@ -63,6 +64,7 @@ class Note(models.Model):
             'preview': self.preview,
             'style': self.style,
             'category': self.category.name if self.category_id else '',
+            'fav': self.fav,
             'rev': self.rev,
             'at': int(self.updated_at.timestamp() * 1000),
         }
@@ -73,6 +75,7 @@ class Note(models.Model):
             'title': self.title,
             'style': self.style,
             'category': self.category.name if self.category_id else '',
+            'fav': self.fav,
             'doc': self.doc,
             'rev': self.rev,
             'created_at': int(self.created_at.timestamp() * 1000),
@@ -81,3 +84,21 @@ class Note(models.Model):
 
     def __str__(self):
         return f'{self.title or "(بلا عنوان)"} — {self.owner}'
+
+
+def _ensure_fav_column():
+    """The live database predates this column and there is no shell on the server to
+    run a migration by hand, so the column is added once, additively, when the app
+    loads: a boolean with a default, so no existing row is rewritten. Idempotent."""
+    from django.db import connection
+    try:
+        with connection.cursor() as c:
+            cols = [r[1] for r in c.execute('PRAGMA table_info(notes_note)').fetchall()]
+            if cols and 'fav' not in cols:
+                c.execute('ALTER TABLE notes_note ADD COLUMN fav bool NOT NULL DEFAULT 0')
+                c.execute("INSERT OR IGNORE INTO django_migrations (app, name, applied) VALUES ('notes','0004_note_fav', datetime('now'))")
+    except Exception:
+        pass
+
+
+_ensure_fav_column()

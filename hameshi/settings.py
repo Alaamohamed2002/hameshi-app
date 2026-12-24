@@ -45,6 +45,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'hameshi.middleware.NoStoreAuth',
 ]
 ROOT_URLCONF = 'hameshi.urls'
 TEMPLATES = [{

@@ -4,17 +4,24 @@
 .write{background:var(--bg)}
 .write .write__stage{
   order:1;
-  display:flex;align-items:flex-start;justify-content:center;
+  /* a plain block, not a flex box: a tall sheet inside a flex box gave the desk a
+     scroll range shorter than the sheet, so the top of a long note could not be
+     reached. In a block the sheet's height and the scroll range always agree. */
+  display:block;
   padding:10px 16px 16px;overflow:auto;flex:1;min-height:0;
 }
 .write .wnote{
   flex:0 0 auto;
+  margin-inline:auto;
   width:min(calc((100dvh - 132px) * 0.7071), 620px);
   min-width:430px;
-  aspect-ratio:210 / 297;
+  /* A4 width and the ruled paper, but the page grows with the writing and the
+     desk scrolls: she must always be able to reach the last line */
+  aspect-ratio:auto;
   height:auto;
+  min-height:0;
   border-radius:10px;
-  overflow:hidden;
+  overflow:visible;
   --mgw:clamp(44px, 13%, 74px);
   box-shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 22px 50px -30px rgba(0,0,0,.75), 0 0 0 1px rgba(70,52,28,.16);
 }
@@ -286,7 +293,7 @@
   }
   .edpanel .chip{width:calc(33.33% - 6px);min-height:66px}
   .write .write__stage{padding:10px 8px 18px}
-  .write .wnote{width:100%;min-width:0;aspect-ratio:auto;min-height:calc(100% - 4px);--mgw:0px}
+  .write .wnote{width:100%;min-width:0;aspect-ratio:auto;height:auto;min-height:calc(100% - 4px);overflow:visible;--mgw:0px}
   .write .wnote .pg__margin{--mgw:0px;background:none;border-inline-end:0}
   .write .wnote__mnote{display:none}
   .write .wnote .pg__body{padding-inline:18px}
@@ -301,4 +308,76 @@
     box-shadow:none !important;border-radius:0 !important;min-height:0 !important}
   .write .wnote .pg__body{padding-inline:14mm !important}
   @page{margin:14mm}
+}
+
+/* text-style panel: the size row and the paragraph controls must not touch */
+#fontPop .sizeset{margin-bottom:10px}
+#fontPop .edpanel__grid{margin-top:8px;padding-top:12px;border-top:1px solid rgba(255,255,255,.10)}
+
+/* selection bar: the three things she does with a selection, on the phone */
+.selbar{position:fixed;z-index:2147483000;display:flex;gap:4px;padding:4px;border-radius:12px;background:#1d1a17;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.selbar__b{display:inline-flex;align-items:center;gap:5px;padding:7px 10px;border:0;border-radius:9px;background:transparent;color:#f3eadb;font:inherit;font-size:.82rem;cursor:pointer}
+.selbar__b svg{width:18px;height:18px}
+.selbar__b:hover,.selbar__b:active{background:rgba(255,255,255,.10)}
+
+/* pages: the gap between one sheet and the next */
+.doc .pg-start{position:relative;margin-top:26px}
+.doc .pg-start::before{content:"";position:absolute;left:-18px;right:-18px;top:-14px;height:14px;background:var(--bg);pointer-events:none}
+
+/* the selection bar sits under the tools, never over the header */
+.selbar{top:auto}
+
+.selbar[hidden]{display:none !important}
+
+/* laptop: the paper fills the window with room to breathe, not an A4 column */
+@media (min-width: 900px){
+  .write .wnote{width:calc(100% - 56px);max-width:none;min-width:0}
+}
+
+/* ---- the slider: her notes beside the note, dashboard style ---- */
+:root{--sidew:292px}
+.sidebtn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--line-2);background:transparent;color:var(--ink);cursor:pointer;flex:none}
+.sidebtn svg{width:20px;height:20px}
+.sidebtn[aria-expanded="true"]{background:color-mix(in srgb, var(--orange) 22%, transparent);border-color:color-mix(in srgb, var(--orange) 45%, transparent)}
+.sidepanel{position:fixed;inset-block:0;inset-inline-start:0;z-index:2147482000;display:flex;flex-direction:column;gap:10px;padding:14px 12px 12px;overflow:auto;background:var(--surface);border-inline-end:1px solid var(--line);box-shadow:0 0 40px rgba(0,0,0,.4)}
+.sidepanel[hidden]{display:none !important}
+.sidepanel__top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px 8px;border-block-end:1px solid var(--line);flex:none}
+.sidepanel__top b{font-size:1rem}
+.sidepanel__acts{display:flex;align-items:center;gap:6px}
+.sidepanel__add{width:32px;height:32px;border-radius:10px;border:0;background:var(--orange);color:#1a1512;font-size:20px;line-height:1;cursor:pointer;font-weight:600}
+.sidepanel__fold{width:30px;height:30px;border-radius:9px;border:1px solid var(--line-2);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.sidepanel__fold svg{width:18px;height:18px}
+.sidepanel__list{display:flex;flex-direction:column;gap:6px;min-height:0}
+.sidepanel__item{display:flex;flex-direction:column;gap:3px;text-align:start;padding:10px;border-radius:10px;border:1px solid transparent;background:color-mix(in srgb, var(--ink) 5%, transparent);color:var(--ink);cursor:pointer;font:inherit}
+.sidepanel__item:hover{border-color:var(--line-2)}
+.sidepanel__item.is-on{background:color-mix(in srgb, var(--orange) 16%, transparent);border-color:color-mix(in srgb, var(--orange) 40%, transparent)}
+.sidepanel__t{font-weight:600;font-size:.92rem}
+.sidepanel__p{font-size:.78rem;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sidepanel__empty{opacity:.7;font-size:.9rem;padding:8px}
+.sidepanel__grip{position:absolute;inset-block:0;inset-inline-end:-3px;width:11px;cursor:col-resize;touch-action:none}
+.sidepanel__grip::after{content:"";position:absolute;inset-block:42%;inset-inline-start:4px;width:3px;border-radius:3px;background:color-mix(in srgb, var(--ink) 22%, transparent)}
+body.is-sideresize{cursor:col-resize;user-select:none}
+body.is-sideresize .write{transition:none !important}
+.sideveil{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:2147481000}
+.sideveil[hidden]{display:none !important}
+
+/* the little tab that brings it back when it is folded away */
+.sidefab{position:fixed;inset-block-start:calc(var(--nav-h) + 12px);inset-inline-start:12px;z-index:60;width:38px;height:38px;border-radius:11px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.sidefab svg{width:20px;height:20px}
+.sidefab[hidden]{display:none !important}
+
+/* laptop and up: it sits beside the page and takes real space, like a dashboard */
+@media (min-width:900px){
+  .sidepanel{inset-block-start:var(--nav-h);bottom:0;width:var(--sidew);border-radius:0;transition:width .16s ease}
+  body.is-writing .sidepanel{inset-block-start:0}
+  body.is-side .write{inset-inline-start:var(--sidew);transition:inset-inline-start .16s ease}
+  body.is-side .wrap{margin-inline-start:var(--sidew);margin-inline-end:0;transition:margin-inline-start .16s ease}
+  body.is-side .nav{padding-inline-start:calc(var(--pad) + var(--sidew));transition:padding-inline-start .16s ease}
+  body.is-side .sideveil{display:none}
+}
+/* phone: it stays out of the way and slides over when she asks for it */
+@media (max-width:899px){
+  .sidepanel{width:min(322px,84vw);animation:sidein .18s ease both}
+  .sidepanel__grip{display:none}
+  @keyframes sidein{from{transform:translateX(-14px);opacity:.6}to{transform:none;opacity:1}}
 }

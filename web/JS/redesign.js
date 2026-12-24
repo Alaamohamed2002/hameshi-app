@@ -182,6 +182,7 @@
     return b;
   }
 
+  let barAligns = [];
   const styleCat = catBtn(L('تنسيق النص', 'Text style'), 'style');
   styleCat.dataset.pop = 'font';           /* the app's own font/size panel */
   const listsCat = catBtn(L('قوائم', 'Lists'), 'lists');
@@ -199,8 +200,18 @@
     });
     const grid = document.createElement('div');
     grid.className = 'edpanel__grid';
-    ['highlight', 'align-start', 'align-center', 'align-end'].forEach(cmd => move(grid, take(cmd)));
+    /* highlight lives only here; the three alignments stay on the bar too */
+    ['highlight', 'align-start', 'align-center', 'align-end'].forEach(cmd => {
+      const src = take(cmd);
+      if (!src) return;
+      if (cmd === 'highlight') { move(grid, src); return; }
+      const copy = src.cloneNode(true);
+      copy.dataset.copy = '1';
+      grid.appendChild(copy);
+    });
     fontPop.appendChild(grid);
+    /* the originals go back on the bar: the row is rebuilt below and would drop them */
+    barAligns = ['align-start', 'align-center', 'align-end'].map(cmd => take(cmd)).filter(Boolean);
   }
 
   const listsPanel = makePanel('edPanelLists', 'قوائم', 'Lists');
@@ -239,7 +250,21 @@
   if (italicBtn) row.appendChild(italicBtn);
   row.appendChild(underBtn);
   row.appendChild(strikeBtn);
+  (barAligns || []).forEach(b => row.appendChild(b));
   row.appendChild(colourBtn);
+  /* a small A and a big A: one tap changes the size without opening the panel */
+  const mkSize = (cmd, big) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'wtool edrow__size';
+    b.dataset.cmd = cmd;
+    b.setAttribute('aria-label', big ? 'أكبر' : 'أصغر');
+    b.innerHTML = '<span style="font-size:' + (big ? 17 : 12) + 'px;font-weight:700;line-height:1">A</span>' +
+                  '<span style="font-size:11px;opacity:.7;line-height:1">' + (big ? '+' : '−') + '</span>';
+    return b;
+  };
+  row.appendChild(mkSize('size-down', false));
+  row.appendChild(mkSize('size-up', true));
   row.appendChild(sep());
   if (imageBtn) row.appendChild(imageBtn);
   if (tableBtn) row.appendChild(tableBtn);
@@ -368,8 +393,15 @@
     if (!el) return;
     new MutationObserver(() => {
       if (!el.hidden) {
+        Object.keys(panels).forEach(k => { if (panels[k] !== el) panels[k].hidden = true; });
+        if (fontPop && fontPop !== el) fontPop.hidden = true;
+        if (inkPop && inkPop !== el) inkPop.hidden = true;
+        if (el.id !== 'fontPop') styleCat.classList.remove('is-on');
+        const a = anchorGetter();
+        Object.keys(catOf).forEach(k => { if (catOf[k] !== a) catOf[k].classList.remove('is-on'); });
+        openKey = null;
         el.classList.add('edpanel');
-        place(el, anchorGetter());
+        place(el, a);
         if (el.id === 'fontPop') styleCat.classList.add('is-on');
       } else {
         styleCat.classList.remove('is-on');
@@ -378,6 +410,21 @@
   }
   watchPop(fontPop, () => styleCat);
   watchPop(inkPop, () => penBtn);
+
+  /* choosing something in a panel ends the choice: the keyboard goes down with it */
+  wtools.addEventListener('click', e => {
+    const b = e.target.closest('.edpanel button, .wtools__pop button');
+    if (!b) return;
+    setTimeout(() => {
+      const a = document.activeElement;
+      if (a && a !== document.body && a.blur) a.blur();
+      try {
+        const sel = getSelection();
+        const d = document.querySelector('.doc');
+        if (sel && sel.rangeCount && d && d.contains(sel.anchorNode)) sel.removeAllRanges();
+      } catch (err) {}
+    }, 0);
+  }, true);
 
   document.addEventListener('click', e => {
     if (wtools.contains(e.target)) return;
@@ -444,4 +491,86 @@
       if (b) b.click();
     }, 2600);
   }
+})();
+
+
+/* ---------------- selection bar: highlight, copy, delete ----------------
+   She edits on the phone: a selection offers the three things she does with
+   a selection, right there, without a trip to the toolbar. */
+(function () {
+  const bar = document.createElement('div');
+  bar.className = 'selbar';
+  bar.hidden = true;
+  bar.innerHTML =
+    '<button type="button" class="selbar__b" data-sel="highlight" aria-label="\u062a\u0638\u0644\u064a\u0644">' +
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 20.5h6M14.8 4.9l4.3 4.3-8.2 8.2-4.3-4.3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.6 17.4l-1.1 3.1 3.1-1.1" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>' +
+      '<span>\u062a\u0638\u0644\u064a\u0644</span></button>' +
+    '<button type="button" class="selbar__b" data-sel="copy" aria-label="\u0646\u0633\u062e">' +
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2.2" stroke="currentColor" stroke-width="1.7"/><path d="M15.6 8.2V6.4a2 2 0 0 0-2-2H6.4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 2 2h1.8" stroke="currentColor" stroke-width="1.7"/></svg>' +
+      '<span>\u0646\u0633\u062e</span></button>' +
+    '<button type="button" class="selbar__b" data-sel="delete" aria-label="\u062d\u0630\u0641">' +
+      '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 7.5h13M9.5 7.5V5.8a1.3 1.3 0 0 1 1.3-1.3h2.4a1.3 1.3 0 0 1 1.3 1.3v1.7M7.4 7.5l.7 11a1.6 1.6 0 0 0 1.6 1.5h4.6a1.6 1.6 0 0 0 1.6-1.5l.7-11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<span>\u062d\u0630\u0641</span></button>';
+  document.body.appendChild(bar);
+
+  const docEl = () => document.querySelector('.doc');
+  let live = null;
+  function hide() { bar.hidden = true; live = null; }
+
+  function place() {
+    const d = docEl();
+    const s = window.getSelection();
+    if (!d || !s || !s.rangeCount || s.isCollapsed || !d.contains(s.anchorNode)) { hide(); return; }
+    const r = s.getRangeAt(0).getBoundingClientRect();
+    if (!r || (!r.width && !r.height)) { hide(); return; }
+    live = s.getRangeAt(0).cloneRange();
+    bar.hidden = false;
+    const bw = bar.offsetWidth, bh = bar.offsetHeight, pad = 8;
+    let left = r.left + r.width / 2 - bw / 2;
+    left = Math.max(pad, Math.min(window.innerWidth - bw - pad, left));
+    let top = r.top - bh - 10;
+    if (top < pad) top = Math.min(window.innerHeight - bh - pad, r.bottom + 10);
+    bar.style.left = Math.round(left) + 'px';
+    bar.style.top = Math.round(top) + 'px';
+  }
+
+  document.addEventListener('selectionchange', () => setTimeout(place, 0));
+  /* typing or tapping anywhere else ends the selection: the bar goes with it */
+  document.addEventListener('input', hide, true);
+  document.addEventListener('pointerdown', e => { if (!bar.contains(e.target)) setTimeout(() => { const s = window.getSelection(); if (!s || s.isCollapsed) hide(); }, 0); }, true);
+  window.addEventListener('scroll', hide, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  bar.addEventListener('pointerdown', e => { e.preventDefault(); });
+
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('[data-sel]');
+    if (!b) return;
+    const what = b.dataset.sel;
+    const s = window.getSelection();
+    const range = (s && s.rangeCount && !s.isCollapsed) ? s.getRangeAt(0) : live;
+    if (!range) { hide(); return; }
+    if (what === 'highlight') {
+      const chip = document.querySelector('.chip[data-cmd="highlight"]');
+      if (chip) chip.click();
+    } else if (what === 'copy') {
+      const text = range.toString();
+      const done = () => { if (window.toast) toast('\u0627\u062a\u0646\u0633\u062e.'); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+      else {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        ta.remove(); done();
+      }
+    } else if (what === 'delete') {
+      const doc = docEl();
+      if (doc) {
+        if (typeof pushSnap === 'function') { try { pushSnap(); } catch (err) {} }
+        range.deleteContents();
+        doc.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    hide();
+  });
 })();

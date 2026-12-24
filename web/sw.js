@@ -1,38 +1,87 @@
-/* هامشي — عامل الخدمة: يخلي التطبيق يفتح من غير نت على الموبايل.
-   الصفحة بتتجاب من الشبكة الأول (عشان أي تحديث يوصل فورًا)، ولو مفيش نت بترجع من الكاش.
-   الملفات بتتخدم من الكاش وبتتحدث في الخلفية. */
-const CACHE = 'hameshi-v1';
-// مش بنحط '/' هنا: لو الصفحة اتجابت وهي مش مسجّلة دخول، الكاش هيمسك صفحة الدخول.
-// الصفحة نفسها بتتخزن أول ما تفتح وهي شغالة.
-const SHELL = ['/manifest.webmanifest', '/assets/icons/icon-192.png', '/assets/icons/icon-512.png'];
+/* هامشي — عامل الخدمة.
+   وظيفته الوحيدة: يخلي التطبيق يفتح من غير نت.
+   - الملفات الساكنة بس (CSS/JS/assets) هي اللي بتتخزن. مفيش أي بيانات نوتات هنا.
+   - صفحة التطبيق بتتجاب من الشبكة الأول دايمًا لما يكون فيه نت.
+   - صفحة الدخول أو أي تحويل مابيتخزنوش أبدًا: الكاش بيتحط على مفتاح خاص بالشل بس.
+   - لو النسخة اتغيّرت، الكاش القديم بيتمسح. ولو احتجنا نوقف العامل: رسالة KILL. */
+const VERSION = '4';
+const CACHE = 'hameshi-shell-v' + VERSION;
+const SHELL_KEY = '/__app-shell';
+const OFFLINE_URL = '/assets/offline.html';
+const PRECACHE = [OFFLINE_URL, '/manifest.webmanifest',
+                  '/assets/icons/icon-192.png', '/assets/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => cache.addAll(SHELL).catch(() => undefined))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.all(PRECACHE.map((u) => cache.add(u).catch(() => undefined)));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
-    // بنحفظ صفحة التطبيق مرة واحدة وقت التنشيط، بشرط إنها هي الصفحة فعلًا
-    // ومش صفحة الدخول (لو اتحوّلت لصفحة تانية مش بنخزنها).
-    try {
-      const cache = await caches.open(CACHE);
-      const response = await fetch(new Request('/', { cache: 'reload', credentials: 'same-origin' }));
-      if (response && response.ok && !response.redirected) await cache.put('/', response.clone());
-    } catch (e) { /* مفيش نت دلوقتي: الصفحة هتتخزن أول ما تتفتح */ }
     await self.clients.claim();
   })());
 });
 
-function isApi(url) {
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type === 'KILL') {
+    event.waitUntil((async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+      await self.registration.unregister();
+    })());
+  }
+  if (data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
+function isPrivate(url) {
   return url.pathname.startsWith('/api/') ||
          url.pathname.startsWith('/accounts/') ||
          url.pathname.startsWith('/admin/');
+}
+
+function isStatic(url) {
+  return /^\/(CSS|JS|assets|vendor)\//.test(url.pathname);
+}
+
+async function appShell() {
+  const cache = await caches.open(CACHE);
+  return (await cache.match(SHELL_KEY)) || (await cache.match(OFFLINE_URL)) || null;
+}
+
+async function networkFirstPage(request) {
+  try {
+    const res = await fetch(request, { credentials: 'same-origin' });
+    const type = (res.headers.get('content-type') || '');
+    const samePath = new URL(res.url).pathname === '/';
+    if (res.ok && !res.redirected && samePath && type.indexOf('text/html') > -1) {
+      const cache = await caches.open(CACHE);
+      cache.put(SHELL_KEY, res.clone()).catch(() => undefined);
+    }
+    return res;
+  } catch (e) {
+    const hit = await appShell();
+    if (hit) return hit;
+    return new Response('', { status: 503, statusText: 'offline' });
+  }
+}
+
+async function cacheFirstAsset(request) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(request);
+  const network = fetch(request).then((res) => {
+    if (res && res.ok && !res.redirected) cache.put(request, res.clone()).catch(() => undefined);
+    return res;
+  }).catch(() => null);
+  if (hit) { network.catch(() => {}); return hit; }
+  const res = await network;
+  if (res) return res;
+  return new Response('', { status: 504, statusText: 'offline' });
 }
 
 self.addEventListener('fetch', (event) => {
@@ -40,33 +89,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (isApi(url)) return;                       // الحساب والنوتات: شبكة بس، مفيش كاش
-
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put('/', copy)).catch(() => undefined);
-          return response;
-        })
-        .catch(() => caches.match('/').then((hit) => hit || caches.match(request)))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(request).then((hit) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => undefined);
-          }
-          return response;
-        })
-        .catch(() => hit);
-      return hit || network;
-    })
-  );
+  if (isPrivate(url)) return;
+  if (request.mode === 'navigate') { event.respondWith(networkFirstPage(request)); return; }
+  if (isStatic(url)) { event.respondWith(cacheFirstAsset(request)); return; }
+  event.respondWith(fetch(request).catch(() => caches.match(request).then((h) => h || new Response('', { status: 504 }))));
 });

@@ -19,7 +19,7 @@ def static_version():
     newest = 0
     for rel in ('index.html', 'CSS/main.css', 'CSS/pwa.css', 'CSS/redesign.css',
                 'assets/fonts/fonts-extra.css', 'JS/app.js', 'JS/export.js', 'JS/sync.js', 'JS/scene.js',
-                'JS/pwa.js', 'JS/redesign.js', 'manifest.webmanifest', 'sw.js'):
+                'JS/pwa.js', 'JS/redesign.js', 'JS/sidepanel.js', 'manifest.webmanifest', 'sw.js'):
         try:
             newest = max(newest, int((settings.WEB_DIR / rel).stat().st_mtime))
         except OSError:
@@ -31,6 +31,14 @@ def static_version():
 @ensure_csrf_cookie
 def app_shell(request):
     html = (settings.WEB_DIR / 'index.html').read_text(encoding='utf-8')
+    return HttpResponse(html.replace('__V__', static_version()))
+
+
+@login_required
+@ensure_csrf_cookie
+def app_shell_v2(request):
+    """v2: the same notes and the same account, a different shell. v1 stays where it is."""
+    html = (settings.WEB_DIR / 'v2.html').read_text(encoding='utf-8')
     return HttpResponse(html.replace('__V__', static_version()))
 
 
@@ -110,6 +118,7 @@ def notes_api(request):
         return HttpResponseBadRequest('client_id required')
 
     cat_name = (data.get('category') or '').strip()[:60]
+    fav = data.get('fav', None)
     doc = data.get('doc')
     if not isinstance(doc, dict):
         return HttpResponseBadRequest('doc must be an object')
@@ -121,6 +130,8 @@ def notes_api(request):
             return JsonResponse({'deleted': True, 'id': cid}, status=409)
         if note is None:
             note = Note(owner=request.user, client_id=cid, rev=1)
+        if fav is not None:
+            note.fav = bool(fav)
             note.title = (data.get('title') or '')[:200]
             note.style = (data.get('style') or 'cream')[:20]
             note.category = category_for(request.user, cat_name)
