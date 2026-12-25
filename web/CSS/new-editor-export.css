@@ -1,0 +1,58 @@
+/* هامشي — شيت «حفظ باسم»: نفس لغة تصميم المحرر الجديد (ورق كريمي، برتقالي، حواف ناعمة).
+   على الموبايل بيطلع شيت من تحت زي إعدادات النوتة، وعلى اللابتوب كارت في النص. */
+
+.asheet{position:fixed;inset:0;z-index:140;display:grid;align-items:center;justify-items:center;padding:24px}
+.asheet[hidden]{display:none}
+.asheet__scrim{position:absolute;inset:0;background:#1b1917b3;backdrop-filter:blur(2px)}
+.asheet__card{position:relative;width:min(430px,100%);background:#fdf3e5;border:1px solid #ecdcc6;
+  border-radius:18px;padding:20px 20px 18px;box-shadow:0 26px 60px #00000059;direction:rtl;
+  font-family:'Inter','Cairo',system-ui,sans-serif;color:#2a1d14;
+  animation:asIn .18s ease-out}
+@keyframes asIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.asheet__head{display:flex;align-items:flex-start;gap:12px;margin-bottom:16px}
+.asheet__head h2{margin:0 0 4px;font-family:'Baloo 2','Inter',sans-serif;font-weight:700;font-size:19px;
+  letter-spacing:-.2px;color:#2a1d14}
+.asheet__head p{margin:0;font-size:12.5px;line-height:1.55;color:#7a6350}
+.asheet__x{margin-inline-start:auto;flex:none;width:28px;height:28px;border:0;background:#00000008;border-radius:50%;
+  color:#6b5540;display:grid;place-items:center;cursor:pointer}
+.asheet__x:hover{background:#00000012}
+.asheet__lab{display:block;font-size:11.5px;font-weight:700;color:#7a6350;margin:0 0 6px}
+.asheet__name{width:100%;height:42px;border-radius:11px;border:1px solid #e6d3b8;background:#fffdf9;
+  font:inherit;font-size:14px;font-weight:600;color:#2a1d14;padding:0 12px;outline:0;margin-bottom:14px;text-align:right}
+.asheet__name:focus{border-color:#e8a13c;box-shadow:0 0 0 3px #e8a13c2e}
+
+.asheet__fmts{display:grid;gap:8px;margin-bottom:16px}
+.asfmt{display:flex;align-items:center;gap:11px;width:100%;text-align:right;cursor:pointer;
+  border:1px solid #ecdcc6;background:#fbf4e9;border-radius:12px;padding:10px 11px;color:#2a1d14}
+.asfmt:hover{background:#fdf8ef}
+.asfmt.is-on{background:#fbe6c9;border-color:#e8a13c}
+.asfmt__ic{flex:none;width:30px;height:30px;border-radius:9px;background:#f6e6cd;color:#a8631a;
+  display:grid;place-items:center}
+.asfmt.is-on .asfmt__ic{background:#f7d7ae;color:#b4651c}
+.asfmt__ic svg{width:17px;height:17px}
+.asfmt__txt{display:grid;gap:1px;min-width:0}
+.asfmt__txt b{font-size:13.5px;font-weight:700}
+.asfmt__txt small{font-size:11.5px;color:#8b7767;line-height:1.4}
+.asfmt__tick{flex:none;margin-inline-start:auto;width:20px;height:20px;border-radius:50%;background:#3fa758;
+  display:grid;place-items:center;opacity:0;transform:scale(.7);transition:opacity .12s,transform .12s}
+.asfmt__tick svg{width:12px;height:12px;stroke:#fff}
+.asfmt.is-on .asfmt__tick{opacity:1;transform:none}
+
+.asheet__go{width:100%;height:46px;border:0;border-radius:23px;cursor:pointer;color:#fff;
+  font-size:14.5px;font-weight:800;letter-spacing:.1px;
+  background:linear-gradient(100deg,#f2a23e,#e8851f);box-shadow:0 8px 18px #e8851f3d}
+.asheet__go:hover{filter:brightness(1.04)}
+.asheet__go:disabled{opacity:.72;cursor:progress;box-shadow:none}
+
+body.as-open{overflow:hidden}
+
+@media (max-width:860px){
+  .asheet{align-items:end;padding:0}
+  .asheet__card{width:100%;border-radius:20px 20px 0 0;border-bottom:0;padding:18px 16px 24px;
+    max-height:86vh;overflow:auto;animation:asUp .22s ease-out}
+  @keyframes asUp{from{transform:translateY(102%)}to{transform:none}}
+  .asheet__head h2{font-size:18px}
+  .asheet__name{height:44px;font-size:15px}
+  .asfmt{padding:11px 10px}
+  .asheet__go{height:48px}
+}

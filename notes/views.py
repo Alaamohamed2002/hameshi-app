@@ -489,6 +489,16 @@ def _note_kind(note):
     st = note.settings if isinstance(note.settings, dict) else {}
     if st.get('ink'):
         return 'draw'
+    # العنوان بيغلب: نوتة اسمها Python أو CSS أو HTML أو JS ليها أيقونتها
+    t = (note.title or '').strip().lower()
+    if 'python' in t or 'django' in t or t.startswith('py'):
+        return 'py'
+    if 'css' in t:
+        return 'css'
+    if 'html' in t:
+        return 'html'
+    if 'javascript' in t or t.startswith('js') or ' js' in t:
+        return 'js'
     html = (doc.get('html') or '').lower()
     if '<table' in html:
         return 'table'

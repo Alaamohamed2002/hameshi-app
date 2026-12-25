@@ -1,28 +1,31 @@
 /* هامشي — صفحة الإعدادات */
 .scard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px;margin:0 0 16px;box-shadow:0 10px 26px rgba(36,28,23,.06)}
 .slabel{margin:0 0 12px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.srow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--line)}
-.srow:first-of-type{border-top:0}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid #f0ddc5}
+.srow:first-child{border-top:0}
+.srow .switch{flex:0 0 auto}
+.stext{min-width:0}
 .sk{color:var(--muted);font-size:14px}
 .sv{font-weight:600;font-size:15px;color:var(--ink);text-align:right;overflow-wrap:anywhere}
 .stext b{display:block;font-size:15px;color:var(--ink)}
 .sh{margin:4px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
 .sfoot{margin:22px 2px 0;color:var(--muted);font-size:13px;line-height:1.6}
 @media (max-width:700px){
-  .scard{padding:15px 16px;border-radius:18px}
-  .srow{flex-direction:column;align-items:flex-start;gap:5px}
-  .srow--wide{flex-direction:column;align-items:flex-start;gap:12px}
-  .srow--wide .nbtn{align-self:flex-start}
-  .stext{width:100%}
-  .sv{text-align:left}
-  .sfoot{margin-top:16px}
+  .scard{padding:2px 14px;border-radius:16px;margin-bottom:12px}
+  .srow{padding:13px 0;gap:12px}
+  .stext b{font-size:14px}
+  .sh{font-size:12.5px}
+  .sv{text-align:right;font-size:13.5px}
+  .sfoot{margin-top:12px}
 }
 
 /* ===== لوحة الإعدادات: التبويبات، معاينات الوضع، ولون التمييز ===== */
-.stabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line);padding-bottom:10px}
-.stab{border:0;background:transparent;color:var(--muted);font-weight:700;font-size:15px;padding:8px 14px;border-radius:12px;cursor:pointer}
-.stab:hover{background:rgba(233,130,32,.08);color:var(--ink)}
-.stab.on{color:var(--orange);background:rgba(233,130,32,.12)}
+.stabs{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:4px;margin:0 0 16px;padding:4px;
+  background:#f2e0c9;border:0;border-radius:14px}
+.stab{border:0;background:transparent;color:#8a7563;font-weight:700;font-size:11px;padding:9px 0;
+  border-radius:11px;cursor:pointer;white-space:nowrap;letter-spacing:-.3px}
+.stab:hover{background:#ffffff66;color:#4a3a2e}
+.stab.on{color:#c96c1c;background:#fff8ee;box-shadow:0 2px 6px #00000012}
 .spanel{display:none}
 .spanel.on{display:block}
 .slabel--gap{margin-top:24px}
@@ -60,3 +63,31 @@ html[data-theme="dark"] .switch.off{background:#4a3b32}
 .snamein{width:100%;max-width:340px;height:44px;border-radius:12px;border:1px solid var(--line);
   background:var(--card);color:var(--ink);padding:0 14px;font:inherit;font-size:15px;font-weight:600}
 .snamein:focus{outline:2px solid rgba(233,130,32,.35);outline-offset:1px}
+
+
+/* ===== رأس صفحة الإعدادات على الموبايل: عنوان + قفل صغير في الجنب ===== */
+.panel.wspanel{position:relative}
+.panel.wspanel .nhead{display:block;position:relative;margin:0 0 14px}
+.wspanel .nheadl{width:auto;max-width:none;padding-right:46px}
+.wspanel .nheadr{position:absolute;top:0;right:0;left:auto;bottom:auto;width:auto;height:auto;margin:0;
+  display:flex;justify-content:flex-end}
+.wspanel .nheadl{min-width:0}
+.wspanel .nheadl h1{margin:0;font-size:22px;line-height:1.2}
+.wspanel .nheadl p{margin:5px 0 0;font-size:12.5px;line-height:1.45}
+.wspanel .nheadr{margin-left:auto;flex:none}
+.wspanel .sclose{width:36px;height:36px;border-radius:50%;padding:0;display:grid;place-items:center;
+  background:#fff8ee;color:#4a3a2e;box-shadow:0 2px 8px #8a5c2e1a}
+@media (max-width:700px){
+  .panel.wspanel{padding-right:14px}
+  .wspanel .nheadl{padding-right:46px}
+}
+.wspanel .sclose span{display:none}
+@media (max-width:700px){
+  .wspanel .nheadl h1{font-size:20px}
+  .wspanel .nheadl p{font-size:12px}
+}
+
+/* ===== المفتاح: أفقي دايماً، نفس المقاس في كل الصفحات ===== */
+.switch{width:46px;height:26px;border-radius:20px}
+.switch:after{width:20px;height:20px;top:3px;right:3px}
+.switch.off:after{right:auto;left:3px}

@@ -343,7 +343,7 @@ img{max-width:100%}
 </style>
 <link rel="stylesheet" href="/CSS/new-notes.css?v={{ av }}">
 <link rel="stylesheet" href="/CSS/new-workspaces.css?v={{ av }}">
-<link rel="stylesheet" href="/CSS/new-theme.css?v=20261224g">
+<link rel="stylesheet" href="/CSS/new-theme.css?v=20261225a">
 </head>
 <body>
 <aside class="sb">
@@ -385,7 +385,7 @@ img{max-width:100%}
   <div class="wshead"><b>Workspaces</b><a class="wsplus" href="/new/workspaces/" aria-label="Add workspace">+</a></div>
   <div class="tree">
     {% for w in tree %}
-      <a class="row{% if w.open %} on{% endif %}" href="/new/workspace/{{ w.name|urlencode }}/" title="{{ w.name }}">
+      <a class="row{% if w.open %} on{% endif %}" href="/new/workspace/{{ w.name|urlencode }}/" title="{{ w.name }}" aria-label="Workspace {{ w.name }}">
         <i class="dot {{ w.dot }}"></i><span><b>{{ w.name }}</b></span>
         {% if w.open %}<span class="chev"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{% endif %}
       </a>
@@ -462,6 +462,6 @@ img{max-width:100%}
 
 <div class="toast" id="toast"></div>
 <script src="/JS/new-workspaces.js?v={{ av }}" defer></script>
-<script src="/JS/new-theme.js?v=20261224g" defer></script>
+<script src="/JS/new-theme.js?v=20261225a" defer></script>
 </body>
 </html>

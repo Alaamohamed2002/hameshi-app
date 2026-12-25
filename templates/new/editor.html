@@ -188,6 +188,35 @@ a{color:inherit;text-decoration:none}
 
 /* ---------- alt views, preview, toast ---------- */
 .alt{flex:1;min-width:0;overflow:auto;padding:26px 40px 60px;background:#fdf7ea;font-family:'Inter',sans-serif}
+.cmore{border:0;background:transparent;color:#7a6350;font:700 14px/1 'Inter',sans-serif;
+  padding:2px 6px;border-radius:6px;cursor:pointer;letter-spacing:1px}
+.cmore:hover{background:#0000000d}
+.cmenu{position:fixed;z-index:320;background:#fffdf9;border:1px solid #e6d3b8;border-radius:12px;
+  box-shadow:0 12px 30px #0000001f;padding:6px;min-width:150px;display:flex;flex-direction:column;gap:2px}
+.cmenu[hidden]{display:none}
+.cmenu button{border:0;background:transparent;text-align:left;font:600 13px/1.2 'Inter',sans-serif;
+  color:#3a2a1e;padding:8px 10px;border-radius:8px;cursor:pointer}
+.cmenu button:hover{background:#f7e5d0}
+.cmenu button.on{background:#fdeacf;color:#b4651c}
+.cmenu .cdel{color:#a33b2a;border-top:1px solid #efe0c9;margin-top:4px;padding-top:10px}
+.tblpick .tpbar{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.tblpick .tprow{display:flex;align-items:center;gap:8px;font:600 12.5px/1 'Inter',sans-serif;color:#3a2a1e}
+.tblpick .tprow>span:first-child{min-width:56px;color:#6b5644}
+.tblpick .tpstep{width:28px;height:28px;border-radius:8px;border:1px solid #e6d3b8;background:#fffdf9;
+  font:700 15px/1 'Inter',sans-serif;color:#3a2a1e;cursor:pointer}
+.tblpick .tpnum{min-width:18px;text-align:center;font:700 13px/1 'Inter',sans-serif}
+.tblpick .tpsw{display:flex;gap:6px}
+.tblpick .tpswatch{width:22px;height:22px;border-radius:7px;border:1px solid #00000022;cursor:pointer}
+.tblpick .tpswatch.on{box-shadow:0 0 0 2px #fffdf9,0 0 0 4px #e8851f}
+.tblpick .tpgo{width:100%;height:34px;border:0;border-radius:9px;background:#e8851f;color:#fff;
+  font:700 13px/1 'Inter',sans-serif;cursor:pointer}
+.tip{position:fixed;z-index:400;background:#2b2118;color:#fff3e4;font:600 12px/1.2 'Inter',sans-serif;
+  padding:7px 10px;border-radius:9px;box-shadow:0 8px 22px #0006;opacity:0;transition:opacity .12s;pointer-events:none;
+  max-width:220px;text-align:center}
+.tools .al[aria-pressed="true"]{background:#fdeacf;color:#b4651c}
+.codesrc{display:block;width:100%;min-height:60vh;border:0;outline:0;resize:none;background:transparent;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.65;color:#3a2a1e;
+  padding:4px 0 20px;white-space:pre;overflow:auto;tab-size:2}
 .alt[hidden]{display:none}
 .li{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #f0e4d1;font-size:14.5px;line-height:1.5}
 .li .ic{width:22px;height:22px;border-radius:6px;background:#f4e6d2;color:#a8631a;display:grid;place-items:center;flex:none}
@@ -213,7 +242,7 @@ a{color:inherit;text-decoration:none}
 
 /* ---------- phone ---------- */
 @media (max-width:860px){
-  .top{height:56px;padding:0 10px;gap:8px}
+  .top{position:fixed;top:0;left:0;right:0;z-index:60;height:50px;padding:0 10px;gap:8px}
   .back{width:34px;height:34px}
   .ttl{font-size:16px;max-width:none;flex:1;min-width:0}
   .chip{font-size:11px;padding:3px 9px}
@@ -223,9 +252,15 @@ a{color:inherit;text-decoration:none}
   .btn span{display:none}
   .btn.save{width:38px}
   .gear{width:34px;height:34px;border-radius:10px}
-  .tools{height:48px;padding:0 8px;gap:2px}
+  .tools{position:fixed;top:var(--topH,50px);left:0;right:0;z-index:59;
+    height:46px;padding:0 8px;gap:4px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tools::-webkit-scrollbar{display:none}
+  .tools .tg{flex:none;display:flex;align-items:center;gap:4px}
+  .tools .sep{display:none}
+  .drawpop{left:8px!important;right:8px!important;top:auto!important;bottom:10px!important;width:auto!important}
   .sep{margin:0 4px}
-  .stage{padding:8px 8px 10px;height:calc(100% - 112px);gap:0}
+  .stage{padding:calc(var(--barsH,96px) + 4px) 8px 10px;height:100%;gap:0}
   .paper,.alt{padding:16px 14px 40px}
   .paper{overflow-x:hidden}
   .codebody{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -276,8 +311,8 @@ a{color:inherit;text-decoration:none}
       <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h10.5L19 7.5V20H5V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 4v5h7V4M8.5 20v-5.5h7V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
       <span>Save</span>
     </button>
-    <button class="gear" id="btnGear" type="button" aria-label="Note settings">
-      <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.1" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.2v2.2M12 18.6v2.2M4.8 7.9l1.9 1.1M17.3 15l1.9 1.1M4.8 16.1l1.9-1.1M17.3 9l1.9-1.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <button class="gear" id="btnGear" type="button" aria-label="Note settings" data-tip="Note settings">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4 7.4h9M17 7.4h3M4 12h3M11 12h9M4 16.6h9M17 16.6h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7.4" r="2" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="12" r="2" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="16.6" r="2" stroke="currentColor" stroke-width="1.7"/></svg>
     </button>
   </div>
 </header>
@@ -294,6 +329,12 @@ a{color:inherit;text-decoration:none}
     <button type="button" class="u" data-cmd="underline" title="Underline">U</button>
     <button type="button" class="s" data-cmd="strikeThrough" title="Strikethrough">S</button>
   </div>
+  <div class="tg">
+    <button type="button" data-act="image" title="Image"><svg viewBox="0 0 24 24" fill="none"><rect x="3.4" y="5" width="17.2" height="14" rx="2.4" stroke="currentColor" stroke-width="1.8"/><circle cx="8.6" cy="10" r="1.6" stroke="currentColor" stroke-width="1.6"/><path d="M4.4 17.4l4.6-4.4 3.4 3.2 3-2.6 4.2 3.8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-act="link" title="Link"><svg viewBox="0 0 24 24" fill="none"><path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l2.4-2.4a3.6 3.6 0 0 0-5.1-5.1L11.4 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-2.4 2.4a3.6 3.6 0 0 0 5.1 5.1l1.2-1.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button type="button" data-act="pen" id="btnPen" title="Pen"><svg viewBox="0 0 24 24" fill="none"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.7 7.3l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button type="button" data-act="note" id="btnNote" title="Important note"><svg viewBox="0 0 24 24" fill="none"><rect x="4.6" y="4" width="14.8" height="16" rx="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.6v4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1" fill="currentColor"/></svg></button>
+  </div>
   <span class="sep"></span>
   <div class="tg">
     <button type="button" class="h" data-block="h1" title="Heading 1">H1</button>
@@ -307,15 +348,11 @@ a{color:inherit;text-decoration:none}
     <button type="button" data-act="check" title="Checkbox list"><svg viewBox="0 0 24 24" fill="none"><rect x="3.4" y="4.4" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.8"/><rect x="3.4" y="13.6" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.8"/><path d="M5 7.4l1.3 1.3L9 5.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.6 7.4h8M12.6 16.6h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   </div>
   <span class="sep"></span>
-  <div class="tg">
-    <button type="button" data-act="image" title="Image"><svg viewBox="0 0 24 24" fill="none"><rect x="3.4" y="5" width="17.2" height="14" rx="2.4" stroke="currentColor" stroke-width="1.8"/><circle cx="8.6" cy="10" r="1.6" stroke="currentColor" stroke-width="1.6"/><path d="M4.4 17.4l4.6-4.4 3.4 3.2 3-2.6 4.2 3.8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
-    <button type="button" data-act="link" title="Link"><svg viewBox="0 0 24 24" fill="none"><path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l2.4-2.4a3.6 3.6 0 0 0-5.1-5.1L11.4 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-2.4 2.4a3.6 3.6 0 0 0 5.1 5.1l1.2-1.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-    <button type="button" data-act="pen" id="btnPen" title="Pen"><svg viewBox="0 0 24 24" fill="none"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.7 7.3l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-    <button type="button" data-act="note" id="btnNote" title="Important note"><svg viewBox="0 0 24 24" fill="none"><rect x="4.6" y="4" width="14.8" height="16" rx="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.6v4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1" fill="currentColor"/></svg></button>
-  </div>
   <span class="sep"></span>
   <div class="tg">
-    <button type="button" data-act="align" id="btnAlign" title="Align left"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.6h16M4 11h10M4 15.4h16M4 19.8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+    <button type="button" class="al" data-align="left" id="btnAlignL" title="Align left" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.6h16M4 11h10M4 15.4h16M4 19.8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+    <button type="button" class="al" data-align="center" id="btnAlignC" title="Align centre" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.6h16M7 11h10M4 15.4h16M7 19.8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+    <button type="button" class="al" data-align="right" id="btnAlignR" title="Align right" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.6h16M10 11h10M4 15.4h16M10 19.8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
     <button type="button" id="famTop" class="fontpick" title="Font family" aria-haspopup="listbox" aria-expanded="false"><span class="fname">Inter</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" id="sizeTop" class="fontpick sizepick" title="Font size" aria-haspopup="listbox" aria-expanded="false"><span class="fname">16px</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
@@ -323,7 +360,7 @@ a{color:inherit;text-decoration:none}
   <div class="tg morewrap">
     <button type="button" data-act="color" id="btnColor" class="norestore" title="Text colour"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.6a8.4 8.4 0 1 0 0 16.8c1.3 0 1.9-.9 1.9-1.9 0-1.4 1.1-2.2 2.4-2.2h1.6a2.5 2.5 0 0 0 2.5-2.5c0-5.6-4.5-10.2-8.4-10.2Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8.6" cy="10.4" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/><circle cx="15.6" cy="10" r="1.2" fill="currentColor"/></svg></button>
     <div class="pop colors" id="popColor" hidden></div>
-    <button type="button" data-act="hi" id="btnHi" title="Highlight"><svg viewBox="0 0 24 24" fill="none"><path d="M4.6 16.6 14 7.2l2.8 2.8-9.4 9.4H4.6v-2.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.2 8l2.8 2.8M9.4 19.4h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+    <button type="button" data-act="hi" id="btnHi" title="Highlighter" data-tip="Highlighter"><svg viewBox="0 0 24 24" fill="none"><path d="M8.2 15.6 15.4 8.4a1.8 1.8 0 0 1 2.5 0l1.7 1.7a1.8 1.8 0 0 1 0 2.5l-7.2 7.2H8.2v-4.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.2 15.6h4.2" stroke="currentColor" stroke-width="1.7"/><path d="M4.2 19.6h15.6" stroke="#E8A33D" stroke-width="2.6" stroke-linecap="round"/><path d="M17.6 7.9l-2.4-2.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
   </div>
 
   <span class="sep"></span>
@@ -360,24 +397,7 @@ a{color:inherit;text-decoration:none}
     <span class="margin" aria-hidden="true"></span>
     <section class="sheet paper" id="paper" contenteditable="true" spellcheck="false">
       <svg class="inklayer" id="inkLayer" contenteditable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
-      {% if note_html %}{{ note_html|safe }}{% elif fresh %}
-        <div class="hrow"><span class="rlogo" contenteditable="false"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="5" fill="#61dafb"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6" transform="rotate(120 32 32)"/></svg></span><h1>{{ title }}</h1></div>
-        <p><br></p>
-      {% else %}
-        <div class="hrow"><span class="rlogo" contenteditable="false"><svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="5" fill="#61dafb"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6" transform="rotate(60 32 32)"/><ellipse cx="32" cy="32" rx="26" ry="10.2" stroke="#61dafb" stroke-width="2.6" transform="rotate(120 32 32)"/></svg></span><h1>React Hooks</h1></div>
-        <p>Hooks are a new addition in React 16.8, allowing you to use state and other <mark>React</mark> features without writing a class.</p>
-        <p class="key"><span class="spark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 1.8l2.3 7.9 7.9 2.3-7.9 2.3L12 22.2l-2.3-7.9L1.8 12l7.9-2.3L12 1.8Z" fill="#e8a13c"/></svg></span>Key Hooks:</p>
-        <div class="ck"><span class="box" contenteditable="false"></span><span class="txt">useState()</span></div>
-        <div class="ck"><span class="box" contenteditable="false"></span><span class="txt">useEffect()</span></div>
-        <div class="ck"><span class="box" contenteditable="false"></span><span class="txt">useContext()</span></div>
-        <div class="code" contenteditable="false"><div class="codeh"><span class="lang">JavaScript · JSX</span><button class="copy" type="button"><svg viewBox="0 0 24 24" fill="none"><rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M15.6 8.4V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.6a2 2 0 0 0 2 2h2.4" stroke="currentColor" stroke-width="1.7"/></svg>Copy</button></div><div class="codebody"><pre class="codegutter" aria-hidden="true"></pre><code class="codearea" contenteditable="true" spellcheck="false" dir="ltr" data-ph="// write code here">import React, { useState } from 'react';
-function Counter() {
-  const [count, setCount] = useState(0);
-  return &lt;button onClick={() =&gt; setCount(count + 1)}&gt;
-    {count}&lt;/button&gt;
-}</code></div></div>
-        <div class="arrowart" contenteditable="false" aria-hidden="true"><svg viewBox="0 0 150 132" fill="none"><path d="M126 14c-3 36-24 62-54 74" stroke="#2f2a26" stroke-width="2.1" stroke-linecap="round"/><path d="M81 79.5 71 87.5l9.5 6" stroke="#2f2a26" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 30l2.6 8.6 8.6 2.6-8.6 2.6-2.6 8.6-2.6-8.6-8.6-2.6 8.6-2.6L112 30Z" fill="#e8a13c"/><path d="M134 52l1.7 5.6 5.6 1.7-5.6 1.7-1.7 5.6-1.7-5.6-5.6-1.7 5.6-1.7 1.7-5.6Z" fill="#e8a13c"/><path d="M96 14l1.3 4.3 4.3 1.3-4.3 1.3L96 25.2l-1.3-4.3-4.3-1.3 4.3-1.3L96 14Z" fill="#e8a13c"/></svg></div>
-      {% endif %}
+      {% if note_html %}{{ note_html|safe }}{% else %}<p><br></p>{% endif %}
     </section>
   </div>
 
@@ -660,13 +680,25 @@ function Counter() {
     b.addEventListener('mousedown', keep(function(){
       var a = b.dataset.act;
       if (a === 'image') { $('imgIn').click(); }
-      else if (a === 'link') { if (window.__openLink) window.__openLink(); }
-      else if (a === 'pen') { if (window.__drawToggle) window.__drawToggle(); }
+      else if (a === 'link') { return; }   /* الرابط بيتفتح من new-editor-inline.js، عشان اللمس يشتغل */
+      else if (a === 'pen') { return; }   /* القلم بيتفتح من new-editor-draw.js، عشان ما يتفتحش ويتقفل مرتين */
       else if (a === 'note') { if (window.__insertCallout) window.__insertCallout(); }
       else if (a === 'hi') { if (window.__openHighlight) window.__openHighlight(); }
-      else if (a === 'align') { alignIdx = (alignIdx + 1) % 3; cmd(ALIGN[alignIdx][0]); $('btnAlign').title = ALIGN[alignIdx][1]; }
+      else if (a === 'align') { cmd(ALIGN[alignIdx][0]); }
       else if (a === 'color') { togglePop(popColor); }
       else if (a === 'more') { togglePop($('popMore')); }
+    }));
+  });
+
+  /* ---------- محاذاة: تلات أزرار، كل واحد لاتجاه ---------- */
+  [].forEach.call(document.querySelectorAll('.tools [data-align]'), function(b){
+    b.addEventListener('mousedown', keep(function(){
+      var dir = b.dataset.align;
+      cmd(dir === 'center' ? 'justifyCenter' : (dir === 'right' ? 'justifyRight' : 'justifyLeft'));
+      [].forEach.call(document.querySelectorAll('.tools [data-align]'), function(x){
+        x.setAttribute('aria-pressed', String(x === b));
+        x.classList.toggle('on', x === b);
+      });
     }));
   });
 
@@ -690,7 +722,38 @@ function Counter() {
 
   /* ---------- selects ---------- */
   function onFam(v){ famIdx = +v; applyState(); scheduleSave(); }
-  function onSize(v){ sizeIdx = +v; applyState(); scheduleSave(); }
+  /* الحجم بيتطبق على الكلمة المحددة بس؛ لو مفيش تحديد بيتطبق على النوتة كلها */
+  function selectedRange(){
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return null;
+    var r = sel.getRangeAt(0);
+    if (r.collapsed) return null;
+    if (!paper.contains(r.commonAncestorContainer)) return null;
+    return r;
+  }
+  function onSize(v){
+    var idx = +v;
+    var r = selectedRange();
+    if (r){
+      var px = SIZES[idx] + 'px';
+      var span = document.createElement('span');
+      span.style.fontSize = px;
+      try { r.surroundContents(span); }
+      catch (e) { span.appendChild(r.extractContents()); r.insertNode(span); }
+      try {
+        var nr = document.createRange();
+        nr.selectNodeContents(span);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(nr);
+      } catch (e) {}
+      scheduleSave();
+      return;
+    }
+    sizeIdx = idx;
+    applyState();
+    scheduleSave();
+  }
   /* قائمة الخطوط بقت قايمة مخصصة: web/JS/new-editor-fonts.js */
   window.__setFam = onFam;
   window.__getFams = function(){ return FAMS; };
@@ -819,7 +882,8 @@ function Counter() {
   }
   function codeHTML(){
     return '<div class="cvh"><span>Note source · HTML</span><button type="button" id="cvCopy">Copy</button></div>' +
-      '<pre>' + esc(paper.innerHTML) + '</pre>';
+      '<textarea class="codesrc" id="codeSrc" spellcheck="false" autocapitalize="off" autocomplete="off" dir="ltr">' +
+      esc(paper.innerHTML) + '</textarea>';
   }
   function setView(v){
     view = v;
@@ -830,8 +894,22 @@ function Counter() {
     if (v === 'code'){
       var cb = $('cvCopy');
       if (cb) cb.addEventListener('click', function(){
-        try{ navigator.clipboard.writeText(paper.innerHTML); toast('Copied'); }catch(e){ toast('Copy is blocked'); }
+        var src0 = $('codeSrc');
+        try{ navigator.clipboard.writeText(src0 ? src0.value : paper.innerHTML); toast('Copied'); }catch(e){ toast('Copy is blocked'); }
       });
+      var src = $('codeSrc');
+      if (src){
+        src.addEventListener('input', function(){
+          if (src._t) clearTimeout(src._t);
+          src._t = setTimeout(function(){
+            var ink = $('inkLayer');
+            paper.innerHTML = src.value;
+            if (ink && !paper.contains(ink)) paper.insertBefore(ink, paper.firstChild);
+            if (window.__edInkLoad && window.__edInkData) window.__edInkLoad(window.__edInkData());
+            scheduleSave();
+          }, 350);
+        });
+      }
     }
   }
   [].forEach.call($('viewMode').children, function(b){
@@ -863,7 +941,74 @@ function Counter() {
   $('panelX').addEventListener('click', closePanel);
   scrim.addEventListener('click', closePanel);
 
-  /* ---------- preview ---------- */
+  /* ---------- الشريطين ثابتين فوق على طول، والورقة بتتزحلق تحتهم ---------- */
+(function pinnedBars(){
+  var root = document.documentElement;
+  var top = document.querySelector('.top'), tools = document.querySelector('.tools'), paper = document.getElementById('paper');
+  if (!top || !tools || !paper) return;
+  root.removeAttribute('data-bars');
+  function measure(){
+    root.style.setProperty('--topH', top.offsetHeight + 'px');
+    root.style.setProperty('--barsH', (top.offsetHeight + tools.offsetHeight) + 'px');
+  }
+  /* مساحة زيادة تحت الورقة عشان آخر سطر يقدر يطلع فوق الكيبورد */
+  function bottomRoom(){
+    var v = window.visualViewport;
+    var gap = v ? Math.max(0, window.innerHeight - (v.offsetTop + v.height)) : 0;
+    paper.style.paddingBottom = Math.round(40 + gap) + 'px';
+    paper.style.scrollPaddingBottom = Math.round(16 + gap) + 'px';
+  }
+  function all(){ measure(); bottomRoom(); }
+  all(); setTimeout(all, 250); setTimeout(all, 900);
+  window.addEventListener('resize', all);
+  window.addEventListener('orientationchange', function(){ setTimeout(all, 350); });
+  if (window.visualViewport){
+    window.visualViewport.addEventListener('resize', bottomRoom);
+    window.visualViewport.addEventListener('scroll', bottomRoom);
+  }
+  paper.addEventListener('focus', function(){ setTimeout(bottomRoom, 250); });
+  window.__barsState = function(){ return { hidden:false, topH: top.offsetHeight, toolsH: tools.offsetHeight, padBottom: paper.style.paddingBottom }; };
+})();
+
+/* ---------- tooltips: كل زرار في التولبار والنافبار بيقول اسمه ---------- */
+(function tips(){
+  var tip = document.createElement('div');
+  tip.className = 'tip';
+  document.body.appendChild(tip);
+  var timer = null, hideT = null;
+  function label(el){
+    return el.getAttribute('data-tip') || el.getAttribute('title') || el.getAttribute('aria-label') || '';
+  }
+  function show(el){
+    var s = label(el);
+    if (!s) return;
+    tip.textContent = s;
+    tip.style.opacity = '1';
+    var r = el.getBoundingClientRect();
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    var left = Math.min(window.innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+    var top = r.top - h - 8;
+    if (top < 8) top = r.bottom + 8;
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+  }
+  function hide(){ tip.style.opacity = '0'; if (timer){ clearTimeout(timer); timer = null; } }
+  document.addEventListener('touchstart', function(e){
+    var el = e.target.closest && e.target.closest('.top button, .top a, .tools button, .panel button');
+    if (!el) { hide(); return; }
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function(){ show(el); }, 330);
+  }, { passive: true });
+  document.addEventListener('touchend', function(){ if (hideT) clearTimeout(hideT); hideT = setTimeout(hide, 1200); }, { passive: true });
+  document.addEventListener('touchmove', hide, { passive: true });
+  document.addEventListener('mouseover', function(e){
+    var el = e.target.closest && e.target.closest('.top button, .top a, .tools button, .panel button');
+    if (el) show(el); else hide();
+  });
+  document.addEventListener('scroll', hide, true);
+})();
+
+/* ---------- preview ---------- */
   var pv = $('pv');
   $('btnPrev').addEventListener('click', function(){
     /* البريفيو بياخد نفس كلاس الورقة ونفس ستايلها، عشان الجداول والعناوين والألوان تطلع زي النوتة بالظبط */
@@ -874,6 +1019,14 @@ function Counter() {
     b.innerHTML = paper.innerHTML;
     [].forEach.call(b.querySelectorAll('[contenteditable]'), function(e){ e.removeAttribute('contenteditable'); });
     pv.hidden = false;
+    try { history.pushState({ hameshiPreview: 1 }, '', location.href); } catch (e) {}
+  });
+  /* الرجوع وأنا في البريفيو يقفل البريفيو ويرجعني للتطبيق، مش يخرج منه */
+  window.addEventListener('popstate', function (e) {
+    if (pv.hidden) return;
+    pv.hidden = true;
+    if (e && e.stopImmediatePropagation) e.stopImmediatePropagation();
+    try { history.pushState({ hameshiEditor: 1 }, '', location.href); } catch (err) {}
   });
   $('pvClose').addEventListener('click', function(){ pv.hidden = true; });
   pv.addEventListener('click', function(e){ if (e.target === pv) pv.hidden = true; });
@@ -886,6 +1039,7 @@ function Counter() {
 <script src="/JS/new-editor-focus.js?v={{ av }}" defer></script>
 <script src="/JS/new-editor-table.js?v={{ av }}" defer></script>
 <script src="/JS/new-editor-format.js?v={{ av }}" defer></script>
+<script src="/JS/highlight.min.js?v=20261225a" defer></script>
 <script src="/JS/new-editor-code.js?v={{ av }}" defer></script>
 <script src="/JS/new-editor-image.js?v={{ av }}" defer></script>
 <script src="/JS/new-editor-fonts.js?v={{ av }}" defer></script>

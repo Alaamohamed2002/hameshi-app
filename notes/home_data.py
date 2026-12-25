@@ -118,11 +118,12 @@ def home_context(user, now=None):
 
     recent = []
     for note in notes.select_related('category').order_by('-updated_at')[:4]:
-        cat = note.category.name if note.category_id else 'Uncategorised'
+        cat = note.category.name if note.category_id else ''
         recent.append({
+            'id': note.client_id,
             'title': note.title or 'Untitled note',
             'cat': cat,
-            'chip': _colour(cat, CHIPS),
+            'chip': _colour(cat, CHIPS) if cat else '',
             'ago': relative_time(note.updated_at, now),
             'tone': _colour(cat, TONES),
         })

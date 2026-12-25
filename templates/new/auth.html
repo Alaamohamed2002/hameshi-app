@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="{{ lang }}" dir="{% if lang == 'ar' %}rtl{% else %}ltr{% endif %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% if lang == 'ar' %}هامشي — {% if mode == 'signup' %}حساب جديد{% else %}دخول{% endif %}{% else %}Hameshi — {% if mode == 'signup' %}Create account{% else %}Sign in{% endif %}{% endif %}</title>
+<link rel="stylesheet" href="/assets/fonts/gf.css">
+<link rel="stylesheet" href="/assets/fonts/extra.css">
+<link rel="stylesheet" href="/CSS/new-auth.css?v={{ av }}">
+</head>
+<body>
+
+<button class="lang" type="button" onclick="location.href='?lang={% if lang == 'ar' %}en{% else %}ar{% endif %}'">{% if lang == 'ar' %}EN{% else %}ع{% endif %}</button>
+
+<div class="wrap"><main class="page{% if mode == 'signup' %} tall{% endif %}">
+  <img class="scene" src="/assets/hameshi-scene.jpg" alt="" aria-hidden="true">
+  <span class="spark a" aria-hidden="true">✦</span>
+  <span class="spark b" aria-hidden="true">✦</span>
+  <span class="spark c" aria-hidden="true">♡</span>
+
+  <div class="stack">
+  <header class="logo">
+    <svg class="book" viewBox="0 0 132 84" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="pgL" x1="10" y1="18" x2="58" y2="70" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#fff6e2"/><stop offset=".55" stop-color="#f6d9a6"/><stop offset="1" stop-color="#e0ab63"/>
+        </linearGradient>
+        <linearGradient id="pgR" x1="122" y1="18" x2="74" y2="70" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#fff6e2"/><stop offset=".55" stop-color="#f6d9a6"/><stop offset="1" stop-color="#e0ab63"/>
+        </linearGradient>
+        <linearGradient id="edge" x1="66" y1="20" x2="66" y2="76" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#c88f45"/><stop offset="1" stop-color="#8f5f2c"/>
+        </linearGradient>
+      </defs>
+      <path d="M66 22C54 12 36 9 18 13l-4 3c18-3 36 1 52 12Z" fill="#d9a45e" opacity=".55"/>
+      <path d="M66 22c12-10 30-13 48-9l4 3c-18-3-36 1-52 12Z" fill="#d9a45e" opacity=".55"/>
+      <path d="M66 24C54 14 34 11 14 16v48c20-5 40-2 52 8V24Z" fill="url(#pgL)"/>
+      <path d="M66 24C54 14 34 11 14 16v48c20-5 40-2 52 8V24Z" stroke="#c9974f" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M66 24c12-10 32-13 52-8v48c-20-5-40-2-52 8V24Z" fill="url(#pgR)"/>
+      <path d="M66 24c12-10 32-13 52-8v48c-20-5-40-2-52 8V24Z" stroke="#c9974f" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M22 28c10-1 20 1 30 5M22 36c10-1 20 1 30 5M22 44c10-1 20 1 30 5M22 52c10-1 20 1 30 5"
+            stroke="#d8ae72" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+      <path d="M110 28c-10-1-20 1-30 5M110 36c-10-1-20 1-30 5M110 44c-10-1-20 1-30 5M110 52c-10-1-20 1-30 5"
+            stroke="#d8ae72" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+      <path d="M66 22v58" stroke="url(#edge)" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M112 8l1.6 4.4L118 14l-4.4 1.6L112 20l-1.6-4.4L106 14l4.4-1.6L112 8Z" fill="#ffd79a" opacity=".9"/>
+      <path d="M20 6l1.2 3.3L24.5 10l-3.3 1.2L20 14.5l-1.2-3.3L15.5 10l3.3-1.2L20 6Z" fill="#ffd79a" opacity=".8"/>
+      <path d="M124 34l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1 1-2.6Z" fill="#ffcf8a" opacity=".7"/>
+    </svg>
+    <h1>{% if lang == 'ar' %}هامشي{% else %}Hameshi{% endif %}
+      <svg class="hrt" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-8-4.9-8-10.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 3.6C20 16.1 12 21 12 21Z"/></svg>
+    </h1>
+    <p>{% if lang == 'ar' %}نوتاتك.. على طريقتك ♡{% else %}Your Notes. Your Way ♡{% endif %}</p>
+  </header>
+
+  <section class="card">
+    {% if mode == 'signup' %}
+      <h2>{% if lang == 'ar' %}اعملي حسابك{% else %}Create your account{% endif %}</h2>
+      <p class="sub">{% if lang == 'ar' %}حساب واحد لكل نوتاتك{% else %}One account for all your notes{% endif %}</p>
+    {% else %}
+      <h2>{% if lang == 'ar' %}أهلاً بيكي تاني!{% else %}Welcome Back!{% endif %}</h2>
+      <p class="sub">{% if lang == 'ar' %}ادخلي تكمّلي من مكانك{% else %}Sign in to continue your journey{% endif %}</p>
+    {% endif %}
+
+    <form method="post" action="{% if mode == 'signup' %}/new/register/{% else %}/new/login/{% endif %}" novalidate>
+      {% csrf_token %}
+      {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+      {% if form.non_field_errors %}
+        <p class="note">{% if lang == 'ar' %}الإيميل أو كلمة السر مش مظبوطين. جرّبي تاني.{% else %}That email or password isn't right. Try again.{% endif %}</p>
+      {% endif %}
+
+      <div class="field">
+        <label class="input{% if form.username.errors %} bad{% endif %}">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.6" stroke="currentColor" stroke-width="1.7"/><path d="M4.6 20c1.4-3.5 4.1-5.3 7.4-5.3s6 1.8 7.4 5.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input id="id_username" name="username" type="email" inputmode="email" autocomplete="username" spellcheck="false"
+                 placeholder="{% if lang == 'ar' %}الإيميل{% else %}Email{% endif %}"
+                 value="{{ form.username.value|default:'' }}" required>
+        </label>
+        {% if form.username.errors %}<p class="err">{{ form.username.errors|join:" " }}</p>{% endif %}
+      </div>
+
+      {% if mode == 'signup' %}
+        <div class="field">
+          <label class="input{% if form.password1.errors %} bad{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.6" y="10" width="14.8" height="9.8" rx="2.8" stroke="currentColor" stroke-width="1.7"/><path d="M8.2 10V7.6a3.8 3.8 0 0 1 7.6 0V10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <input id="id_password1" name="password1" type="password" autocomplete="new-password"
+                   placeholder="{% if lang == 'ar' %}كلمة السر{% else %}Password{% endif %}" required>
+            <button class="eye" type="button" data-eye="id_password1" aria-label="show password">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M2.6 12S6.1 6.2 12 6.2 21.4 12 21.4 12 17.9 17.8 12 17.8 2.6 12 2.6 12Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.7"/></svg>
+            </button>
+          </label>
+          {% if form.password1.errors %}<p class="err">{{ form.password1.errors|join:" " }}</p>{% endif %}
+        </div>
+        <div class="field">
+          <label class="input{% if form.password2.errors %} bad{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.6" y="10" width="14.8" height="9.8" rx="2.8" stroke="currentColor" stroke-width="1.7"/><path d="M8.2 10V7.6a3.8 3.8 0 0 1 7.6 0V10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <input id="id_password2" name="password2" type="password" autocomplete="new-password"
+                   placeholder="{% if lang == 'ar' %}كلمة السر تاني{% else %}Confirm password{% endif %}" required>
+            <button class="eye" type="button" data-eye="id_password2" aria-label="show password">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M2.6 12S6.1 6.2 12 6.2 21.4 12 21.4 12 17.9 17.8 12 17.8 2.6 12 2.6 12Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.7"/></svg>
+            </button>
+          </label>
+          {% if form.password2.errors %}<p class="err">{{ form.password2.errors|join:" " }}</p>{% endif %}
+        </div>
+      {% else %}
+        <div class="field">
+          <label class="input{% if form.password.errors %} bad{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.6" y="10" width="14.8" height="9.8" rx="2.8" stroke="currentColor" stroke-width="1.7"/><path d="M8.2 10V7.6a3.8 3.8 0 0 1 7.6 0V10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <input id="id_password" name="password" type="password" autocomplete="current-password"
+                   placeholder="{% if lang == 'ar' %}كلمة السر{% else %}Password{% endif %}" required>
+            <button class="eye" type="button" data-eye="id_password" aria-label="show password">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M2.6 12S6.1 6.2 12 6.2 21.4 12 21.4 12 17.9 17.8 12 17.8 2.6 12 2.6 12Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.7"/></svg>
+            </button>
+          </label>
+          {% if form.password.errors %}<p class="err">{{ form.password.errors|join:" " }}</p>{% endif %}
+        </div>
+      {% endif %}
+
+      <button class="cta" type="submit">
+        {% if mode == 'signup' %}{% if lang == 'ar' %}اعملي الحساب →{% else %}Create Account →{% endif %}
+        {% else %}{% if lang == 'ar' %}دخول →{% else %}Sign In →{% endif %}{% endif %}
+      </button>
+    </form>
+
+    <p class="alt">
+      {% if mode == 'signup' %}
+        {% if lang == 'ar' %}عندك حساب؟ <a href="/new/login/">ادخلي</a>{% else %}Already have an account? <a href="/new/login/">Sign In</a>{% endif %}
+      {% else %}
+        {% if lang == 'ar' %}لسه معندكيش حساب؟ <a href="/new/register/">اعملي واحد</a>{% else %}Don't have an account? <a href="/new/register/">Sign Up</a>{% endif %}
+      {% endif %}
+    </p>
+  </section>
+  </div>
+</main></div>
+
+<script src="/JS/new-auth.js?v={{ av }}" defer></script>
+</body>
+</html>

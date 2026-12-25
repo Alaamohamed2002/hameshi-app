@@ -71,4 +71,62 @@ function setupDrawer() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupDrawer);
 else setupDrawer();
-window.addEventListener('resize', function () { if (window.innerWidth > 860) rt.removeAttribute('data-sbopen'); });
+window.addEventListener('resize', function () {
+  if (window.innerWidth > 860) document.documentElement.removeAttribute('data-sbopen');
+});
+
+/* السايد بار: مفتاح الوضع شغّال، واللوجو بيرجّع للرئيسية */
+(function sidebarExtras(){
+  var KEY = 'hameshi_prefs';
+  function getPrefs(){ try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function csrf(){ var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ''; }
+  function save(p){
+    try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
+    if (window.hameshiApplyPrefs) window.hameshiApplyPrefs(p);
+    fetch('/new/api/prefs/', { method:'POST', credentials:'same-origin',
+      headers:{ 'Content-Type':'application/json', 'X-CSRFToken':csrf(), 'X-Requested-With':'fetch' },
+      body: JSON.stringify({ prefs: p }) }).catch(function(){});
+  }
+  function paint(sw){
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    sw.setAttribute('aria-checked', dark ? 'true' : 'false');
+    sw.classList.toggle('off', !dark);
+  }
+  function init(){
+    var sw = document.querySelector('.sbfoot .switch');
+    if (sw && !sw.dataset.wired){
+      sw.dataset.wired = '1';
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-label', 'Dark mode');
+      paint(sw);
+      sw.addEventListener('click', function(){
+        var now = document.documentElement.getAttribute('data-theme') !== 'dark';
+        var p = getPrefs(); p.theme = now ? 'dark' : 'light'; save(p);
+        paint(sw);
+        var thumbs = document.querySelectorAll('.sthumb');
+        Array.prototype.forEach.call(thumbs, function (b) {
+          b.classList.toggle('on', b.getAttribute('data-theme') === p.theme);
+        });
+      });
+    }
+    var brand = document.querySelector('.sb .brand');
+    if (brand && !brand.dataset.wired){
+      brand.dataset.wired = '1';
+      brand.style.cursor = 'pointer';
+      brand.setAttribute('role', 'link');
+      brand.setAttribute('tabindex', '0');
+      brand.setAttribute('aria-label', 'Home');
+      brand.addEventListener('click', function(){ location.href = '/new/'; });
+      brand.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') location.href = '/new/'; });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+  /* أي تغيير في الوضع من صفحة الإعدادات لازم يبان على مفتاح السايد بار */
+  var applyPrev = window.hameshiApplyPrefs;
+  window.hameshiApplyPrefs = function (p) {
+    if (applyPrev) applyPrev(p);
+    var sw = document.querySelector('.sbfoot .switch');
+    if (sw) paint(sw);
+  };
+})();

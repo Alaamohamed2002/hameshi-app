@@ -155,7 +155,8 @@
   async function renderPageCanvas(scale) {
     if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
     var W = Math.round(paper.getBoundingClientRect().width);
-    var H = Math.round(Math.max(paper.offsetHeight, paper.scrollHeight));
+    /* ٢٦ بكسل زيادة تحت: آخر سطر ما يبقاش ملزوق في حافة الورقة */
+    var H = Math.round(Math.max(paper.offsetHeight, paper.scrollHeight)) + 26;
     if (!W || !H) throw new Error('empty page');
     var clone = paper.cloneNode(true);
     inlineStyles(paper, clone);
@@ -170,9 +171,48 @@
       sv.style.bottom = 'auto';
     });
     /* بلوك الكود: من غير سكرول ولا أرقام سطور (الأرقام مش هتفضل مظبوطة مع اللف) */
+    [].forEach.call(clone.querySelectorAll('.code'), function (el) {
+      el.style.overflow = 'hidden';
+      el.style.contain = 'none';
+      el.style.maxWidth = '100%';
+      el.style.height = 'auto';
+    });
     [].forEach.call(clone.querySelectorAll('.codebody'), function (el) {
-      el.style.overflow = 'visible';
-      el.style.overflowX = 'visible';
+      el.style.overflow = 'hidden';
+      el.style.overflowX = 'hidden';
+      el.style.maxWidth = '100%';
+      el.style.height = 'auto';
+      el.style.display = 'block';
+    });
+    /* كل سطر كود يلتف جوه البلوك بدل ما يطلع بره حدوده */
+    [].forEach.call(clone.querySelectorAll('.ln'), function (el) {
+      el.style.whiteSpace = 'pre-wrap';
+      el.style.wordBreak = 'break-word';
+      el.style.overflowWrap = 'anywhere';
+      el.style.width = 'auto';
+      el.style.minWidth = '0';
+      el.style.maxWidth = '100%';
+      el.style.height = 'auto';
+    });
+    [].forEach.call(clone.querySelectorAll('.ln code'), function (el) {
+      el.style.whiteSpace = 'pre-wrap';
+      el.style.wordBreak = 'break-word';
+      el.style.overflowWrap = 'anywhere';
+      el.style.width = 'auto';
+      el.style.maxWidth = '100%';
+      el.style.minWidth = '0';
+      el.style.height = 'auto';
+      el.style.display = 'block';
+    });
+    [].forEach.call(clone.querySelectorAll('.ln .n'), function (el) { el.remove(); });
+    /* الهيدر: اسم اللغة على سطر واحد */
+    [].forEach.call(clone.querySelectorAll('.codeh'), function (el) {
+      el.style.flexWrap = 'nowrap';
+      el.style.overflow = 'hidden';
+    });
+    [].forEach.call(clone.querySelectorAll('.codeh > *'), function (el) {
+      el.style.whiteSpace = 'nowrap';
+      el.style.flex = 'none';
     });
     [].forEach.call(clone.querySelectorAll('.codegutter'), function (el) { el.remove(); });
     [].forEach.call(clone.querySelectorAll('.codearea'), function (el) {
@@ -201,6 +241,13 @@
       tb.style.width = full + 'px';
       if (stb) d.style.height = Math.round(stb.offsetHeight * k) + 'px';
     });
+
+    /* مسافات أقل: البلوكات مش بتاخد فراغ زيادة، وآخر سطر فاضي بيتشال */
+    [].forEach.call(clone.querySelectorAll('p,div'), function (el) {
+      if (!el.textContent.trim() && !el.querySelector('img,svg,table,pre,.code,.icallout,.shpblock,.tblwrap')) el.remove();
+    });
+    clone.style.paddingBottom = '14px';
+    clone.style.setProperty('--rule', '10px');
 
     var root = document.createElement('div');
     root.setAttribute('dir', rtl ? 'rtl' : 'ltr');
@@ -265,7 +312,7 @@
       var tn;
       while ((tn = walk.nextNode())) {
         if (!tn.nodeValue || !tn.nodeValue.trim()) continue;
-        if (tn.parentElement && tn.parentElement.closest('.inklayer,.rm,.rz,.shpbar,.irm,.copy,.tblbar,.shpblock,.imgblock,.pblock')) continue;
+        if (tn.parentElement && tn.parentElement.closest('.inklayer,.rm,.rz,.shpbar,.irm,.copy,.tblbar,.shpblock,.imgblock,.pblock,.code')) continue;
         var rg = document.createRange();
         try { rg.selectNodeContents(tn); } catch (e) { continue; }
         var list = rg.getClientRects();
@@ -296,26 +343,46 @@
       out.sort(function (x, y) { return x - y; });
       return out;
     })();
+    /* القطع بيتحدد من بكسلات الصفحة نفسها: بننزل من آخر السطر لعند أول مكان
+       فاضي فعلاً (٤ صفوف ورا بعض من غير حبر) — كده مايتقطعش سطر ولا حرف نصّه
+       في صفحة ونصّه في التانية */
+    var bgrgb = rgbOf(paperBg()) || [253, 247, 234];
+    var darkLim = (bgrgb[0] * 0.299 + bgrgb[1] * 0.587 + bgrgb[2] * 0.114) - 45;
+    var cutCtx = cv.getContext('2d', { willReadFrequently: true });
+    var rowClean = function (y) {
+      if (y < 0 || y >= cv.height) return true;
+      var d = cutCtx.getImageData(0, y, cv.width, 1).data;
+      for (var x = 0; x < cv.width; x++) {
+        var i = x * 4;
+        if (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114 < darkLim) return false;
+      }
+      return true;
+    };
     var cuts = [0];
     while (cuts[cuts.length - 1] < cv.height - 1) {
       var start = cuts[cuts.length - 1];
       var ideal = Math.min(cv.height, start + bandPx);
       var cut = ideal;
       if (ideal < cv.height) {
-        var best = -1, bestD = Infinity;
-        for (var g = 0; g < gaps.length; g++) {
-          if (gaps[g] <= start + bandPx * 0.55 || gaps[g] > ideal) continue;
-          var d = ideal - gaps[g];
-          if (d < bestD) { bestD = d; best = gaps[g]; }
+        var floorY = Math.max(start + 1, ideal - 130);
+        var found = -1;
+        for (var y = ideal; y >= floorY; y--) {
+          if (rowClean(y) && rowClean(y + 1) && rowClean(y + 2) && rowClean(y + 3)) { found = y; break; }
         }
-        if (best > 0) cut = Math.round(best);
+        if (found > start) cut = found;
       }
       if (cut <= start) cut = ideal;
       cuts.push(cut);
     }
     var pageCount = cuts.length - 1;
     var enc = function (str) { return new TextEncoder().encode(str); };
-    var bg = rgbOf(paperBg()) || [253, 247, 234];
+    var bg = (function () {
+      try {
+        var px = cv.getContext('2d').getImageData(1, 1, 1, 1).data;
+        if (px[3] > 0) return [px[0], px[1], px[2]];
+      } catch (e) {}
+      return rgbOf(paperBg()) || [253, 247, 234];
+    })();
     var bgCmd = (bg[0] / 255).toFixed(3) + ' ' + (bg[1] / 255).toFixed(3) + ' ' + (bg[2] / 255).toFixed(3);
     var parts = [], len = 0;
     var push = function (u) { parts.push(u); len += u.length; };

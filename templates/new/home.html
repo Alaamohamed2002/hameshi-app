@@ -117,7 +117,8 @@ img{max-width:100%}
   transform:rotate(-3.2deg);transform-origin:50% 50%;
   display:flex;flex-direction:column;justify-content:center;gap:6px;
   padding:0 0 0 32px;color:#3b2a1c;
-  font-family:'Hameshi Hand','Marhey',"Baloo 2",sans-serif;font-size:25px;line-height:1.32;font-weight:400}
+  font-family:'Hameshi Hand','Marhey',"Baloo 2",sans-serif;font-size:23px;line-height:1.34;font-weight:400}
+.art .note span{white-space:nowrap;display:block}
 .art .note .hrt{width:17px;height:17px;display:inline-block;vertical-align:-2px;color:#3b2a1c}
 
 /* ---- stats ---- */
@@ -186,7 +187,7 @@ img{max-width:100%}
 .create .cta svg{width:15px;height:15px}
 
 /* ================= new note modal ================= */
-.scrim{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:24px;
+.scrim{position:fixed;inset:0;z-index:500;display:grid;place-items:center;padding:24px;
   background:#12100ecc;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .scrim[hidden]{display:none}
 .sheet{width:min(460px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;
@@ -307,7 +308,8 @@ img{max-width:100%}
   .nrow .ni{width:32px;height:32px;border-radius:10px}
   .nrow .ni svg{width:17px;height:17px}
   .nrow .t{font-size:14px}
-  .nrow .chip{display:none}
+  .nrow .chip{font-size:11px;padding:3px 8px;max-width:104px;overflow:hidden;text-overflow:ellipsis}
+  .nrow .ago{display:none}
   .nrow .ago{font-size:11.5px}
   .nrow .dots{display:none}
   .create{padding:16px 16px 18px;border-radius:18px}
@@ -321,8 +323,10 @@ img{max-width:100%}
   .art .note{width:127px;height:112px;font-size:14.5px;line-height:1.24}
 }
 @media (max-width:860px){
-  .scrim{padding:10px}
-  .sheet{width:100%;border-radius:20px}
+  .scrim{padding:0;align-items:end;place-items:end stretch}
+  .sheet{width:100%;max-width:100%;box-sizing:border-box;border-radius:22px 22px 0 0;
+    max-height:92vh;padding-bottom:env(safe-area-inset-bottom)}
+  .sbody{overflow-x:hidden}
   .sheet>header{padding:16px 18px 2px}
   .sheet>header h2{font-size:18px}
   .sheet .x{width:30px;height:30px}
@@ -339,7 +343,7 @@ img{max-width:100%}
   .papers{gap:11px}
 }
 </style>
-<link rel="stylesheet" href="/CSS/new-theme.css?v=20261224g">
+<link rel="stylesheet" href="/CSS/new-theme.css?v=20261225a">
 </head>
 <body>
 
@@ -382,7 +386,7 @@ img{max-width:100%}
   <div class="wshead"><b>Workspaces</b><a class="wsplus" href="/new/workspaces/" aria-label="Add workspace">+</a></div>
   <div class="tree">
     {% for w in d.tree %}
-      <a class="row{% if w.open %} on{% endif %}" href="/new/workspace/{{ w.name|urlencode }}/" title="{{ w.name }}">
+      <a class="row{% if w.open %} on{% endif %}" href="/new/workspace/{{ w.name|urlencode }}/" title="{{ w.name }}" aria-label="Workspace {{ w.name }}">
         <i class="dot {{ w.dot }}"></i><span><b>{{ w.name }}</b></span>
         {% if w.open %}<span class="chev"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{% endif %}
       </a>
@@ -470,8 +474,7 @@ img{max-width:100%}
         </g>
       </svg>
       <div class="note">
-        <span>Small</span>
-        <span>steps...</span>
+        <span>Small steps...</span>
         <span>Big progress <svg class="hrt" viewBox="0 0 24 24" fill="none"><path d="M12 20.4s-7.6-4.6-7.6-9.7A4.4 4.4 0 0 1 12 8.1a4.4 4.4 0 0 1 7.6 2.6c0 5.1-7.6 9.7-7.6 9.7Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></span>
       </div>
     </div>
@@ -503,16 +506,15 @@ img{max-width:100%}
     <section class="recent">
       <header>
         <h2>Your Recent Notes</h2>
-        <button class="viewall" type="button">View all <svg viewBox="0 0 24 24" fill="none"><path d="M4 12h15m0 0-5.4-5.4M19 12l-5.4 5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <a class="viewall" href="/new/notes/">View all <svg viewBox="0 0 24 24" fill="none"><path d="M4 12h15m0 0-5.4-5.4M19 12l-5.4 5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </header>
       {% for n in d.recent %}
-        <div class="nrow {{ n.tone }}">
+        <a class="nrow {{ n.tone }}" href="/new/editor/{{ n.id }}/" title="{{ n.title }}">
           <span class="ni"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.6h7.6L19 9v11.4H6V3.6Z" fill="#fff8ee"/><path d="M8.6 10h6M8.6 13h6M8.6 16h3.6" stroke="#5b8fbd" stroke-width="1.7" stroke-linecap="round"/></svg></span>
           <span class="t">{{ n.title }}</span>
-          <span class="chip {{ n.chip }}">{{ n.cat }}</span>
+          {% if n.cat %}<span class="chip {{ n.chip }}">{{ n.cat }}</span>{% endif %}
           <span class="ago">{{ n.ago }}</span>
-          <button class="dots" type="button" aria-label="Note menu"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.4" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18.6" r="1.7"/></svg></button>
-        </div>
+        </a>
       {% endfor %}
     </section>
 
@@ -557,7 +559,7 @@ img{max-width:100%}
       </div>
 
       <div class="field">
-        <span class="lab" id="labWs">Choose Workspace</span>
+        <span class="lab" id="labWs">Workspace</span>
         <div class="selwrap" data-sel="workspace">
           <button class="sel" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="labWs">
             <i class="dot {{ d.modal.workspaces.0.dot }}"></i><span class="v">{{ d.modal.workspaces.0.name }}</span>
@@ -566,21 +568,6 @@ img{max-width:100%}
           <ul class="menu" role="listbox" aria-labelledby="labWs" hidden>
             {% for w in d.modal.workspaces %}
               <li role="option" data-v="{{ w.name }}" data-dot="{{ w.dot }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"><i class="dot {{ w.dot }}"></i>{{ w.name }}</li>
-            {% endfor %}
-          </ul>
-        </div>
-      </div>
-
-      <div class="field">
-        <span class="lab" id="labCat">Choose Category</span>
-        <div class="selwrap" data-sel="category">
-          <button class="sel" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="labCat">
-            <span class="chip {{ d.modal.categories.0.chip }}">{{ d.modal.categories.0.name }}</span><span class="v"></span>
-            <svg class="chev" viewBox="0 0 24 24" fill="none"><path d="m6 9.5 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <ul class="menu" role="listbox" aria-labelledby="labCat" hidden>
-            {% for c in d.modal.categories %}
-              <li role="option" data-v="{{ c.name }}" data-chip="{{ c.chip }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"><span class="chip {{ c.chip }}">{{ c.name }}</span></li>
             {% endfor %}
           </ul>
         </div>
@@ -714,8 +701,7 @@ img{max-width:100%}
           btn.querySelector('.v').textContent = li.dataset.v;
         } else {
           var chip = btn.querySelector('.chip');
-          chip.className = 'chip ' + li.dataset.chip;
-          chip.textContent = li.dataset.v;
+          if (chip) { chip.className = 'chip ' + li.dataset.chip; chip.textContent = li.dataset.v; }
         }
         w.classList.remove('open'); menu.hidden = true;
         btn.setAttribute('aria-expanded','false');
@@ -773,7 +759,7 @@ img{max-width:100%}
   document.getElementById('nnCreate').addEventListener('click', function(){
     var title = titleIn.value.trim() || 'Untitled note';
     var ws = document.querySelector('[data-sel="workspace"] .sel .v').textContent.trim();
-    var cat = document.querySelector('[data-sel="category"] .sel .chip').textContent.trim();
+    var cat = ws;
     var paper = document.querySelector('#nnPapers .paper[aria-pressed="true"]');
     var hex = paper ? paper.dataset.hex : '#fdf3e5';
     var list = [].map.call(tags.querySelectorAll('.tag'), function(t){ return tagText(t); });
@@ -802,6 +788,6 @@ img{max-width:100%}
   });
 })();
 </script>
-<script src="/JS/new-theme.js?v=20261224g" defer></script>
+<script src="/JS/new-theme.js?v=20261225a" defer></script>
 </body>
 </html>

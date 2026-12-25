@@ -1,0 +1,13 @@
+/* هامشي — القوايم: نقط وأرقام وتشيك بوكس، ومستوى تداخل واحد. */
+
+/* الليستة على نفس سطور الورقة */
+.paper li{line-height:var(--rule)}
+.paper ul,.paper ol{margin:0 0 var(--rule);padding-left:26px}
+.paper ul li,.paper ol li{margin:0}
+
+/* مستوى واحد جوه الليستة: نقطة أصغر، ومسافة بسيطة، من غير ما تاخد سطر زيادة */
+.paper li > ul,.paper li > ol{margin:0;padding-left:24px}
+.paper ul ul{list-style-type:circle}
+
+/* التشيك بوكس المتداخل */
+.paper .ck.sub{padding-left:34px}

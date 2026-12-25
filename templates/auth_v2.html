@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="{{ lang|default:'ar' }}" dir="{% if lang == 'en' %}ltr{% else %}rtl{% endif %}" data-theme="{{ theme|default:'light' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title data-ar="هامشي — {% if mode == 'signup' %}حساب جديد{% else %}دخول{% endif %}" data-en="Hameshi — {% if mode == 'signup' %}New account{% else %}Log in{% endif %}">هامشي — {% if mode == 'signup' %}حساب جديد{% else %}دخول{% endif %}</title>
+<link rel="stylesheet" href="/assets/fonts/gf.css">
+<link rel="stylesheet" href="/assets/fonts/extra.css">
+<style>
+:root{
+  --desk:#E7DCC8; --desk2:#F1E8D7; --sheet:#FBF6EC; --ink:#221E19; --soft:#7C746A;
+  --rule:#DCCDB4; --orange:#C4712A; --bad:#B3261E;
+}
+html[data-theme="dark"]{ --desk:#14110D; --desk2:#1B1712; --sheet:#221D17; --ink:#F2E9DA; --soft:#A79C8B; --rule:#3A322A; --orange:#D9843C; --bad:#F4796B; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;min-height:100dvh;overflow-y:auto;background:
+   radial-gradient(120% 80% at 50% 0%, var(--desk2) 0%, var(--desk) 60%, color-mix(in srgb, var(--desk) 88%, #000) 100%);
+  color:var(--ink);font-family:"Cairo","IBM Plex Sans Arabic",system-ui,sans-serif;
+  display:flex;align-items:center;justify-content:center;padding:22px 20px;direction:inherit}
+.desk{width:100%;max-width:390px;display:flex;flex-direction:column;gap:14px}
+.sheet{background:var(--sheet);border-radius:20px;padding:26px 22px 22px;
+  box-shadow:0 1px 0 color-mix(in srgb, #fff 60%, transparent) inset, 0 24px 44px -18px rgba(34,30,25,.42), 0 6px 12px -6px rgba(34,30,25,.25);
+  border:1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  position:relative;overflow:hidden}
+.sheet::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;
+  background:repeating-linear-gradient(90deg, transparent 0 7px, color-mix(in srgb, var(--orange) 18%, transparent) 7px 8px);
+  opacity:.5}
+.mark{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:4px 0 4px}
+.mark b{font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
+.mark i{font-style:normal;color:var(--orange);font-size:.72rem;font-weight:700;letter-spacing:.14em}
+.tag{margin:0 0 18px;color:var(--soft);font-size:.86rem;line-height:1.7;text-wrap:balance}
+.tabs{display:flex;gap:18px;margin:0 0 18px;border-bottom:1px solid var(--rule)}
+.tab{background:none;border:0;padding:0 0 10px;font:inherit;font-size:.95rem;font-weight:700;color:var(--soft);position:relative;cursor:pointer}
+.tab[aria-selected="true"]{color:var(--ink)}
+.tab[aria-selected="true"]::after{content:"";position:absolute;inset:auto 0 -1px 0;height:2px;background:var(--orange);border-radius:2px}
+.field{margin:0 0 14px}
+.field label{display:block;font-size:.78rem;color:var(--soft);margin:0 0 3px;transition:color .18s}
+.field input{width:100%;height:40px;border:1px solid var(--rule);background:color-mix(in srgb, var(--sheet) 70%, #fff 8%);
+  font:inherit;font-size:.98rem;color:var(--ink);padding:0 12px;border-radius:10px;transition:border-color .18s, background .18s}
+.field input::placeholder{color:color-mix(in srgb, var(--soft) 62%, transparent)}
+.field input:focus{outline:0;border-color:var(--orange);background:var(--sheet)}
+.field:focus-within label{color:var(--orange)}
+.field.is-bad input{border-color:var(--bad);background:color-mix(in srgb, var(--bad) 5%, var(--sheet))}
+.field.is-bad label{color:var(--bad)}
+.msg{margin:6px 0 0;font-size:.78rem;color:var(--bad);min-height:1em}
+.cta{width:100%;height:50px;margin-top:6px;border:0;border-radius:14px;background:var(--ink);color:var(--sheet);
+  font:inherit;font-size:1rem;font-weight:800;cursor:pointer;transition:transform .12s, background .2s}
+.cta:active{transform:scale(.985)}
+.cta:hover{background:var(--orange)}
+.alt{margin:14px 0 0;text-align:center;font-size:.84rem;color:var(--soft)}
+.alt button{background:none;border:0;border-bottom:1px solid var(--orange);font:inherit;color:var(--orange);
+  font-weight:700;cursor:pointer;padding:0 0 1px;display:inline-block;white-space:nowrap;line-height:1.35}
+.hint{margin:10px 0 0;text-align:center;font-size:.74rem;color:color-mix(in srgb, var(--soft) 80%, transparent)}
+.toggle-lang{position:fixed;top:14px;right:14px;height:38px;min-width:52px;padding:0 12px;border-radius:19px;
+  border:1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  background:color-mix(in srgb, var(--sheet) 70%, transparent);color:var(--ink);
+  font:inherit;font-size:.8rem;font-weight:800;letter-spacing:.04em;display:grid;place-items:center;cursor:pointer}
+.toggle-lang:hover{color:var(--orange);border-color:var(--orange)}
+.toggle-theme{position:fixed;top:14px;left:14px;width:38px;height:38px;border-radius:50%;border:1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  background:color-mix(in srgb, var(--sheet) 70%, transparent);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+@keyframes land{
+  0%{transform:translateY(-64px) rotate(-1.8deg) scale(.985);opacity:0}
+  45%{transform:translateY(7px) rotate(.6deg) scale(1);opacity:1}
+  70%{transform:translateY(-4px) rotate(-.25deg)}
+  100%{transform:translateY(0) rotate(0)}
+}
+body.animate .sheet{animation:land .5s cubic-bezier(.2,.75,.3,1) both}
+body.freeze .sheet{animation:land .5s cubic-bezier(.2,.75,.3,1) both;animation-delay:-.13s;animation-play-state:paused}
+@media (prefers-reduced-motion: reduce){ body.animate .sheet{animation:none} }
+@media (max-height:620px){ body{align-items:flex-start;padding:12px 14px 18px} }
+@media (max-height:520px){ .mark i{font-size:.64rem} .mark b{font-size:1.16rem} .mark{margin:0 0 2px} .tag,.hint{display:none} .sheet{padding:14px 14px 12px} .mark{margin:2px 0 0} .mark b{font-size:1.34rem} .tabs{margin-bottom:10px} .tab{padding-bottom:7px;font-size:.88rem} .field{margin-bottom:8px} .field label{font-size:.72rem;margin-bottom:2px} .field input{height:36px;font-size:.95rem} .msg{margin-top:3px;font-size:.72rem} .cta{height:44px;margin-top:2px;font-size:.95rem} .alt{margin-top:8px;font-size:.78rem} }
+@media (max-height:420px){ .alt{display:none} .sheet{padding:12px 12px 10px} .field{margin-bottom:6px} .field input{height:34px} .cta{height:42px} .mark b{font-size:1.24rem} }
+
+/* Hameshi split auth redesign */
+body{background:#211a18!important;background-image:radial-gradient(ellipse at 15% 25%,#3a3525 0,transparent 38%),radial-gradient(ellipse at 90% 90%,#2b3424 0,transparent 30%)!important;padding:22px!important}
+.desk{max-width:1120px!important;min-height:min(760px,calc(100dvh - 44px));display:grid!important;grid-template-columns:1fr 1fr;align-items:stretch;gap:0!important;border:1px solid #9b755a;border-radius:24px;overflow:hidden;box-shadow:0 22px 60px #0006;background:#211a18}
+.desk:before{content:"";grid-column:1;grid-row:1;background:url('/assets/hameshi-cat.png') center bottom 8%/92% auto no-repeat,radial-gradient(ellipse at 50% 30%,#51412c,#231b18 70%);min-height:620px}
+.desk .sheet{grid-column:2;grid-row:1;align-self:center;justify-self:center;width:min(88%,430px);border-radius:19px;padding:32px 28px;background:#fff0df;color:#261f1b;border:1px solid #ead1b6;box-shadow:0 18px 50px #100a0870}
+.desk .mark{align-items:center}.desk .mark b{font-family:"Marhey","Cairo",sans-serif;font-size:2rem}.desk .mark i{color:#d77b22}
+.desk .tag{color:#88766a;text-align:center}
+.desk .tabs{border-color:#ead8c5}.desk .tab[aria-selected=true]{color:#d77b22}.desk .tab[aria-selected=true]:after{background:#e98220}
+.desk .field input{background:#fff7ee;border-color:#e7d3bf;border-radius:11px;height:46px}
+.desk .cta{background:linear-gradient(110deg,#ed982f,#e77916);color:white;border-radius:24px}
+.desk .cta:hover{filter:brightness(1.04)}
+.desk .alt,.desk .hint{color:#88766a}
+.toggle-theme,.toggle-lang{z-index:4;background:#fff0df;color:#392b23;border-color:#d7b998}
+@media(max-width:700px){body{padding:0!important}.desk{display:flex!important;min-height:100dvh;border:0;border-radius:0}.desk:before{min-height:28dvh;background-size:auto 120%;background-position:center 62%}.desk .sheet{width:calc(100% - 28px);margin:-24px auto 18px;padding:24px 20px}.toggle-theme,.toggle-lang{top:10px}}
+
+</style>
+</head>
+<body class="animate">
+<button class="toggle-theme" id="themeBtn" aria-label="الوضع الليلي" type="button">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+</button>
+<button class="toggle-lang" id="langBtn" type="button" aria-label="اللغة">
+  <span id="langBtnLabel">EN</span>
+</button>
+<div class="desk">
+  <div class="sheet" id="sheet">
+    <div class="mark"><i data-ar="دفتر" data-en="Notebook">دفتر</i><b data-ar="هامشي" data-en="Hameshi">هامشي</b></div>
+    <p class="tag" data-ar="ملاحظاتك معاك على أي جهاز." data-en="Your notes, on every device.">ملاحظاتك معاك على أي جهاز.</p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tabLogin" role="tab" aria-selected="{% if mode == 'signup' %}false{% else %}true{% endif %}" data-mode="login" type="button" data-ar="دخول" data-en="Log in">دخول</button>
+      <button class="tab" id="tabSignup" role="tab" aria-selected="{% if mode == 'signup' %}true{% else %}false{% endif %}" data-mode="signup" type="button" data-ar="حساب جديد" data-en="New account">حساب جديد</button>
+    </div>
+
+    <form method="post" id="authForm" action="{% if mode == 'signup' %}/accounts/signup/{% else %}/accounts/login/{% endif %}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next|default:'' }}">
+      <div class="field" id="fEmail">
+        <label for="id_username" data-ar="الإيميل" data-en="Email">الإيميل</label>
+        <input id="id_username" name="username" type="email" inputmode="email" autocomplete="username" dir="ltr"
+               placeholder="lolo@example.com" value="{{ form.username.value|default:'' }}" {% if form.username.errors %}aria-invalid="true"{% endif %}>
+        <p class="msg">{% for e in form.username.errors %}{{ e }}{% endfor %}</p>
+      </div>
+
+      <div id="loginFields" {% if mode == 'signup' %}hidden{% endif %}>
+        <div class="field{% if form.non_field_errors or form.password.errors %} is-bad{% endif %}" id="fPass">
+          <label for="id_password" data-ar="كلمة السر" data-en="Password">كلمة السر</label>
+          <input id="id_password" name="password" type="password" autocomplete="current-password" placeholder="••••••••">
+          <p class="msg" id="passMsg">{% if form.non_field_errors %}<span data-ar="كلمة السر مش مظبوطة. جرّبي تاني." data-en="That password is not right. Try again.">كلمة السر مش مظبوطة. جرّبي تاني.</span>{% endif %}{% for e in form.password.errors %}{{ e }}{% endfor %}</p>
+        </div>
+      </div>
+
+      <div id="signupFields" {% if mode != 'signup' %}hidden{% endif %}>
+        <div class="field">
+          <label for="id_password1" data-ar="كلمة السر" data-en="Password">كلمة السر</label>
+          <input id="id_password1" name="password1" type="password" autocomplete="new-password" placeholder="٨ حروف على الأقل" data-ph-ar="٨ حروف على الأقل" data-ph-en="8 characters at least">
+          <p class="msg">{% for e in form.password1.errors %}{{ e }}{% endfor %}</p>
+        </div>
+        <div class="field">
+          <label for="id_password2" data-ar="كلمة السر تاني" data-en="Password again">كلمة السر تاني</label>
+          <input id="id_password2" name="password2" type="password" autocomplete="new-password" placeholder="اكتبيها تاني" data-ph-ar="اكتبيها تاني" data-ph-en="Type it again">
+          <p class="msg">{% for e in form.password2.errors %}{{ e }}{% endfor %}</p>
+        </div>
+      </div>
+
+      <button class="cta" type="submit" id="cta" data-ar="{% if mode == 'signup' %}اعملي الحساب{% else %}دخول{% endif %}" data-en="{% if mode == 'signup' %}Create account{% else %}Log in{% endif %}">{% if mode == 'signup' %}اعملي الحساب{% else %}دخول{% endif %}</button>
+    </form>
+
+    <p class="alt">
+      <span id="altText" data-ar="{% if mode == 'signup' %}عندك حساب؟{% else %}لسه معندكيش حساب؟{% endif %}" data-en="{% if mode == 'signup' %}Already have one?{% else %}No account yet?{% endif %}">{% if mode == 'signup' %}عندك حساب؟{% else %}لسه معندكيش حساب؟{% endif %}</span>
+      <button type="button" id="altBtn" data-mode="{% if mode == 'signup' %}login{% else %}signup{% endif %}" data-ar="{% if mode == 'signup' %}ادخلي{% else %}اعملي واحد{% endif %}" data-en="{% if mode == 'signup' %}Log in{% else %}Create one{% endif %}">{% if mode == 'signup' %}ادخلي{% else %}اعملي واحد{% endif %}</button>
+    </p>
+    <p class="hint" data-ar="كلمة السر بتاعتك لوحدك. محدش بيشوف ملاحظاتك." data-en="Your password stays yours. Nobody sees your notes.">كلمة السر بتاعتك لوحدك. محدش بيشوف ملاحظاتك.</p>
+  </div>
+</div>
+<script>
+(function(){
+  var body=document.body;
+  try{ if(sessionStorage.getItem('hameshi.auth.landed')) body.classList.remove('animate'); }catch(e){}
+  setTimeout(function(){ try{ sessionStorage.setItem('hameshi.auth.landed','1'); }catch(e){} body.classList.remove('animate'); }, 620);
+
+  var theme=localStorage.getItem('hameshi.theme');
+  if(theme) document.documentElement.setAttribute('data-theme',theme);
+  document.getElementById('themeBtn').addEventListener('click',function(){
+    var cur=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+    document.documentElement.setAttribute('data-theme',cur);
+    try{ localStorage.setItem('hameshi.theme',cur); }catch(e){}
+  });
+
+  var lang=document.documentElement.getAttribute('lang')==='en'?'en':'ar';
+  function applyLang(l){
+    document.documentElement.setAttribute('lang',l);
+    document.documentElement.setAttribute('dir', l==='en'?'ltr':'rtl');
+    document.querySelectorAll('[data-ar][data-en]').forEach(function(el){
+      el.textContent = l==='en' ? el.getAttribute('data-en') : el.getAttribute('data-ar');
+    });
+    document.querySelectorAll('[data-ph-ar][data-ph-en]').forEach(function(el){
+      el.setAttribute('placeholder', l==='en' ? el.getAttribute('data-ph-en') : el.getAttribute('data-ph-ar'));
+    });
+  }
+  applyLang(lang);
+  var TXT={
+    ar:{login:'دخول',signup:'اعملي الحساب',altToSignup:'لسه معندكيش حساب؟',altToLogin:'عندك حساب؟',btnSignup:'اعملي واحد',btnLogin:'ادخلي'},
+    en:{login:'Log in',signup:'Create account',altToSignup:'No account yet?',altToLogin:'Already have one?',btnSignup:'Create one',btnLogin:'Log in'}
+  };
+  var langBtn=document.getElementById('langBtn'), langBtnLabel=document.getElementById('langBtnLabel');
+  if(langBtnLabel) langBtnLabel.textContent = lang==='en' ? 'ع' : 'EN';
+  // keep the auth page in the same language she picked inside the app
+  try{
+    var stored=localStorage.getItem('hameshi.lang');
+    if(stored && stored!==lang && !sessionStorage.getItem('hameshi.lang.synced')){
+      sessionStorage.setItem('hameshi.lang.synced','1');
+      document.cookie='hameshi_lang='+stored+';path=/;max-age=31536000';
+      location.reload();
+    }
+  }catch(e){}
+  if(langBtn) langBtn.addEventListener('click',function(){
+    var next=lang==='en'?'ar':'en';
+    document.cookie='hameshi_lang='+next+';path=/;max-age=31536000';
+    try{ localStorage.setItem('hameshi.lang',next); }catch(e){}
+    location.reload();
+  });
+
+  var form=document.getElementById('authForm');
+  var tabs=[document.getElementById('tabLogin'),document.getElementById('tabSignup')];
+  var loginFields=document.getElementById('loginFields'), signupFields=document.getElementById('signupFields');
+  var cta=document.getElementById('cta'), altText=document.getElementById('altText'), altBtn=document.getElementById('altBtn');
+  var email=document.getElementById('id_username');
+
+  function setMode(mode){
+    var login=mode!=='signup';
+    form.action=login?'/accounts/login/':'/accounts/signup/';
+    loginFields.hidden=!login; signupFields.hidden=login;
+    tabs[0].setAttribute('aria-selected',login?'true':'false');
+    tabs[1].setAttribute('aria-selected',login?'false':'true');
+    var T=TXT[lang]||TXT.ar;
+    cta.textContent=login?T.login:T.signup;
+    altText.textContent=login?T.altToSignup:T.altToLogin;
+    altBtn.textContent=login?T.btnSignup:T.btnLogin;
+    altBtn.dataset.mode=login?'signup':'login';
+    // carry what she typed across the switch
+    if(!login){
+      var p=document.getElementById('id_password');
+      var p1=document.getElementById('id_password1'), p2=document.getElementById('id_password2');
+      if(p.value && !p1.value){ p1.value=p.value; p2.value=p.value; }
+    } else {
+      var q=document.getElementById('id_password1');
+      var q1=document.getElementById('id_password');
+      if(q.value && !q1.value) q1.value=q.value;
+    }
+    var first=login?document.getElementById('id_password'):document.getElementById('id_password1');
+    if(email.value) first.focus({preventScroll:true});
+  }
+  tabs.forEach(function(t){ t.addEventListener('click',function(){ setMode(t.dataset.mode); }); });
+  altBtn.addEventListener('click',function(){ setMode(altBtn.dataset.mode); });
+  document.querySelectorAll('.field input').forEach(function(inp){
+    inp.addEventListener('input',function(){ var f=inp.closest('.field'); if(f){ f.classList.remove('is-bad'); var m=f.querySelector('.msg'); if(m) m.textContent=''; } });
+  });
+})();
+</script>
+</body></html>

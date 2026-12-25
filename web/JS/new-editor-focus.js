@@ -35,8 +35,9 @@
     } catch (e) { /* متصفح قديم: التركيز لوحده كفاية */ }
   }
 
-  var CONTROLS = '.tools button:not(.fontpick):not(.norestore), .tools [data-cmd], .tools [data-block], ' +
-                 '.panel button:not(.fontpick), .panel .dot, .pops button';
+  /* اللي محتاج التحديد بس هو اللي بيرجّع المؤشر. أي زرار تاني في التولبار أو النافبار
+     ما يفتحش الكيبورد ولا يرجّع التركيز للورقة. */
+  var CONTROLS = '.tools [data-cmd], .tools [data-block], .tools .fontpick, .panel .dot';
   function afterControl(e) {
     var t = e.target;
     if (!t || !t.closest || !t.closest(CONTROLS) || !hadFocus) return;
@@ -62,6 +63,8 @@
     if (sel && !sel.isCollapsed) return;
     var r = caretRect();
     if (!r) return;
+    /* مستطيل فاضي معناه إن المتصفح مش عارف مكان المؤشر: ما نحركش الورقة */
+    if (!r.width && !r.height && !r.top) return;
     var vv = window.visualViewport;
     var viewTop = vv ? vv.offsetTop : 0;
     var viewH = vv ? vv.height : window.innerHeight;

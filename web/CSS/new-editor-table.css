@@ -1,0 +1,56 @@
+/* هامشي — جداول الورقة. نفس ورق المحرر: خطوط رفيعة، بدون خلفية، نفس الحبر. */
+.paper table{border-collapse:collapse;width:100%;margin:0;table-layout:fixed;
+  border:1px solid #d9c5a5}
+.paper table td,.paper table th{border:1px solid #e0d2bb;padding:6px 10px;vertical-align:top;
+  min-width:60px;line-height:var(--rule);word-break:break-word;
+  /* خلفية بلون الورقة: خطوط الورق ما بتبانش ورا كلام الجدول */
+  background-color:var(--paper-bg,#fdf7ea)}
+.paper table th{font-weight:700;
+  background-image:linear-gradient(rgba(239,131,23,.09),rgba(239,131,23,.09))}
+.paper.dark table td,.paper.dark table th{border-color:#4a423a}
+.paper.dark table th{background-image:linear-gradient(rgba(239,131,23,.16),rgba(239,131,23,.16))}
+.paper table td:focus,.paper table th:focus{outline:2px solid rgba(239,131,23,.45);outline-offset:-2px}
+/* شريط الجدول: سطر تحت التولبار، بياخد مكانه في الصفحة — مش بيغطي أي كلام على الورقة */
+.tbar{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  background:#f7e5d0;border-bottom:1px solid #eedcc6;padding:6px 14px}
+.tbar[hidden]{display:none}
+.tbar button{border:1px solid #e6d3b8;background:#fffdf9;color:#5b4a3a;font:inherit;font-size:13px;
+  font-weight:600;padding:5px 10px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.tbar button:hover{background:#fff}
+.tbar .del{color:#b3261e}
+@media (max-width:860px){
+  .tbar{padding:6px 8px;gap:5px}
+  .tbar button{font-size:12.5px;padding:5px 8px}
+}
+
+/* الموبايل: الأعمدة بعرض مقروء والجدول بيتحرك بالعرض جوه صندوقه */
+@media (max-width:860px){
+  .paper .tblwrap table{table-layout:auto;width:max-content;min-width:100%}
+  .paper .tblwrap th{white-space:nowrap}
+  .paper .tblwrap td,.paper .tblwrap th{min-width:150px}
+}
+/* اختيار عدد الصفوف والأعمدة */
+.tblpick{position:fixed;z-index:160;background:#fffdf9;border:1px solid #e6d3b8;border-radius:14px;
+  box-shadow:0 18px 40px #7a4d1f33;padding:12px 14px;min-width:220px}
+.tblpick[hidden]{display:none}
+.tblpick .tprow{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13.5px;font-weight:600;color:#3a2a1e}
+.tblpick .tprow span{flex:1}
+.tblpick .tprow b{min-width:22px;text-align:center;font-size:14px}
+.tblpick .tprow button{width:30px;height:30px;border-radius:9px;border:1px solid #e6d3b8;background:#fffdf9;
+  font:inherit;font-size:15px;font-weight:700;color:#3a2a1e;cursor:pointer;line-height:1}
+.tblpick .tprow button:hover{background:#f7e9d6}
+.tblpick .tpgo{width:100%;height:36px;border:0;border-radius:10px;background:#e8851f;color:#fff;
+  font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+
+/* الجدول بيقعد على طبقة بلون الورقة: خطوط الورق بتقف عند حدود الجدول ومبتتقابلش مع حدوده */
+.paper .tblwrap{background-color:var(--paper-bg,#fdf7ea)}
+/* شبكة اختيار الصفوف والأعمدة */
+.tblpick{position:fixed;z-index:160;background:#fffdf9;border:1px solid #e6d3b8;border-radius:14px;
+  box-shadow:0 18px 40px #7a4d1f33;padding:12px}
+.tblpick[hidden]{display:none}
+.tpgrid{display:grid;grid-template-columns:repeat(8,24px);gap:4px}
+.tpgrid button{width:24px;height:24px;padding:0;border:1px solid #e0d2bb;border-radius:5px;
+  background:#fffdf9;cursor:pointer}
+.tpgrid button.on{background:#f6d9b3;border-color:#e8a13c}
+.tplab{margin-top:8px;text-align:center;font-size:12.5px;font-weight:700;color:#5b4a3a}
+@media (max-width:860px){ .tpgrid{grid-template-columns:repeat(8,30px);gap:5px} .tpgrid button{width:30px;height:30px} }

@@ -1,0 +1,271 @@
+/* هامشي — بلوكات المحرر: الكود، الصورة، الجدول العريض، وقائمة الخطوط. */
+
+/* ---------- بلوك الكود ---------- */
+.codebody{display:flex;align-items:flex-start;padding:10px 0 12px;overflow-x:hidden;overscroll-behavior-x:contain}
+.codegutter{flex:none;margin:0;padding:0 10px 0 14px;color:#6b6b7a;text-align:right;white-space:pre;
+  user-select:none;-webkit-user-select:none;font:inherit;font-size:13px;line-height:1.65;
+  position:sticky;left:0;background:#26262b;z-index:1}
+.codearea{flex:1 1 auto;min-width:0;display:block;margin:0;padding:0 16px 0 2px;white-space:pre-wrap;overflow-wrap:anywhere;outline:0;
+  font:inherit;font-size:13px;line-height:1.65;color:#d7d3e3;min-height:1.65em;tab-size:2;
+  -webkit-user-select:text;user-select:text}
+.codearea:empty::before{content:attr(data-ph);color:#6b6b7a;font-style:italic}
+.codearea .k{color:#c792ea}
+.codearea .s{color:#c3e88d}
+.codearea .f{color:#82aaff}
+.codearea .p{color:#a6accd}
+.codearea .num{color:#f78c6c}
+.codearea .c{color:#6b6f8a}
+.codeh .copy.done{background:#2f6b3f;border-color:#3f8551}
+
+/* ---------- الصورة ---------- */
+.paper .imgblock{display:flex;align-items:flex-start;position:relative;margin:0 0 var(--rule);max-width:100%}
+.paper .imgwrap{position:relative;display:inline-block;line-height:0;max-width:100%}
+.paper .imgblock img{margin:0;display:block;max-width:100%;border-radius:10px;
+  box-shadow:0 8px 20px -14px rgba(0,0,0,.55)}
+.paper .imgwrap .rz{position:absolute;inset-inline-end:6px;bottom:6px;width:26px;height:26px;border-radius:8px;
+  background:rgba(29,26,22,.62);cursor:nwse-resize;touch-action:none;display:grid;place-items:center}
+.paper .imgwrap .rz::before{content:'';width:10px;height:10px;border-inline-start:2px solid #F2E9DA;
+  border-block-end:2px solid #F2E9DA;transform:translate(-1px,-1px)}
+.paper .imgwrap .rm{position:absolute;inset-inline-end:6px;top:6px;width:22px;height:22px;border-radius:99px;
+  background:rgba(29,26,22,.62);color:#F2E9DA;display:grid;place-items:center;
+  font:600 15px/1 system-ui,sans-serif;cursor:pointer;line-height:1;user-select:none;-webkit-user-select:none}
+.paper .imgwrap .rm:hover,.paper .imgwrap .rz:hover{background:rgba(29,26,22,.82)}
+
+/* ---------- الجدول العريض ---------- */
+.paper .tblwrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:0 0 var(--rule)}
+.paper .tblwrap table{margin:0}
+
+/* ---------- قائمة الخطوط في التولبار ---------- */
+.tools #famTop{max-width:150px}
+
+/* ---------- إصلاح: البوب-أب الملوّن كان بيفضل ظاهر ---------- */
+.pop[hidden],.pop.colors[hidden]{display:none}
+
+/* ---------- فاصل أرقام الأسطر في الوضع الغامق ---------- */
+.paper.dark .codegutter{background:#26262b}
+
+/* ---------- عمود الصفحة: توب بار / تولبار / شريط الجدول / الورقة ---------- */
+body{display:flex;flex-direction:column;height:100%}
+.top,.tools,.tbar{flex:none}
+.stage{flex:1 1 auto;height:auto;min-height:0}
+
+/* ---------- قائمة الخطوط ---------- */
+.tools .fontpick,.fontpick{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;
+  cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:#3a2a1e;padding:0 5px;
+  width:auto;min-width:0;height:32px;max-width:168px;flex:none;white-space:nowrap;
+  justify-content:flex-start}
+.tools .tg:has(.fontpick){gap:0}
+.fontpick .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fontpick .fchev{width:12px;height:12px;flex:none;opacity:.72}
+.psel.fontpick{width:auto;max-width:100%;justify-content:flex-start;background:#fffdf9;
+  border:1px solid #e6d3b8;border-radius:10px;height:40px;padding:0 12px;font-size:13.5px;gap:6px}
+.psel.fontpick .fchev{width:14px;height:14px}
+.fontpop{position:fixed;z-index:150;background:#fffdf9;border:1px solid #e6d3b8;border-radius:12px;
+  box-shadow:0 18px 40px #7a4d1f33;padding:6px;max-height:min(62vh,440px);overflow:auto;
+  -webkit-overflow-scrolling:touch}
+.fontpop[hidden]{display:none}
+.fontpop .frow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  padding:9px 12px;border:0;background:transparent;border-radius:9px;font-size:18px;line-height:1.35;
+  cursor:pointer;white-space:nowrap;text-align:left;color:#2a1d14}
+.fontpop .frow:hover{background:#f7e9d6}
+.fontpop .frow.on{background:#fbe6c9}
+.fontpop .frow .tick{font-size:12px;color:#c26a12;opacity:0}
+.fontpop .frow.on .tick{opacity:1}
+@media (max-width:860px){ .fontpick{max-width:132px} .tools .fontpick{height:32px} .fontpop .frow{font-size:17px;padding:10px 12px} }
+.fontpick.sizepick{font-variant-numeric:tabular-nums}
+.prow .szv.fontpick{min-width:0;border:1px solid #e6d3b8;background:#fffdf9;border-radius:9px;
+  height:32px;padding:0 8px;font-size:12.5px;font-weight:700;color:#3a2a1e;gap:4px}
+.prow .szv.fontpick .fchev{width:12px;height:12px}
+@media (max-width:860px){ .fontpick.sizepick{max-width:96px} }
+.fontpop .frow .fname{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fontpop .frow .fsample{margin-inline-start:auto;font-size:16px;color:#8b7767}
+.fontpop .frow .tick{flex:none}
+
+/* ---------- مستويات العناوين: تدرّج واضح في المقاس واللون ---------- */
+.paper h1{font-size:1.9em;font-weight:800;letter-spacing:-.3px;color:#a8441f;line-height:1.22;margin:0 0 4px}
+.paper h2{font-size:1.45em;font-weight:700;letter-spacing:-.2px;color:#c26a12;line-height:1.28;margin:0 0 4px}
+.paper h3{font-size:1.15em;font-weight:700;color:#4b6b52;line-height:1.3;margin:0 0 2px}
+.paper.dark h1{color:#f2a172}
+.paper.dark h2{color:#f0bd72}
+.paper.dark h3{color:#a9cfae}
+/* عنوان النوتة فوق الورقة يفضل بحبر الورقة مهما كان مستوى العناوين */
+.paper .hrow h1{color:inherit;font-size:2em;font-weight:800;letter-spacing:-.3px}
+
+/* ---------- لينك / هايليت ---------- */
+.linkpop{position:fixed;z-index:160;background:#fffdf9;border:1px solid #e6d3b8;border-radius:12px;
+  box-shadow:0 18px 40px #7a4d1f33;padding:10px;display:flex;flex-direction:column;gap:8px}
+.linkpop[hidden]{display:none}
+.linkpop .lk{height:38px;border:1px solid #e6d3b8;border-radius:9px;padding:0 10px;font:inherit;
+  font-size:14px;color:#2a1d14;background:#fff;outline:0;width:100%}
+.linkpop .lk:focus{border-color:#e8a13c;box-shadow:0 0 0 3px #e9822022}
+.linkpop .lkrow{display:flex;gap:8px}
+.linkpop button{flex:1;height:34px;border-radius:9px;border:1px solid #e6d3b8;background:#fffdf9;
+  font:inherit;font-size:13px;font-weight:700;color:#3a2a1e;cursor:pointer}
+.linkpop .lkgo{background:#e8851f;border-color:#e8851f;color:#fff}
+.linkpop .lkrm{color:#b3261e}
+.hipop{position:fixed;z-index:160;background:#fffdf9;border:1px solid #e6d3b8;border-radius:12px;
+  box-shadow:0 18px 40px #7a4d1f33;padding:8px;display:flex;gap:8px;align-items:center}
+.hipop[hidden]{display:none}
+.hipop button{width:26px;height:26px;border-radius:7px;border:1px solid #dfc9aa;cursor:pointer;padding:0}
+.hipop button.none{width:auto;padding:0 10px;font:inherit;font-size:12px;font-weight:700;color:#5b4a3a;background:#fffdf9}
+.tools #btnColor{position:relative}
+.tools #btnColor::after{content:"";position:absolute;left:7px;right:7px;bottom:3px;height:3px;border-radius:2px;
+  background:var(--inkdot,#241c17)}
+.paper a{color:#b4651c;text-decoration:underline}
+.paper.dark a{color:#f0bd72}
+
+/* ---------- لوحة إعدادات النوتة على الموبايل: شيت بيطلع من تحت وبياخد طول محتواه ---------- */
+@media (max-width:860px){
+  .panel{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:78vh;
+    border-radius:20px 20px 0 0;transform:translateY(102%);transition:transform .24s ease;
+    padding:14px 18px 18px;overflow:auto}
+  .panel.open{transform:none}
+  .panel::before{content:"";display:block;width:42px;height:4px;border-radius:99px;background:#e3cfb6;
+    margin:0 auto 10px}
+}
+
+/* ---------- الرسم: طبقة الحبر فوق خطوط الورقة وتحت الكلام ---------- */
+.inklayer{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;
+  z-index:-1;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none}
+.inklayer path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.92}
+.paper.drawing{cursor:crosshair;user-select:none;-webkit-user-select:none;touch-action:none}
+.paper.drawing .inklayer{pointer-events:auto}
+#pvBody{position:relative;isolation:isolate}
+
+/* الشريط اللي بيطلع مع القلم */
+.drawpop{position:fixed;z-index:170;background:#fffdf9;border:1px solid #e6d3b8;border-radius:14px;
+  box-shadow:0 18px 40px #6b4a2026;padding:12px 14px 14px;font-family:'Inter','Cairo',sans-serif}
+.drawpop[hidden]{display:none}
+.drawhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.drawhead b{font-size:13px;font-weight:800;color:#3a2a1e}
+.drawacts{display:inline-flex;align-items:center;gap:6px}
+.drawpop .ddone{background:#e8851f;color:#fff;border:0;border-radius:999px;padding:5px 12px;
+  font:600 12px/1 'Inter',sans-serif;cursor:pointer}
+.drawpop .dclose{width:26px;height:26px;border:0;background:transparent;color:#7a6350;cursor:pointer;
+  border-radius:50%;display:grid;place-items:center}
+.drawpop .dclose:hover{background:#0000000d}
+.drawpop .dclose svg{width:14px;height:14px}
+.drawpop .drow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.drawpop .dlab{font-size:11.5px;font-weight:700;color:#6b5644;min-width:46px}
+.drawpop .dw,.drawpop .dc{display:flex;align-items:center;gap:8px}
+.drawpop .dw button{width:30px;height:30px;border-radius:9px;border:1px solid #e2cfb4;background:#fffdf9;
+  display:grid;place-items:center;cursor:pointer}
+.drawpop .dw button i{display:block;width:var(--d);height:var(--d);border-radius:999px;background:#5b4a3a}
+.drawpop .dw button.on{background:#fdeacf;border-color:#e8851f}
+.drawpop .dw button.on i{background:#e8851f}
+.drawpop .dc button{width:24px;height:24px;border-radius:999px;border:1px solid #00000022;cursor:pointer;
+  box-shadow:inset 0 0 0 1px #ffffff59}
+.drawpop .dc button.on{box-shadow:0 0 0 2px #fffdf9,0 0 0 4px #e8851f}
+.drawpop .ders,.drawpop .dpen{border:1px solid #e2cfb4;background:#fffdf9;color:#3a2a1e;border-radius:999px;
+  padding:6px 14px;font:600 12px/1 'Inter',sans-serif;cursor:pointer}
+.drawpop .dhint{margin:2px 0 8px;font-size:12px;line-height:1.5;color:#6b5644}
+
+/* ---------- ملحوظة مهمة ---------- */
+.icallout{position:relative;display:flex;align-items:stretch;gap:10px;margin:0 0 var(--rule,28px);
+  padding:10px 14px;border-radius:12px;background:#fdf0d5;box-shadow:inset 0 0 0 1px #e8a13c42}
+.paper.dark .icallout{background:#3a3128;box-shadow:inset 0 0 0 1px #6b5a3a}
+.icallout .imk{flex:none;width:4px;border-radius:99px;background:#e8851f;margin:3px 0}
+.icallout .ibody{flex:1;min-width:0;min-height:var(--rule,28px);line-height:var(--rule,28px);outline:0;position:relative}
+.icallout .ibody.is-empty::before{content:attr(data-ph);position:absolute;inset-inline-start:0;top:0;
+  color:#b09a83;pointer-events:none}
+.paper.dark .icallout .ibody.is-empty::before{color:#8f7a63}
+.icallout .irm{position:absolute;inset-inline-end:6px;top:6px;width:22px;height:22px;border:0;border-radius:50%;
+  background:transparent;color:#a8631a;cursor:pointer;opacity:.45;display:grid;place-items:center;padding:0}
+.icallout .irm svg{width:13px;height:13px}
+.icallout:hover .irm{opacity:1}
+
+/* ---------- كارت PDF جوه النوتة ---------- */
+.pdfcard{display:flex;align-items:center;gap:12px;margin:0 0 var(--rule,28px);padding:10px 12px;
+  background:#fdf0d5;border:1px solid #e8a13c59;border-radius:10px;cursor:pointer}
+.paper.dark .pdfcard{background:#3a3128;border-color:#6b5a3a}
+.pdfcard .pdfic{flex:none;width:34px;height:40px;border-radius:6px;background:#e8851f;color:#fff;
+  display:grid;place-items:center;font:700 11px/1 'Inter',sans-serif;letter-spacing:.04em}
+.pdfcard .pdfmeta{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.pdfcard .pdfmeta b{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:ltr;text-align:start}
+.pdfcard .pdfmeta small{font-size:.74rem;opacity:.65}
+.pdfcard .pdfopen{flex:none;font-size:12.5px;font-weight:700;color:#a8631a}
+.pdfcard .pdfrm{flex:none;width:22px;height:22px;border:0;border-radius:50%;background:#00000010;color:#5b4a3a;
+  cursor:pointer;display:grid;place-items:center;padding:0}
+.pdfcard .pdfrm svg{width:12px;height:12px}
+
+/* ---------- عرض القايمة: مخطط النوتة ---------- */
+.li-list{padding:4px 2px 12px;display:flex;flex-direction:column;gap:2px}
+.oli{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:11px;min-width:0}
+.oli:hover{background:#00000006}
+.oli .oi{flex:none;width:27px;height:27px;border-radius:9px;display:grid;place-items:center;
+  background:#fbe6c9;color:#a8631a}
+.oli .oi svg{width:15px;height:15px}
+.oli .ot{flex:1;min-width:0;font-size:14px;line-height:1.5;color:#3a2a1e;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oli .ok{flex:none;font-size:11px;font-weight:600;color:#a38d78;letter-spacing:.2px}
+.oli .onone{color:#c4b3a0;font-style:normal}
+.oli.k-title .ot{font-weight:800;font-size:15.5px;color:#2b1d13}
+.oli.k-title .oi{background:#fbe6c9;color:#c26a12}
+.oli.k-h1 .ot{font-weight:800;font-size:15px;color:#a8441f}
+.oli.k-h2 .ot{font-weight:700;font-size:14.5px;color:#c26a12}
+.oli.k-h3 .ot{font-weight:700;font-size:14px;color:#4b6b52}
+.oli.k-code .oi{background:#2f2f36;color:#e7e3f0}
+.oli.k-code .ot{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#5b4a3a;background:none}
+.oli.k-callout .oi{background:#fdf0d5;color:#a8631a}
+.oli.k-check.done .ot{text-decoration:line-through;color:#a38d78}
+.oli.k-pdf .oi{background:#f6d9bd;color:#a8441f}
+.li-empty{padding:28px 12px;text-align:center;color:#a38d78;font-size:13.5px}
+@media (max-width:860px){
+  .oli{padding:9px 8px;gap:9px}
+  .oli .ok{display:none}
+  .oli .ot{font-size:13.5px}
+}
+
+/* ---------- فهرس العناصر المدرجة (عرض القايمة) ---------- */
+#alt .li-list{padding:4px 2px 12px;display:flex;flex-direction:column;gap:2px}
+#alt .oli{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:11px;min-width:0;width:100%;
+  border:0;background:none;font:inherit;text-align:start;cursor:pointer}
+#alt .oli:hover{background:#00000008}
+#alt .oli .oi{flex:none;width:27px;height:27px;border-radius:9px;display:grid;place-items:center;
+  background:#fbe6c9;color:#a8631a}
+#alt .oli .oi svg{width:15px;height:15px}
+#alt .oli .ot{flex:1;min-width:0;font-size:14px;line-height:1.5;color:#3a2a1e;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#alt .oli .ok{flex:none;font-size:11px;font-weight:600;color:#a38d78;letter-spacing:.2px}
+#alt .oli.k-callout .oi{background:#f7ddd6;color:#9c4436;position:relative}
+#alt .oli.k-callout .oi::after{content:"";position:absolute;top:-1px;right:-1px;width:7px;height:7px;
+  border-radius:99px;background:#b3453a;box-shadow:0 0 0 2px #fdf7ea}
+#alt .oli.k-callout .ot{font-weight:600;color:#7d3529}
+#alt .oli.k-code .oi{background:#2f2f36;color:#e7e3f0}
+#alt .oli.k-code .ot{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#5b4a3a}
+#alt .li-empty{padding:28px 12px;text-align:center;color:#a38d78;font-size:13.5px}
+.oli-flash{animation:oliFlash 1.3s ease}
+@keyframes oliFlash{
+  0%{box-shadow:0 0 0 0 rgba(232,133,31,0)}
+  18%{box-shadow:0 0 0 3px rgba(232,133,31,.55);background:#fdf0d5}
+  100%{box-shadow:0 0 0 0 rgba(232,133,31,0)}
+}
+@media (max-width:860px){
+  #alt .oli{padding:9px 8px;gap:9px}
+  #alt .oli .ok{display:none}
+  #alt .oli .ot{font-size:13.5px}
+}
+
+/* هيدر بلوك الكود: تلات نقط ملوّنة على الشمال زي نافذة كود، واللغة جنبها، والقائمة على اليمين */
+.code .codeh{display:flex;align-items:center;gap:8px;direction:ltr}
+.code .codeh .cdot{display:inline-flex;gap:5px;flex:none;margin-right:2px}
+.code .codeh .cdot i{display:block;width:9px;height:9px;border-radius:50%}
+.code .codeh .cdot i:nth-child(1){background:#ff5f57}
+.code .codeh .cdot i:nth-child(2){background:#febc2e}
+.code .codeh .cdot i:nth-child(3){background:#28c840}
+.code .codeh .lang{margin-right:auto}
+.code .codeh .copy,.code .codeh .cmore{flex:none}
+
+/* ألوان الكود زي الـ IDE (highlight.js) */
+.code .codearea .hljs-tag,.code .codearea .hljs-name,.code .codearea .hljs-selector-tag,.code .codearea .hljs-selector-class{color:#7fb3ff}
+.code .codearea .hljs-attr,.code .codearea .hljs-attribute,.code .codearea .hljs-property{color:#e8b86d}
+.code .codearea .hljs-string,.code .codearea .hljs-selector-attr{color:#9ad48f}
+.code .codearea .hljs-keyword,.code .codearea .hljs-selector-pseudo{color:#e879a6}
+.code .codearea .hljs-number,.code .codearea .hljs-symbol,.code .codearea .hljs-bullet{color:#f0a35e}
+.code .codearea .hljs-comment,.code .codearea .hljs-quote{color:#8a7f74;font-style:italic}
+.code .codearea .hljs-title,.code .codearea .hljs-title.function_,.code .codearea .hljs-function .hljs-title{color:#ffd479}
+.code .codearea .hljs-built_in,.code .codearea .hljs-type{color:#7fd3d0}
+.code .codearea .hljs-literal,.code .codearea .hljs-variable.language_{color:#c9a0ff}
+.code .codearea .hljs-variable,.code .codearea .hljs-template-variable{color:#f6e7d3}
+.code .codearea .hljs-meta{color:#a89a8b}
+.code .codearea .hljs-section{color:#ffd479}

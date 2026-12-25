@@ -115,10 +115,26 @@
     return nx;
   }
 
+  function paintTable(t, col){
+    if (!t) return;
+    if (!col){
+      t.style.borderColor = '';
+      t.style.backgroundColor = '';
+      t.removeAttribute('data-tcol');
+      return;
+    }
+    var hex = col.replace('#', '');
+    var r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b2 = parseInt(hex.slice(4, 6), 16);
+    t.style.borderColor = col;
+    t.style.backgroundColor = 'rgba(' + r + ',' + g + ',' + b2 + ',0.10)';
+    t.setAttribute('data-tcol', col);
+    [].forEach.call(t.querySelectorAll('th,td'), function (cell) { cell.style.borderColor = col; });
+  }
   function insertTable(rows, cols) {
     var t = buildTable(rows || 2, cols || 3);
     var w = document.createElement('div');
     w.className = 'tblwrap';
+    paintTable(t, PICK_COL);
     w.appendChild(t);
     insertTop(w);
     focusCell(t.querySelector('th,td'));
@@ -246,6 +262,56 @@
     });
     label.textContent = r + ' \u00d7 ' + c;
   }
+  /* ---------- اختيار عدد الصفوف والأعمدة، ولون الجدول ---------- */
+  var PICK_R = 3, PICK_C = 3, PICK_COL = '';
+  var COLS = ['', '#e8851f', '#5f8a4e', '#2f7f76', '#8d5a3c', '#3d4f63'];
+  var bar = document.createElement('div');
+  bar.className = 'tpbar';
+  bar.innerHTML =
+    '<div class="tprow"><span>Rows</span>' +
+    '<button type="button" class="tpstep" data-k="r" data-d="-1" aria-label="Fewer rows">−</button>' +
+    '<b class="tpnum" data-k="r">3</b>' +
+    '<button type="button" class="tpstep" data-k="r" data-d="1" aria-label="More rows">+</button>' +
+    '<span>Columns</span>' +
+    '<button type="button" class="tpstep" data-k="c" data-d="-1" aria-label="Fewer columns">−</button>' +
+    '<b class="tpnum" data-k="c">3</b>' +
+    '<button type="button" class="tpstep" data-k="c" data-d="1" aria-label="More columns">+</button></div>' +
+    '<div class="tprow tpcols"><span>Colour</span><span class="tpsw">' +
+    COLS.map(function (c, i) {
+      return '<button type="button" class="tpswatch' + (i === 0 ? ' on' : '') + '" data-col="' + c + '" ' +
+        'style="background:' + (c || '#fffdf9') + '" aria-label="' + (c ? 'Table colour ' + i : 'No colour') + '"></button>';
+    }).join('') + '</span></div>' +
+    '<button type="button" class="tpgo">Insert table</button>';
+  pick.insertBefore(bar, pick.firstChild);
+  function syncPick() {
+    paintGrid(PICK_R, PICK_C);
+    [].forEach.call(bar.querySelectorAll('.tpnum'), function (b) {
+      b.textContent = b.dataset.k === 'r' ? PICK_R : PICK_C;
+    });
+  }
+  bar.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();   /* عشان مستمع الشبكة ما يدرجش جدول تاني */
+    if (b.dataset.k){
+      var d = +b.dataset.d;
+      if (b.dataset.k === 'r') PICK_R = Math.min(MAXR, Math.max(1, PICK_R + d));
+      else PICK_C = Math.min(MAXC, Math.max(1, PICK_C + d));
+      syncPick();
+      return;
+    }
+    if (b.dataset.col !== undefined){
+      PICK_COL = b.dataset.col;
+      [].forEach.call(bar.querySelectorAll('.tpswatch'), function (x) { x.classList.toggle('on', x === b); });
+      /* لو المؤشر جوه جدول موجود، اللون بيتطبق عليه على طول */
+      var host = caretInTable();
+      if (host) { paintTable(host, PICK_COL); if (window.__edSave) window.__edSave(); }
+      return;
+    }
+    if (b.classList.contains('tpgo')) { insertTable(PICK_R, PICK_C); closePick(); }
+  });
+
   function hidePick() { pick.hidden = true; }
   function closePick() {
     hidePick();
@@ -254,7 +320,15 @@
   }
   function openPick() {
     hidePick();
-    paintGrid(3, 3);
+    /* كل مرة بتفتح نبدأ نضيف: ٣ × ٣ ومن غير لون */
+    PICK_R = 3; PICK_C = 3; PICK_COL = '';
+    if (bar){
+      [].forEach.call(bar.querySelectorAll('.tpswatch'), function (x, i) { x.classList.toggle('on', i === 0); });
+      [].forEach.call(bar.querySelectorAll('.tpnum'), function (b) {
+        b.textContent = b.dataset.k === 'r' ? PICK_R : PICK_C;
+      });
+    }
+    paintGrid(PICK_R, PICK_C);
     pick.hidden = false;
     openedAt = Date.now();
     var narrow = window.innerWidth <= 860;

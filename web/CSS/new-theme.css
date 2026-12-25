@@ -100,3 +100,45 @@ html[data-theme="dark"] .panel .sk{color:#b7a493}
 html[data-theme="dark"] .panel .sh{color:#c2b0a0}
 html[data-theme="dark"] .panel .sfoot{color:#b7a493}
 html[data-theme="dark"] .panel .srow{border-top-color:#3a2e27}
+
+/* الوضع الليلي: الكروت الكريمي (الإحصائيات و«آخر النوت») نصها غامق عشان يبان */
+html[data-theme="dark"] .stat,
+html[data-theme="dark"] .stat b,
+html[data-theme="dark"] .stat small,
+html[data-theme="dark"] .stat span{color:#3a2a1e}
+html[data-theme="dark"] .stat small{color:#7a6353}
+html[data-theme="dark"] .recent,
+html[data-theme="dark"] .panel .recent h2,
+html[data-theme="dark"] .recent .viewall{color:#3a2a1e}
+html[data-theme="dark"] .recent .ago{color:#8a7563}
+html[data-theme="dark"] .recent .nrow,
+html[data-theme="dark"] .recent .nrow b,
+html[data-theme="dark"] .recent .nrow span{color:#3a2a1e}
+html[data-theme="dark"] .hero,
+html[data-theme="dark"] .hero *{color:#3a2a1e}
+
+/* تمريرة تباين: نص الكروت الكريمي أوضح (الكروت كريمي في الوضعين) */
+.nprev,.nwhen,.wcount{color:#6f5b4c}
+.nchip.pnk{color:#8e3560}
+.cathead .gcount{color:#6b5647}
+.stat .l{color:#6b5647}
+svg text{fill:#8a4a12}
+
+/* الوضع الليلي: النصوص اللي كانت فاتحة على خلفية فاتحة */
+html[data-theme="dark"] .art .note,
+html[data-theme="dark"] .art .note span{color:#3b2a1c}
+html[data-theme="dark"] .avatar{background:#8a4a1a;color:#fff6ea}
+html[data-theme="dark"] .panel .cathead{color:#f0e2d2}
+html[data-theme="dark"] .stabs{background:#2f2520;border-color:#3d3029}
+html[data-theme="dark"] .stab{color:#cbb9a7}
+html[data-theme="dark"] .stab.on{color:#ffb268;background:rgba(233,130,32,.18)}
+html[data-theme="dark"] .panel .srow b,
+html[data-theme="dark"] .panel .srow .sv{color:#efe0cd}
+html[data-theme="dark"] .wc{color:#5f4b3c}
+html[data-theme="dark"] .sthumb b{color:#cbb9a7}
+html[data-theme="dark"] .sthumb.on b{color:#ffb268}
+html[data-theme="dark"] .sthumb{background:#2f2520;border-color:#3d3029}
+html[data-theme="dark"] .snamein{background:#2f2520;border-color:#3d3029;color:#f4e9db}
+html[data-theme="dark"] .snamein::placeholder{color:#a89a8b}
+html[data-theme="dark"] .sel,
+html[data-theme="dark"] .pnamein{background:#2f2520;border-color:#3d3029;color:#f4e9db}

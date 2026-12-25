@@ -170,13 +170,27 @@
   document.addEventListener('hameshi:close-menus', function () { pop.hidden = true; });
   function closePop() { pop.hidden = true; }
 
+  var lastToggle = 0;
   function toggle() {
+    lastToggle = Date.now();
     if (tool) { tool = null; apply(); closePop(); return; }
     tool = 'pen';
     apply();
     open();
   }
   window.__drawToggle = toggle;
+  /* على الموبايل مش كل لمحة بتبعت mousedown: الزرار بيرد على اللمس برضه */
+  (function bindPen(){
+    var btn = document.getElementById('btnPen');
+    if (!btn) return;
+    var hit = function (e) {
+      if (Date.now() - lastToggle < 600) return;
+      if (e && e.cancelable) e.preventDefault();
+      toggle();
+    };
+    btn.addEventListener('click', hit);
+    btn.addEventListener('touchend', hit);
+  })();
 
   pop.addEventListener('mousedown', function (e) { e.preventDefault(); });
   pop.addEventListener('click', function (e) {

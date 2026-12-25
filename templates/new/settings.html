@@ -263,12 +263,10 @@ img{max-width:100%}
   .wshead{display:flex;justify-content:center;margin:8px 0 6px;width:100%;padding-top:10px;border-top:1px solid #ffffff14}
   .wshead b{display:none}
   .tree{width:100%;gap:8px;justify-items:center;overflow:visible}
-  .tree .row{width:36px;height:36px;padding:0;justify-content:center;border-radius:12px}
+  .tree .row{width:40px;height:40px;padding:0;justify-content:center;border-radius:13px}
   .tree .row .dot{width:14px;height:14px}
   .tree .kid{padding-left:0}
   .sbfoot{margin-top:auto;padding:10px 0 2px}
-  .switch{width:26px;height:38px;border-radius:14px}
-  .switch:after{right:4px;top:4px;width:18px;height:18px}
 
   .panel{margin:10px 10px 10px calc(var(--rail) + 8px);padding:14px 14px 18px;border-radius:20px;
     min-height:calc(100vh - 20px)}
@@ -340,8 +338,8 @@ img{max-width:100%}
 }
 </style>
 <link rel="stylesheet" href="/CSS/new-notes.css?v={{ av }}">
-<link rel="stylesheet" href="/CSS/new-settings.css?v=20261224g">
-<link rel="stylesheet" href="/CSS/new-theme.css?v=20261224g">
+<link rel="stylesheet" href="/CSS/new-settings.css?v=20261225a">
+<link rel="stylesheet" href="/CSS/new-theme.css?v=20261225a">
 </head>
 <body>
 <aside class="sb">
@@ -383,7 +381,7 @@ img{max-width:100%}
   <div class="wshead"><b>Workspaces</b><a class="wsplus" href="/new/workspaces/" aria-label="Add workspace">+</a></div>
   <div class="tree">
     {% for w in tree %}
-      <a class="row{% if w.open %} on{% endif %}" href="/new/workspace/{{ w.name|urlencode }}/" title="{{ w.name }}">
+      <a class="row{% if w.open %} on{% endif %}" href="/new/workspace/{{ w.name|urlencode }}/" title="{{ w.name }}" aria-label="Workspace {{ w.name }}">
         <i class="dot {{ w.dot }}"></i><span><b>{{ w.name }}</b></span>
         {% if w.open %}<span class="chev"><svg viewBox="0 0 24 24" fill="none"><path d="m9 5 7 7-7 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>{% endif %}
       </a>
@@ -456,47 +454,60 @@ img{max-width:100%}
   </section>
 
   <section class="spanel" id="tab-editor">
-    <div class="srow srow--wide">
-      <div class="stext"><b>Enable Auto Save</b><p class="sh">Keeps saving your note while you write.</p></div>
-      <button class="switch stoggle" type="button" data-pref="autosave" role="switch" aria-checked="true"></button>
+    <div class="scard">
+      <div class="srow">
+        <div class="stext"><b>Enable Auto Save</b><p class="sh">Keeps saving your note while you write.</p></div>
+        <button class="switch stoggle" type="button" data-pref="autosave" role="switch" aria-checked="true" aria-label="Enable auto save"></button>
+      </div>
+      <div class="srow">
+        <div class="stext"><b>Show Word Count</b><p class="sh">Shows how many words your note has while you write.</p></div>
+        <button class="switch stoggle" type="button" data-pref="wordcount" role="switch" aria-checked="true" aria-label="Show word count"></button>
+      </div>
+      <div class="srow">
+        <div class="stext"><b>Minimize Sidebar on Mobile</b><p class="sh">Keeps the sidebar as icons on your phone, so the note gets the room.</p></div>
+        <button class="switch stoggle" type="button" data-pref="sidebar_min" role="switch" aria-checked="false" aria-label="Minimize sidebar on mobile"></button>
+      </div>
     </div>
-    <div class="srow srow--wide">
-      <div class="stext"><b>Show Word Count</b><p class="sh">Shows how many words your note has while you write.</p></div>
-      <button class="switch stoggle" type="button" data-pref="wordcount" role="switch" aria-checked="true"></button>
+    <div class="scard">
+      <div class="srow">
+        <div class="stext"><b>Back to the defaults</b><p class="sh">Auto save and word count on, sidebar full size.</p></div>
+        <button class="nbtn" type="button" id="btnResetEditor">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4.6 9.6A7.6 7.6 0 1 1 5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.2 4.8v5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Reset</span>
+        </button>
+      </div>
     </div>
-    <div class="srow srow--wide">
-      <div class="stext"><b>Minimize Sidebar on Mobile</b><p class="sh">Keeps the sidebar as icons on your phone, so the note gets the room.</p></div>
-      <button class="switch stoggle" type="button" data-pref="sidebar_min" role="switch" aria-checked="false"></button>
-    </div>
+    <p class="sfoot">These apply to every note you open, on this account. Changes save by themselves.</p>
   </section>
 
   <section class="spanel" id="tab-about">
-    <h2 class="slabel">هامشي</h2>
-    <p class="sh">A quiet notebook for writing, in Arabic and English. Your notes live on the server, so the same notebook opens on your phone and your laptop.</p>
-
-    <div class="srow"><span class="sk">Version</span><span class="sv">{{ build }}</span></div>
-    <div class="srow"><span class="sk">Account</span><span class="sv">{% if name %}{{ name }}{% endif %}{% if name and email %} · {% endif %}{% if email %}{{ email }}{% endif %}</span></div>
-    <div class="srow"><span class="sk">Notes</span><span class="sv">{{ note_count }} note{{ note_count|pluralize }}</span></div>
-    <div class="srow"><span class="sk">Favorites</span><span class="sv">{{ fav_count }}</span></div>
-    <div class="srow"><span class="sk">Workspaces</span><span class="sv">{{ ws_count }}</span></div>
-    <div class="srow"><span class="sk">Tags</span><span class="sv">{{ tag_count }}</span></div>
-    <div class="srow srow--wide">
-      <div class="stext"><b>Export notes</b><p class="sh">Every note in one file, yours to keep.</p></div>
-      <a class="nbtn add" href="/api/export/">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M12 4v10.4M8 11l4 4 4-4M5 19.4h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span>Download</span>
-      </a>
+    <div class="scard">
+      <div class="srow"><span class="sk">Version</span><span class="sv">{{ build }}</span></div>
+      <div class="srow"><span class="sk">Account</span><span class="sv">{% if name %}{{ name }}{% endif %}{% if name and email %} · {% endif %}{% if email %}{{ email }}{% endif %}</span></div>
+      <div class="srow"><span class="sk">Notes</span><span class="sv">{{ note_count }} note{{ note_count|pluralize }}</span></div>
+      <div class="srow"><span class="sk">Favorites</span><span class="sv">{{ fav_count }}</span></div>
+      <div class="srow"><span class="sk">Workspaces</span><span class="sv">{{ ws_count }}</span></div>
+      <div class="srow"><span class="sk">Tags</span><span class="sv">{{ tag_count }}</span></div>
     </div>
 
-    <h2 class="slabel slabel--gap">Credits</h2>
-    <p class="sh">Paper cream, one orange accent, and the ink left to you. Nothing here was designed to look like every other app.</p>
-    <p class="sfoot">هامشي — النسخة الجديدة · ٢٤ ديسمبر ٢٠٢٦<br>Made with care, in Cairo.</p>
+    <div class="scard">
+      <div class="srow">
+        <div class="stext"><b>Export notes</b><p class="sh">Every note in one file, yours to keep.</p></div>
+        <a class="nbtn add" href="/api/export/">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 4v10.4M8 11l4 4 4-4M5 19.4h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Download</span>
+        </a>
+      </div>
+    </div>
+
+    <p class="sh sfoot">هامشي — A quiet notebook for writing, in Arabic and English. Your notes live on the server, so the same notebook opens on your phone and your laptop.</p>
   </section>
+
 </main>
 
 <div class="toast" id="toast"></div>
 <script src="/JS/new-workspaces.js?v={{ av }}" defer></script>
-<script src="/JS/new-theme.js?v=20261224g" defer></script>
+<script src="/JS/new-theme.js?v=20261225a" defer></script>
 <script src="/JS/new-settings.js?v=20261224g" defer></script>
 </body>
 </html>

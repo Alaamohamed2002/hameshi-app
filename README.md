@@ -27,6 +27,8 @@ The new build is served at `/new/`. The root of the site (https://hameshi.python
 - Rich text on a paper sheet, in Arabic (right to left) or English.
 - Three view modes: Note, List and Code. List shows the blocks you inserted (tables, code, PDFs, images, shapes, notes, progress) and jumps to one when you tap it. Code shows the note's HTML source.
 - Insert menu: table with a rows by columns chooser, code block, PDF file, image, rectangle, circle, arrow, line, progress block, and Important Note callouts.
+- Code blocks keep pasted code exactly as copied, line breaks and indentation included, and long lines wrap inside the block instead of running off its edge.
+- The code block names its language: HTML, CSS, JavaScript, TypeScript, React (JSX), TSX, Python, C++, C, Java, JSON, SQL, Bash, or Plain text when it cannot tell. It does not guess: anything unclear is Plain text and can be set from the block menu.
 - Drawing layer with a pen and an eraser. Ink is kept out of the undo history on purpose: the eraser takes a stroke back.
 - Undo and redo that survive a page reload.
 - Note settings: font size, font family, text colour and paper background, per note.
@@ -45,6 +47,10 @@ The new build is served at `/new/`. The root of the site (https://hameshi.python
 
 **Mobile**
 - The sidebar collapses to an icon rail, and tapping it slides a named panel over the content. Note settings becomes a bottom sheet.
+
+## Offline copy
+
+The build can also be packaged as a folder that runs on a Windows machine with no internet at all: it carries its own Python, Django, fonts, icons, highlighter and every asset, and makes no network request after it is installed. The folder is not kept in this repository (it is about 47 MB); it is built from the same source with the app under `app/`, an embedded runtime under `runtime/`, an empty SQLite database under `data/`, and two launchers: `1 - التثبيت.bat` and `2 - شغّل هامشي.bat`. It does not sync with the website: notes stay in that folder's `data/db.sqlite3`.
 
 ## Stack
 

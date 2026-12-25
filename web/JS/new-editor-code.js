@@ -8,6 +8,7 @@
   /* ---------------- كشف اللغة من الكود ---------------- */
   var LANG_RULES = [
     ['JSON', [/^\s*[\[{][\s\S]*[\]}]\s*$/, /"\s*:\s*("|\d|true|false|null|\[|\{)/]],
+    ['C++', [/^\s*#include\s*[<"]/m, /\busing\s+namespace\s+\w+\s*;/, /\bstd::/, /\b(cout|cin|cerr|endl)\b/, /\btemplate\s*</, /\b(vector|string|map|set|pair)\s*</, /\bclass\s+\w+\s*(:|\{)/, /\b(public|private|protected)\s*:/]],
     ['JavaScript', [/\b(const|let|var)\s+\w+\s*=/, /=>|function\s*\w*\s*\(|console\.log|document\.|window\.|require\(|module\.exports|export\s+(default|const|function)/]],
     ['TypeScript', [/\b(interface|type)\s+\w+\s*[={]/, /:\s*(string|number|boolean|any|void)\b/, /\b(public|private|readonly)\s+\w+/]],
     ['Python', [/(^|\n)\s*(def|class|import|from|elif|except|finally|with|async\s+def)\s/, /(^|\n)\s*(if|for|while|try)\b[^\n]*:\s*($|\n)/, /print\(|self\.|__init__|f"|f'|range\(|len\(/]],
@@ -27,21 +28,37 @@
     ['Ruby', [/(^|\n)\s*def\s+\w+[\s\S]*?(^|\n)\s*end\b/, /\bputs\s|require\s+['"]/]],
     ['Lua', [/\blocal\s+\w+\s*=/, /\bfunction\s+\w+\s*\([^)]*\)[\s\S]*?\bend\b/]]
   ];
+  var JSX_RULES = [/<\/[A-Za-z][\w.:-]*\s*>/, /<[A-Za-z][\w.:-]*\s+[\w-]+\s*=/, /\breturn\s*\(?\s*</, /\bclassName\s*=/, /\buse(State|Effect|Ref|Memo|Context)\s*\(/, /<[A-Z][\w]*\s*\/?>/];
+  function jsxScore(t) {
+    var n = 0;
+    JSX_RULES.forEach(function (re) { if (re.test(t)) n++; });
+    return n;
+  }
   function detectLang(src) {
     var t = String(src || '').replace(/\u200b/g, '').trim();
     if (!t) return '';
-    var best = '', bestScore = 0;
+    /* JSX/TSX الأول: لو فيه تاجات ومكوّنات يبقى رياكت مش جافاسكريبت عادي */
+    if (jsxScore(t) >= 2) {
+      if (/\b(interface|type)\s+\w+|:\s*(string|number|boolean|any)\b/.test(t)) return 'TSX';
+      return 'React (JSX)';
+    }
+    var best = '', bestScore = 0, second = 0;
     LANG_RULES.forEach(function (pair) {
       var score = 0;
       pair[1].forEach(function (re) { if (re.test(t)) score++; });
-      if (score > bestScore) { bestScore = score; best = pair[0]; }
+      if (score > bestScore) { second = bestScore; bestScore = score; best = pair[0]; }
+      else if (score > second) second = score;
     });
-    return bestScore >= 1 ? best : '';
+    /* مش بنخمّن: لازم دليل كفاية وأفضل من التاني بوضوح، وإلا نرجع Plain text */
+    if (!best) return '';
+    if (bestScore < 2) return '';
+    if (bestScore === second && bestScore < 4) return '';
+    return best;
   }
   /* الاسم اللي بيتكتب في هيدر البلوك */
   function langLabel(lang, text) {
     var t = String(text || '');
-    if (!lang) return t.trim() ? 'code' : 'code';
+    if (!lang) return 'Plain text';
     if (lang === 'JavaScript' && /<[A-Za-z][\w.:-]*(\s|\/?>)/.test(t)) return 'JavaScript · JSX';
     if (lang === 'TypeScript' && /<[A-Za-z][\w.:-]*(\s|\/?>)/.test(t)) return 'TypeScript · TSX';
     return lang;
@@ -58,6 +75,9 @@
     JavaScript: { com:HL_C, kw:'const|let|var|function|class|new|this|typeof|instanceof|true|false|null|undefined|super|extends|delete|void|of', ctl:'if|else|for|while|do|switch|case|default|break|continue|return|try|catch|finally|throw|import|export|from|async|await|yield' },
     TypeScript: { com:HL_C, kw:'const|let|var|function|class|interface|type|enum|new|this|typeof|as|public|private|protected|readonly|implements|extends|true|false|null|undefined|number|string|boolean|any|void', ctl:'if|else|for|while|switch|case|default|break|continue|return|try|catch|finally|throw|import|export|from|async|await' },
     Java:       { com:HL_C, kw:'public|private|protected|static|final|class|interface|extends|implements|new|this|void|int|String|boolean|double|float|long|char|null|true|false|package|throws', ctl:'if|else|for|while|switch|case|default|break|continue|return|try|catch|finally|throw|import|synchronized|instanceof' },
+    'C++':      { com:HL_C, kw:'include|using|namespace|std|cout|cin|cerr|endl|int|char|float|double|void|long|short|unsigned|signed|bool|string|vector|map|set|pair|struct|class|public|private|protected|const|static|inline|virtual|template|typename|auto|new|delete|nullptr|true|false|return', ctl:'if|else|for|while|switch|case|default|break|continue|return|do|try|catch|throw|using' },
+    'React (JSX)': { com:HL_C, kw:'const|let|var|function|class|new|this|true|false|null|undefined|import|export|default|from|return|props|state', ctl:'if|else|for|while|switch|case|break|continue|try|catch|finally|throw|async|await' },
+    'TSX':      { com:HL_C, kw:'const|let|var|function|class|interface|type|enum|new|this|import|export|default|from|return|props|string|number|boolean|any|void', ctl:'if|else|for|while|switch|case|break|continue|try|catch|finally|throw|async|await' },
     C:          { com:HL_C, kw:'int|char|float|double|void|long|short|unsigned|signed|struct|union|enum|const|static|extern|sizeof|NULL|typedef', ctl:'if|else|for|while|switch|case|default|break|continue|return|goto|do' },
     'C#':       { com:HL_C, kw:'public|private|protected|internal|static|readonly|class|interface|struct|new|this|void|int|string|bool|double|var|null|true|false|namespace|using|override|async|await|get|set', ctl:'if|else|for|foreach|while|switch|case|default|break|continue|return|try|catch|finally|throw' },
     Go:         { com:HL_C, kw:'package|func|var|const|type|struct|interface|map|chan|go|defer|nil|true|false|int|string|bool|float64|byte|error|range', ctl:'if|else|for|switch|case|default|break|continue|return|select|fallthrough' },
@@ -78,6 +98,13 @@
     var rules, flags = 'g';
     if (lang === 'HTML') rules = [['c','<!--[\\s\\S]*?-->'],['k','<\\/?[A-Za-z][\\w:-]*'],['a','\\b[A-Za-z_:][\\w:.-]*(?=\\s*=)'],['s',HL_STR],['p','[<>]']];
     else if (lang === 'CSS') rules = [['c','\\/\\*[\\s\\S]*?\\*\\/'],['s',HL_STR],['num','\\b\\d+(?:\\.\\d+)?(?:px|rem|em|%|vh|vw|s|ms|fr)?\\b'],['a','[.#][\\w-]+'],['f','\\b[a-z-]+(?=\\s*:)'],['k','@media|@import|@keyframes|@font-face|!important'],['p','[{}()]']];
+    else if (lang === 'React (JSX)' || lang === 'TSX') {
+      var KJ = HL_KW[lang];
+      rules = [['c',KJ.com],['s',HL_STR],
+               ['k','<\\/?[A-Za-z][\\w.:-]*'],
+               ['f','\\b[A-Za-z_$][\\w$]*(?=\\s*=)'],
+               ['num',HL_NUM],['k',KJ.ctl],['k',KJ.kw],['f',HL_FN],['p',HL_BR]];
+    }
     else if (lang === 'JSON') rules = [['a','"[^"\\n]*"(?=\\s*:)'],['s','"[^"\\n]*"'],['num','\\b-?\\d+(?:\\.\\d+)?\\b'],['k','\\btrue\\b|\\bfalse\\b|\\bnull\\b'],['p','[\\[\\]{}]']];
     else {
       var K = HL_KW[lang] || HL_KW._default;
@@ -90,7 +117,13 @@
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
+  /* التلوين من highlight.js محمّل مع الموقع نفسه، مش من CDN */
+  var HLJS_LANG = { 'HTML': 'xml', 'CSS': 'css', 'JavaScript': 'javascript', 'Python': 'python', 'JSON': 'json', 'C++': 'cpp', 'C': 'c', 'Java': 'java', 'TypeScript': 'typescript', 'Plain text': '' };
   function hl(text, lang) {
+    var key = HLJS_LANG[lang];
+    if (key && window.hljs && window.hljs.getLanguage && window.hljs.getLanguage(key)) {
+      try { return window.hljs.highlight(String(text), { language: key, ignoreIllegals: true }).value; } catch (e) {}
+    }
     var R = hlRules(lang || '');
     var out = '', last = 0, m;
     R.re.lastIndex = 0;
@@ -147,7 +180,8 @@
   }
   function render(area) {
     var text = area.textContent.replace(/\u200b/g, '');
-    var lang = detectLang(text);
+    var host = area.closest ? area.closest('.code') : null;
+    var lang = (host && host.dataset.lang) ? host.dataset.lang : detectLang(text);
     var off = caretOffset(area);
     area.innerHTML = hl(text, lang) + (/\n$/.test(text) ? '\u200b' : '');
     if (off !== null) setCaretOffset(area, off);
@@ -178,10 +212,55 @@
     });
     area.addEventListener('paste', function (e) {
       e.preventDefault();
-      var dt = e.clipboardData || window.clipboardData;
-      typeInto(area, dt ? dt.getData('text/plain') : '');
+      e.stopPropagation();
+      var txt = plainText(e.clipboardData || window.clipboardData);
+      if (!txt) return;
+      typeInto(area, txt);
     });
   }
+  function plainText(dt) {
+    if (!dt) return '';
+    var t = '';
+    try { t = dt.getData('text/plain') || ''; } catch (e) { t = ''; }
+    if (!t) { try { t = dt.getData('text') || ''; } catch (e2) {} }
+    return String(t).replace(/\r\n?/g, '\n');
+  }
+  /* لصق الكود في النوتة نفسها: كل سطر في سطر، والمسافات زي ما هي */
+  document.addEventListener('paste', function (e) {
+    var tgt = e.target;
+    if (!tgt || tgt.nodeType !== 1 || !paper.contains(tgt)) return;
+    if (tgt.closest && tgt.closest('.codearea')) return;      /* بلوك الكود له هاندلر لوحده */
+    var txt = plainText(e.clipboardData || window.clipboardData);
+    if (!txt || txt.indexOf('\n') < 0) return;               /* سطر واحد: اللصق العادي */
+    e.preventDefault();
+    e.stopPropagation();
+    var code = tgt.closest ? tgt.closest('.code') : null;
+    if (code) {
+      var ar = code.querySelector('.codearea');
+      if (ar) { placeAtEnd(ar); typeInto(ar, txt); return; }
+    }
+    var lines = txt.replace(/\n+$/, '').split('\n');
+    var html = lines.map(function (l) {
+      return '<div><span style="white-space:pre-wrap">' + esc(l) + '</span></div>';
+    }).join('') + '<div><br></div>';
+    /* لو فيه كلام قبل مكان اللصق في نفس السطر، الكود يبدأ من سطر جديد */
+    try {
+      var sl = window.getSelection();
+      if (sl && sl.rangeCount) {
+        var rr = sl.getRangeAt(0);
+        var hostEl = rr.startContainer.nodeType === 1 ? rr.startContainer : rr.startContainer.parentElement;
+        var blkEl = hostEl && hostEl.closest ? hostEl.closest('p,div,h1,h2,h3,li,blockquote') : null;
+        if (blkEl && blkEl !== paper) {
+          var before = document.createRange();
+          before.selectNodeContents(blkEl);
+          before.setEnd(rr.startContainer, rr.startOffset);
+          if (before.toString().trim()) html = '<div><br></div>' + html;
+        }
+      }
+    } catch (e3) {}
+    try { document.execCommand('insertHTML', false, html); } catch (err) {}
+    if (window.__edSave) window.__edSave();
+  }, true);
   function typeInto(area, text) {
     var sel = window.getSelection();
     if (!sel || !sel.rangeCount) return;
@@ -234,17 +313,66 @@
   function makeCodeBlock() {
     var block = document.createElement('div');
     block.className = 'code';
+    block.dataset.lang = '';
     block.contentEditable = 'false';
     block.innerHTML =
-      '<div class="codeh"><span class="lang">code</span>' +
+      '<div class="codeh">' +
+      '<span class="cdot" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<span class="lang">code</span>' +
       '<button class="copy" type="button" tabindex="-1">' +
       '<svg viewBox="0 0 24 24" fill="none"><rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2" stroke="currentColor" stroke-width="1.7"/>' +
       '<path d="M15.6 8.4V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.6a2 2 0 0 0 2 2h2.4" stroke="currentColor" stroke-width="1.7"/></svg>' +
-      'Copy</button></div>' +
+      'Copy</button>' +
+      '<button class="cmore" type="button" tabindex="-1" aria-label="Code options" title="Code options">···</button></div>' +
       '<div class="codebody"><pre class="codegutter" aria-hidden="true"></pre>' +
       '<code class="codearea" contenteditable="true" spellcheck="false" dir="ltr" data-ph="// write code here"></code></div>';
     return block;
   }
+  /* ---------- قائمة «···» جوه البلوك: اللغة والحذف ---------- */
+  var LANGS = ['Auto detect', 'HTML', 'CSS', 'JavaScript', 'TypeScript', 'React (JSX)', 'TSX', 'Python', 'C++', 'C', 'Java', 'JSON', 'SQL', 'Bash', 'Plain text'];
+  var menu = document.createElement('div');
+  menu.className = 'cmenu';
+  menu.hidden = true;
+  document.body.appendChild(menu);
+  function openMenu(btn, block){
+    menu.innerHTML = LANGS.map(function (l) {
+      return '<button type="button" data-l="' + l + '"' + (block.dataset.lang === l ? ' class="on"' : '') + '>' + l + '</button>';
+    }).join('') + '<button type="button" data-del="1" class="cdel">Delete block</button>';
+    menu.hidden = false;
+    menu._block = block;
+    menu.style.maxHeight = '';
+    menu.style.overflowY = '';
+    var r = btn.getBoundingClientRect();
+    var w = menu.offsetWidth;
+    var vh = window.innerHeight || 800;
+    var h = menu.offsetHeight;
+    if (h > vh - 24) { menu.style.maxHeight = (vh - 24) + 'px'; menu.style.overflowY = 'auto'; h = vh - 24; }
+    var top = r.bottom + 6;
+    if (top + h > vh - 8) top = Math.max(8, vh - h - 8);
+    if (top < 8) top = 8;
+    menu.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w))) + 'px';
+    menu.style.top = Math.round(top) + 'px';
+  }
+  document.addEventListener('click', function (e) {
+    var more = e.target.closest ? e.target.closest('.cmore') : null;
+    if (more){ e.preventDefault(); e.stopPropagation(); openMenu(more, more.closest('.code')); return; }
+    if (!menu.hidden && !(e.target.closest && e.target.closest('.cmenu'))) menu.hidden = true;
+  });
+  menu.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    var block = menu._block;
+    if (!block) { menu.hidden = true; return; }
+    if (b.dataset.del){ block.remove(); menu.hidden = true; if (window.__edSave) window.__edSave(); return; }
+    if (b.dataset.l){
+      block.dataset.lang = (b.dataset.l === 'Auto detect') ? '' : b.dataset.l;
+      var area = block.querySelector('.codearea');
+      if (area) render(area);
+      menu.hidden = true;
+      if (window.__edSave) window.__edSave();
+    }
+  });
+
   function insertCode() {
     var block = makeCodeBlock();
     var area = block.querySelector('.codearea');
@@ -331,4 +459,8 @@
   renderAll();
   /* النوتة بتتحمّل بعدين؟ نعيد التلوين لو الورقة اتغيّرت من برّه */
   window.__edRenderCode = renderAll;
+  /* أول ما الصفحة تفتح: نلوّن كل بلوكات الكود المحفوظة */
+  renderAll();
+  window.addEventListener('load', function () { renderAll(); });
+  setTimeout(renderAll, 400);
 })();

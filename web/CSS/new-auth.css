@@ -1,0 +1,122 @@
+/* هامشي — صفحة الدخول والتسجيل (النسخة الجديدة). التصميم تصميمها، من غير أي تغيير. */
+@font-face{font-family:'Baloo 2';font-style:normal;font-weight:600 800;font-display:swap;
+  src:url('/assets/fonts/baloo2-latin.woff2') format('woff2')}
+:root{
+  --ink:#2b2118;
+  --soft:#5b4a3a;
+  --orange:#ef8317;
+  --orange-hi:#f59a2e;
+  --bad:#b3261e;
+  --line:#e3d5c2;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;min-height:100dvh;
+  font-family:"Cairo","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:#17110d;color:#f7ead9;overflow:hidden;
+}
+
+/* ---------- her poster, designed at exactly 612x528 and scaled as one piece ---------- */
+.wrap{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden}
+.page{position:relative;width:612px;height:var(--h,528px);overflow:hidden;flex:none;
+  background:radial-gradient(circle at 70% 20%,#2b1d13,#17110d 65%);color:#f7ead9;border-radius:6px;
+  transform:scale(var(--k,1));transform-origin:center center}
+.page.tall{--h:630px}
+.page.tall .card{top:153px}
+
+.scene{position:absolute;left:0;top:0;height:100%;width:42%;object-fit:cover;object-position:left center;
+  -webkit-mask-image:linear-gradient(to right,#000 78%,transparent);
+  mask-image:linear-gradient(to right,#000 78%,transparent)}
+
+.spark{position:absolute;color:#e8b26a;font-size:22px;opacity:.9;line-height:1;pointer-events:none;
+  filter:drop-shadow(0 0 6px #ffb76644)}
+.spark.a{left:46%;top:12%}
+.spark.b{left:34%;top:34%;font-size:16px;opacity:.75}
+.spark.c{right:5%;top:16%;font-size:20px;opacity:.8}
+
+.stack{display:contents}
+.logo{position:absolute;top:4.5%;left:57%;transform:translateX(-50%);text-align:center;z-index:2;width:60%}
+.logo .book{width:76px;height:auto;display:block;margin:0 auto 2px;filter:drop-shadow(0 6px 14px #00000088)}
+.logo h1{margin:0;display:flex;align-items:center;justify-content:center;gap:7px;
+  font-family:'Baloo 2',"Marhey","Cairo",sans-serif;font-weight:700;font-size:44px;color:#fff6e6;
+  letter-spacing:.2px;line-height:1.1;text-shadow:0 2px 14px #00000055}
+html[lang="ar"] .logo h1{font-family:"Marhey",'Baloo 2',sans-serif;font-size:38px}
+.logo h1 .hrt{width:15px;height:15px;color:#f2a25c;transform:translateY(-8px);flex:none}
+.logo p{margin:4px 0 0;font-size:16px;color:#e9dcc8;letter-spacing:.3px}
+
+.card{position:absolute;z-index:2;right:6%;top:29%;width:57%;background:#fff6ea;color:var(--ink);
+  border-radius:22px;padding:28px 34px 24px;box-shadow:0 18px 40px rgba(0,0,0,.45);text-align:center}
+.card h2{margin:0 0 6px;font-size:30px;line-height:1.2;font-weight:800;color:#2b2118;letter-spacing:.2px}
+.card .sub{margin:0 0 20px;font-size:16px;color:var(--soft)}
+
+.field{margin:0 0 14px;text-align:start}
+.input{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border:1.5px solid var(--line);
+  border-radius:12px;background:#fffdf8;transition:border-color .15s,box-shadow .15s}
+.input:focus-within{border-color:var(--orange);box-shadow:0 0 0 3px #ef831722}
+.input svg{width:20px;height:20px;color:#8a7460;flex:none}
+.input input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:17px;color:var(--ink);outline:0}
+.input input::placeholder{color:#a28c78}
+.input.bad{border-color:var(--bad);background:#fdf1ef}
+.eye{border:0;background:transparent;padding:4px;cursor:pointer;color:#8a7460;display:grid;place-items:center}
+.eye svg{width:21px;height:21px}
+.err{margin:6px 2px 0;font-size:13px;color:var(--bad)}
+.note{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#fdeaea;color:var(--bad);font-size:14px}
+
+.cta{width:100%;height:54px;margin-top:2px;border:0;border-radius:14px;cursor:pointer;
+  background:linear-gradient(180deg,var(--orange-hi),var(--orange));color:#fff;font:inherit;font-size:20px;
+  font-weight:700;letter-spacing:.2px;box-shadow:0 10px 22px #d9751c55,inset 0 1px 0 #ffffff44;
+  transition:transform .12s,filter .15s}
+.cta:hover{filter:brightness(1.04)}
+.cta:active{transform:scale(.988)}
+
+.alt{margin:16px 0 0;font-size:16px;color:#4a3a2c}
+.alt a{color:var(--orange);font-weight:700;text-decoration:none}
+.alt a:hover{text-decoration:underline}
+
+.lang{position:fixed;top:16px;right:16px;z-index:5;height:38px;min-width:54px;padding:0 14px;border-radius:19px;
+  border:1px solid #6d5137;background:#2b1e17cc;color:#f0d6b6;font:inherit;font-size:.78rem;font-weight:800;
+  letter-spacing:.06em;cursor:pointer;backdrop-filter:blur(6px)}
+html[dir="rtl"] .lang{right:auto;left:16px}
+.lang:hover{border-color:#c08a52;color:#ffe3c0}
+
+/* ---------- phone: the room fills the screen, the wordmark in the dark above the cat, the card right under it ---------- */
+@media (max-width:860px){
+  body{display:block;padding:0;overflow:hidden}
+  .wrap{position:static;display:block}
+  .page{width:100%;height:100dvh;min-height:600px;border-radius:0;overflow:hidden;
+    background:#17110d;transform:none!important}
+  .scene{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:center top;
+    -webkit-mask-image:linear-gradient(to bottom,#000 82%,rgba(0,0,0,.5) 94%,transparent 100%);
+    mask-image:linear-gradient(to bottom,#000 82%,rgba(0,0,0,.5) 94%,transparent 100%)}
+  .spark{display:none}
+  .stack{position:absolute;left:14px;right:14px;top:26%;z-index:2;display:flex;flex-direction:column;padding:0}
+  .logo{position:static;transform:none;width:100%;padding:0}
+  .logo .book{width:46px}
+  .logo h1{font-size:1.85rem}
+  .logo p{font-size:.8rem;margin-top:2px}
+  .card{position:static;width:auto;max-width:none;margin:16px 0 0;
+    border-radius:22px;padding:17px 18px 13px}
+  .card h2{font-size:1.3rem}
+  .card .sub{margin-bottom:12px;font-size:.84rem}
+  .field{margin-bottom:11px}
+  .input{height:47px}
+  .cta{height:49px;margin-top:4px;font-size:1rem}
+  .alt{margin-top:11px;font-size:.84rem}
+  .page.tall .card{padding:14px 18px 11px}
+  .page.tall .field{margin-bottom:10px}
+  .lang{top:12px;right:12px}
+  html[dir="rtl"] .lang{left:12px;right:auto}
+}
+/* الكيبورد بيفضّي نص الشاشة: نخلي الصفحة تتزحلق بدل ما الزرار يغيب تحته */
+@media (max-width:860px){
+  html,body{overflow-y:auto;overflow-x:hidden}
+  .page{overflow:visible}
+}
+@media (max-height:700px) and (max-width:860px){
+  .stack{top:19%}
+  .logo .book{width:40px}
+  .card{padding:13px 16px 11px}
+  .input{height:44px}
+  .cta{height:46px}
+}

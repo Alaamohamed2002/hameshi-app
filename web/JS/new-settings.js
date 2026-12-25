@@ -104,4 +104,20 @@
 
   markTheme(prefs.theme || 'light');
   markAccent(prefs.accent || '#e98220');
+
+  /* الرجوع لإعدادات المحرر الافتراضية */
+  var resetBtn = document.getElementById('btnResetEditor');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', function () {
+      prefs.autosave = true;
+      prefs.wordcount = true;
+      prefs.sidebar_min = false;
+      Array.prototype.forEach.call(document.querySelectorAll('.stoggle'), function (b) {
+        var key = b.getAttribute('data-pref');
+        if (prefs[key] === undefined) return;
+        markToggle(b, !!prefs[key]);
+      });
+      save();
+    });
+  }
 })();

@@ -1,0 +1,108 @@
+/* هامشي — الأشكال في المحرر. نفس شكل البناء القديم (main.css: .shapeblock / .shapewrap / .shapebar / .rz / .rm)
+   بأسماء shp- عشان ما تتصادمش مع ملفات تانية. */
+
+/* زراير الأشكال جوه قايمة «···» */
+.pop button svg { width: 16px; height: 16px; flex: none; }
+
+.paper .shpblock,
+#pvBody .shpblock {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin: 0;
+  position: relative;
+  background: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.paper .shpwrap {
+  position: relative;
+  display: block;
+  line-height: 0;
+  cursor: grab;
+  touch-action: none;
+  max-width: 100%;
+}
+.paper .shpwrap:active { cursor: grabbing; }
+.paper .shpwrap svg { display: block; overflow: visible; }
+
+/* نفس لون القلم القديم: برتقالي هادي مع تعبئة خفيفة */
+.shp {
+  fill: color-mix(in srgb, var(--orange) 12%, transparent);
+  stroke: var(--orange);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.shp-open { fill: none; }
+
+/* شريط المقاس والحذف فوق الشكل */
+.paper .shpbar {
+  position: absolute;
+  inset-block-start: -26px;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  z-index: 3;
+}
+.paper .shprz,
+.paper .shprm {
+  position: relative;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity .18s;
+  background: rgba(29, 26, 22, .62);
+  color: #F2E9DA;
+  line-height: 1;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.paper .shprz {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.paper .shprz::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-inline-start: 2px solid #F2E9DA;
+  border-block-end: 2px solid #F2E9DA;
+  transform: translate(-1px, -1px);
+}
+.paper .shprm {
+  width: 22px;
+  height: 22px;
+  border-radius: 99px;
+  cursor: pointer;
+  font: 600 15px/1 var(--font-body, sans-serif);
+}
+.paper .shpblock:hover .shprz,
+.paper .shpblock:hover .shprm,
+.paper .shpblock:active .shprz,
+.paper .shpblock:active .shprm { opacity: 1; }
+@media (hover: none) {
+  .paper .shprz,
+  .paper .shprm { opacity: 1; }
+}
+
+/* على الورق الغامق الشريط الغامق مش بيبان، فبنقلبه فاتح */
+.paper.dark .shprz,
+.paper.dark .shprm {
+  background: rgba(244, 230, 213, .92);
+  color: #3a2a1e;
+}
+.paper.dark .shprz::before {
+  border-inline-start-color: #3a2a1e;
+  border-block-end-color: #3a2a1e;
+}
+
+/* في الـ Preview الشكل للقراية بس */
+#pvBody .shpbar { display: none; }
+#pvBody .shpwrap { cursor: default; }

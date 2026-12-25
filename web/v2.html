@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hameshi</title>
+<style>
+:root{--ink:#241e1c;--ink2:#302725;--cream:#fff0df;--paper:#fff1e2;--line:#e9d7c3;--orange:#ed7d1c;--orange2:#f39a35;--muted:#b8a18d;--shadow:0 18px 50px #140e0b55}
+*{box-sizing:border-box}body{margin:0;background:#171413;color:#fff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;overflow:hidden}
+.app{height:100vh;min-height:720px;padding:22px;display:grid;grid-template-columns:276px minmax(0,1fr);gap:0;background:
+radial-gradient(ellipse at 12% 0%,#31351f 0,transparent 24%),radial-gradient(ellipse at 0% 100%,#31402b 0,transparent 20%),#171413}
+.sidebar{background:linear-gradient(160deg,#2c2421,#201b19);border:2px solid #b9875f;border-right:0;border-radius:28px 0 0 28px;padding:24px 16px 18px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.brand{text-align:center;padding:4px 0 26px}.brand .book{font-size:54px;line-height:1.15;color:#f5a13d;text-shadow:0 0 18px #f58d2944}.brand h1{font-family:"Trebuchet MS",sans-serif;font-weight:500;font-size:30px;margin:0;color:#fff0dc;letter-spacing:.3px}.brand p{font-size:14px;margin:3px 0;color:#fff0dc}
+.nav{display:grid;gap:5px}.nav button,.workspace button{border:0;background:transparent;color:#fff0e5;text-align:left;font:inherit;display:flex;align-items:center;gap:13px;padding:12px 13px;border-radius:13px;cursor:pointer;font-size:17px}.nav button.active{background:linear-gradient(100deg,#e88a2d,#c66b20);font-weight:700;box-shadow:inset 0 1px #ffc27d55}.ico{width:25px;text-align:center;font-size:22px}.section-head{display:flex;align-items:center;justify-content:space-between;margin:24px 7px 9px;color:#fff3e9;font-weight:700}.add{border:1px solid #d69b62;border-radius:50%;width:31px;height:31px;background:transparent;color:#ffcb91;font-size:22px;line-height:1;cursor:pointer}.workspace{display:grid;gap:3px}.workspace button{font-size:15px;padding:7px 10px}.workspace .sub{padding-left:34px}.workspace .selected{background:#51413a;border-radius:22px}.dot{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}.purple{background:#bd75d4}.pink{background:#df8e9b}.green{background:#83bd55}.blue{background:#53a6d5}.gray{background:#9b928c}.folder{color:#e89a36;font-size:19px}
+.sidebar-art{margin-top:auto;height:165px;position:relative;color:#f0a24d}.plant{position:absolute;left:0;bottom:55px;font-size:56px;filter:saturate(.8)}.books{position:absolute;left:0;bottom:10px;font-size:48px}.cat{position:absolute;right:3px;bottom:0;font-size:82px;filter:drop-shadow(0 8px 5px #100b0a66)}.heart{position:absolute;right:18px;top:0;font-size:28px;color:#f5a14d}
+.theme{display:flex;align-items:center;justify-content:center;gap:12px;padding-top:13px;color:#e6d7c8}.switch{width:52px;height:29px;border-radius:30px;background:#ed851e;padding:3px;cursor:pointer;display:flex;justify-content:flex-end}.switch span{width:23px;height:23px;background:#fff;border-radius:50%}
+.main{border:2px solid #b9875f;border-radius:0 28px 28px 0;overflow:hidden;display:flex;flex-direction:column;min-width:0;background:#211b19;box-shadow:var(--shadow)}
+.topbar{height:92px;display:flex;align-items:center;padding:0 30px;gap:17px;background:#211b19;flex:none}.back{font-size:28px;color:#e8d8c9}.tag{background:#bd83d4;color:#271c28;padding:6px 12px;border-radius:12px;font-weight:700}.title{font-size:19px;font-weight:700;white-space:nowrap}.star{font-size:25px;color:#f5a52f}.spacer{flex:1}.saved{font-size:14px;color:#eee2d4;white-space:nowrap}.saved b{color:#75c85d;font-size:20px;vertical-align:-2px}.outline,.save{border-radius:28px;padding:12px 18px;font-size:16px;font-weight:700;cursor:pointer}.outline{background:transparent;color:#fff0e2;border:1.5px solid #d68b4e}.save{background:linear-gradient(110deg,#f39a32,#e96f0c);border:0;color:#fff;box-shadow:0 4px 12px #e7791933}.round{border:0;border-radius:50%;width:47px;height:47px;background:#342c29;color:white;font-size:22px;margin-left:20px}.avatar{width:48px;height:48px;border-radius:50%;background:#df7a25;color:white;display:grid;place-items:center;font-size:22px;margin-left:-5px}
+.content{background:#f5dfc8;flex:1;min-height:0;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:13px;color:#241e1c}
+.paper{background:#fff0df;border:1px solid #e9d2b8;border-radius:17px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 3px 8px #8b5c3030;min-width:0}
+.toolbar{height:57px;border-bottom:1px solid #e4cfb8;display:flex;align-items:center;gap:12px;padding:0 22px;white-space:nowrap;overflow-x:auto;color:#262321;flex:none}.tool{border:0;background:transparent;color:inherit;font-size:20px;font-weight:650;padding:4px;cursor:pointer}.tool.small{font-size:17px}.tool:hover{color:#e87919}.toolsep{height:27px;width:1px;background:#d8c4ad;flex:none}.dropdown{border:0;background:transparent;font-size:15px;color:#292321;cursor:pointer}.editor{padding:20px 40px 30px;overflow:auto;flex:1;background:repeating-linear-gradient(to bottom,#fff0df 0,#fff0df 39px,#ead8c4 40px,#fff0df 41px);line-height:1.7;color:#211e1d}
+h1.note-title{font-family:"Trebuchet MS",system-ui;font-size:36px;margin:0 0 18px;display:flex;align-items:center;gap:20px;line-height:1.25}.react{font-size:58px;color:#5ac6db}.underline{border-bottom:4px solid #ef8b2c;padding-bottom:3px}.callout{background:#ffe0c1;border:1px solid #f4c99d;border-radius:14px;padding:13px 17px;display:flex;gap:15px;align-items:center;font-size:18px;margin:15px 0 22px;max-width:700px}.bulb{font-size:32px}.editor h2{font-family:"Trebuchet MS",sans-serif;font-size:27px;margin:14px 0 6px;display:flex;align-items:center;gap:14px}.spark{color:#f3a12d;font-size:29px}.checks{list-style:none;padding:0;margin:0 0 22px 18px;font-size:22px;font-weight:600}.checks li{display:flex;align-items:center;gap:28px;height:39px}.checks input{appearance:none;width:22px;height:22px;border:2px solid #555;border-radius:5px;background:#fff8ef}.checks input:checked{background:#e98425;border-color:#e98425}.checks input:checked:after{content:"✓";color:white;display:block;text-align:center;line-height:18px}
+.sticky{position:absolute;right:4%;top:43%;font-size:44px;color:#302825;transform:rotate(-8deg)}.note-sticker{float:right;background:#ffdfb7;border-radius:12px;padding:20px 16px;box-shadow:0 5px 14px #ad784344;font-family:"Trebuchet MS";font-size:20px;transform:rotate(-3deg);margin:0 0 12px 15px;position:relative}.note-sticker:before{content:"";position:absolute;top:-8px;left:40%;width:38px;height:14px;background:#f6c48e;opacity:.8}
+.code{background:#1d1c1e;border-radius:13px;color:#f6eee8;overflow:hidden;margin:16px 0}.codehead{height:46px;border-bottom:1px solid #4b4543;display:flex;align-items:center;justify-content:space-between;padding:0 15px;font-size:15px;font-weight:700}.copy{border:1px solid #9c887a;border-radius:20px;background:transparent;color:#fff;padding:7px 12px;cursor:pointer}.codebody{display:grid;grid-template-columns:55px 1fr;font:16px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace;padding:7px 0 12px}.nums{color:#b8ada7;text-align:right;padding-right:16px;border-right:1px solid #4b4441}.src{padding-left:20px;white-space:pre;overflow:auto}.kw{color:#b88be8}.fn{color:#f4c66c}.str{color:#e6a04f}.green-t{color:#8dcc7e}.purple-callout{background:#ead2ef;border:1px solid #d8b5e2;border-radius:12px;padding:10px 15px;font-weight:600;margin:16px 0;display:flex;align-items:center;gap:12px}.next{font-size:24px;font-family:"Trebuchet MS";display:flex;gap:12px;align-items:center}
+.right{display:flex;flex-direction:column;gap:13px;min-height:0;overflow:auto}.panel{background:#fff0df;border:1px solid #ead2b8;border-radius:16px;padding:18px 17px;box-shadow:0 3px 8px #8b5c3020}.panelhead{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:800;border-bottom:1px solid #e6d3bf;padding-bottom:12px;margin-bottom:12px}.close{font-size:25px;cursor:pointer}.field{padding:5px 0 13px;border-bottom:1px solid #ead9c8;margin-bottom:8px}.field label{display:block;font-weight:700;margin-bottom:10px;font-size:15px}.range{display:flex;align-items:center;gap:13px;font-weight:700}.range input{width:100%;accent-color:#ed8120}.select{width:100%;padding:11px;border:1px solid #d9c4ac;border-radius:13px;background:#fff5e9;font-size:15px;color:#292321}.swatches{display:flex;gap:17px}.swatch{width:31px;height:31px;border-radius:50%;border:1px solid #d9c4ac;cursor:pointer}.modes{display:flex;gap:10px}.mode{flex:1;height:58px;border:1px solid #e0cbb4;border-radius:15px;background:#fff4e8;font-size:24px;cursor:pointer}.mode.active{background:#ffe0bd;border:2px solid #f2b36d;color:#d96f15}.quick{padding-top:17px}.quick h3{margin:0 0 12px;font-size:18px}.quick button{display:flex;align-items:center;gap:14px;border:0;background:transparent;padding:9px 3px;width:100%;font-size:16px;text-align:left;cursor:pointer;color:#211e1d}.quick button span{font-size:22px;width:27px;text-align:center}
+@media(max-width:1100px){.app{grid-template-columns:220px minmax(0,1fr);padding:10px}.sidebar{padding:18px 10px}.content{grid-template-columns:minmax(0,1fr) 245px}.topbar{padding:0 16px;gap:10px}.saved{display:none}.editor{padding:18px 24px}.toolbar{padding:0 12px;gap:8px}}
+@media(max-width:760px){body{overflow:auto}.app{height:auto;min-height:100vh;display:block;padding:0}.sidebar{display:none}.main{border:0;border-radius:0;min-height:100vh}.topbar{height:70px;padding:0 12px}.topbar .tag{display:none}.title{font-size:15px}.outline{display:none}.round{margin-left:0}.content{display:block;padding:8px}.right{display:grid;grid-template-columns:1fr 1fr;margin-top:10px}.paper{min-height:780px}.editor{padding:15px}.toolbar{height:52px}.toolbar .tool{font-size:17px}.note-title{font-size:27px!important}.react{font-size:42px}.checks{font-size:18px}.codebody{font-size:13px}}
+</style>
+<style>
+#eTag:empty{display:none}
+/* v2 additions - new views in her own palette, nothing of hers changed */
+body[data-view="home"] .content,body[data-view="list"] .content{grid-template-columns:minmax(0,1fr)}
+body[data-view="home"] .paper,body[data-view="list"] .paper,body[data-view="home"] .right,body[data-view="list"] .right{display:none}
+body[data-view="editor"] .homeview{display:none}
+.homeview{display:none;overflow:auto;min-height:0;padding:4px 6px 20px}
+body[data-view="home"] .homeview,body[data-view="list"] .homeview{display:block}
+.hv-hello{font-size:26px;font-weight:800;color:#241e1c;margin:6px 0 2px}
+.hv-sub{color:#8a6f57;font-size:13.5px;margin:0 0 16px}
+.hv-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-bottom:16px}
+.hv-stat{background:#fff6ea;border:1px solid #e9d2b8;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 3px 8px #8b5c3018}
+.hv-stat b{font-size:19px;color:#241e1c;display:block;line-height:1.1}
+.hv-stat small{font-size:11px;color:#9a7d64}
+.hv-ico{width:32px;height:32px;border-radius:10px;background:#ffe8cf;display:flex;align-items:center;justify-content:center;color:#e98220;flex:none;font-size:15px}
+.hv-card{background:#fff6ea;border:1px solid #e9d2b8;border-radius:16px;padding:14px 16px;box-shadow:0 3px 8px #8b5c3018}
+.hv-card h3{margin:0 0 10px;font-size:15px;color:#241e1c;display:flex;justify-content:space-between;align-items:center}
+.hv-card h3 span{font-size:12px;color:#e98220;font-weight:600}
+.hv-row{display:flex;align-items:center;gap:11px;padding:11px 8px;border-radius:11px;cursor:pointer}
+.hv-row:hover{background:#fdeeda}
+.hv-row .d{width:26px;height:26px;border-radius:8px;background:#ffe8cf;display:flex;align-items:center;justify-content:center;color:#e98220;flex:none;font-size:13px}
+.hv-row .t{font-size:13.5px;font-weight:600;color:#2b2422}
+.hv-row .tag{font-size:10.5px;background:#f4e2cc;color:#8a6f57;border-radius:20px;padding:2px 9px}
+.hv-row .w{margin-left:auto;font-size:11.5px;color:#a98f78}
+.hv-empty{font-size:12.5px;color:#a98f78;padding:8px 4px}
+@media(max-width:1100px){.hv-stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body data-view="home">
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><div class="book">📖 ✨</div><h1>Hameshi</h1><p>Your Notes. Your Way ♡</p></div>
+ <nav class="nav">
+  <button class="active" data-view="home"><span class="ico">⌂</span>Home</button><button data-view="all"><span class="ico">▤</span>All Notes</button><button data-view="fav"><span class="ico">☆</span>Favorites</button><button data-view="trash"><span class="ico">▤</span>Trash</button>
+ </nav>
+ <div class="section-head">Workspaces <button class="add">+</button></div>
+ <div class="workspace" id="wsList">
+  <button><span class="folder">📁</span>Frontend Development <span style="margin-left:auto">⌄</span></button>
+  <button class="sub selected"><i class="dot purple"></i>React Course</button>
+  <button class="sub"><i class="dot purple"></i>Next.js</button>
+  <button class="sub"><i class="dot pink"></i>Tailwind CSS</button>
+  <button><i class="dot green"></i>Django</button><button><i class="dot blue"></i>Python</button><button><i class="dot pink"></i>Personal</button><button><i class="dot gray"></i>Others</button>
+ </div>
+ <div class="sidebar-art"><div class="heart">♡</div><div class="plant">🌿</div><div class="books">📚</div><div class="cat">🐈</div></div>
+ <div class="theme"><span>☀</span><div class="switch" id="themeSwitch"><span></span></div><span>☾</span></div>
+</aside>
+<main class="main">
+<header class="topbar"><div class="back">‹</div><span class="tag" id="eTag"></span><span class="title" id="eTitle">…</span><span class="star" id="fav">☆</span><div class="spacer"></div><span class="saved"><b>●</b> <span id="eSaved">Saved</span></span><button class="outline" id="exportBtn">⇩ &nbsp;Export</button><button class="outline" id="preview">◉ &nbsp;Preview</button><button class="save" id="save">▣ &nbsp;Save</button><button class="round">♧</button><div class="avatar">A</div></header>
+ <section class="content">
+
+      <div class="homeview">
+        <h2 class="hv-hello" id="hvHello">Good Morning!</h2>
+        <p class="hv-sub">Let's make today productive.</p>
+        <div class="hv-stats">
+          <div class="hv-stat"><span class="hv-ico">▤</span><span><b id="stNotes">0</b><small>Total Notes</small></span></div>
+          <div class="hv-stat"><span class="hv-ico">📁</span><span><b id="stWs">0</b><small>Workspaces</small></span></div>
+          <div class="hv-stat"><span class="hv-ico">☆</span><span><b id="stFav">0</b><small>Favorites</small></span></div>
+          <div class="hv-stat"><span class="hv-ico">◉</span><span><b id="stWeek">—</b><small>This Week</small></span></div>
+        </div>
+        <div class="hv-card">
+          <h3><span id="hvListTitle">Your Recent Notes</span><span id="hvAll">View all →</span></h3>
+          <div id="hvRows"></div>
+        </div>
+      </div>
+
+  <article class="paper">
+   <div class="toolbar">
+    <button class="tool" title="Undo">↶</button><button class="tool" title="Redo">↷</button><span class="toolsep"></span>
+    <button class="tool" data-cmd="bold">B</button><button class="tool" data-cmd="italic"><i>I</i></button><button class="tool" data-cmd="underline"><u>U</u></button>
+    <button class="tool small" data-heading="H1">H1</button><button class="tool small" data-heading="H2">H2</button><button class="tool small" data-heading="H3">H3</button><span class="toolsep"></span>
+    <button class="tool">☷</button><button class="tool">☷</button><button class="tool">☷</button><button class="tool">↗</button><button class="tool">▧</button><button class="tool">&lt;/&gt;</button><span class="toolsep"></span>
+    <select class="dropdown" aria-label="Font"><option>Inter</option><option>Arial</option><option>Georgia</option></select><span class="toolsep"></span>
+    <select class="dropdown" id="fontSize"><option>16px</option><option>14px</option><option>18px</option><option>20px</option><option>24px</option></select><span class="toolsep"></span><button class="tool">◉</button><button class="tool">•••</button>
+   </div>
+   <div class="editor" contenteditable="true" id="editor" dir="auto" spellcheck="false"></div>
+  </article>
+  <aside class="right">
+   <section class="panel">
+    <div class="panelhead">Note Settings <span class="close">×</span></div>
+    <div class="field"><label>Font Size</label><div class="range"><span style="font-size:20px">Aa</span><input type="range" min="12" max="30" value="16" id="sizeRange"><span id="sizeLabel">16px</span></div></div>
+    <div class="field"><label>Font Family</label><select class="select" id="family"><option>Inter</option><option>Arial</option><option>Georgia</option><option>Trebuchet MS</option></select></div>
+    <div class="field"><label>Text Color</label><div class="swatches"><button class="swatch" style="background:#302d2c" data-color="#302d2c"></button><button class="swatch" style="background:#f08a24" data-color="#f08a24"></button><button class="swatch" style="background:#78bf72" data-color="#78bf72"></button><button class="swatch" style="background:#b47ad0" data-color="#b47ad0"></button><button class="swatch" style="background:#ef899b" data-color="#ef899b"></button></div></div>
+    <div class="field"><label>Background</label><div class="swatches"><button class="swatch" style="background:#fff0df" data-bg="#fff0df"></button><button class="swatch" style="background:#ffe0c1" data-bg="#ffe0c1"></button><button class="swatch" style="background:#f0dfc2" data-bg="#f0dfc2"></button><button class="swatch" style="background:#373331" data-bg="#373331"></button></div></div>
+    <div style="font-weight:700;margin:8px 0 10px">View Mode</div><div class="modes"><button class="mode active">▤</button><button class="mode">☷</button><button class="mode">&lt;/&gt;</button></div>
+   </section>
+   <section class="panel quick"><h3>Quick Actions</h3><button><span>▧</span>Add Image</button><button><span>🔗</span>Add Link</button><button><span>▦</span>Add Table</button><button><span>❝</span>Add Quote</button><button id="quickExport"><span>⇩</span>Export</button></section>
+  </aside>
+ </section>
+</main></div>
+<script src="/JS/export.js?v=__V__"></script>
+<script>
+const $ = s => document.querySelector(s);
+const csrf = () => (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+const post = b => fetch('/api/notes/', { method: 'POST', credentials: 'same-origin',
+  headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() }, body: JSON.stringify(b) });
+
+let notes = [], cats = [], cur = null, dirty = false, view = 'home';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const rel = t => {
+  const m = Math.round((Date.now() - (t || Date.now())) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60);
+  if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
+  const d = Math.round(h / 24);
+  return d + (d === 1 ? ' day ago' : ' days ago');
+};
+
+function setView(v) {
+  view = v;
+  document.body.dataset.view = (v === 'all' || v === 'fav' || v === 'trash') ? 'list' : v;
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+  if (v === 'home' || v === 'all' || v === 'fav' || v === 'trash') render();
+}
+
+function render() {
+  const F = notes.filter(n => n.fav);
+  $('#stNotes').textContent = notes.length;
+  $('#stFav').textContent = F.length;
+  const ws = [...new Set(notes.map(n => n.category).filter(Boolean))];
+  $('#stWs').textContent = ws.length;
+  const wsList = $('#wsList');
+  if (wsList) wsList.innerHTML = (ws.length ? ws : ['General']).map((w, i) =>
+    '<button data-cat="' + esc(w) + '"><i class="dot ' + (i % 2 ? 'green' : 'purple') + '"></i>' + esc(w) + '</button>').join('');
+  const titles = { home: 'Your Recent Notes', all: 'All Notes', fav: 'Favorites', trash: 'Trash' };
+  $('#hvListTitle').textContent = titles[view] || 'Your Recent Notes';
+  let list = notes.slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+  if (view === 'fav') list = list.filter(n => n.fav);
+  if (view === 'trash') list = [];
+  if (view === 'home') list = list.slice(0, 6);
+  $('#hvRows').innerHTML = list.length ? list.map(n =>
+    '<div class="hv-row" data-id="' + esc(n.id) + '"><span class="d">▤</span><span class="t">' + esc(n.title || 'Untitled note') + '</span>' +
+    (n.category ? '<span class="tag">' + esc(n.category) + '</span>' : '') +
+    '<span class="w">' + rel(n.at) + '</span></div>').join('')
+    : '<p class="hv-empty">' + (view === 'trash' ? 'Trash is empty.' : view === 'fav' ? 'No favourites yet - tap the ☆ on a note.' : 'No notes yet.') + '</p>';
+}
+
+async function boot() {
+  try {
+    const [me, list, c] = await Promise.all([
+      fetch('/api/me/').then(r => r.json()).catch(() => ({})),
+      fetch('/api/notes/').then(r => r.json()).catch(() => ({ notes: [] })),
+      fetch('/api/categories/').then(r => r.json()).catch(() => ({ categories: [] }))
+    ]);
+    notes = list.notes || [];
+    cats = c.categories || [];
+    const nm = (me.full || '').trim();
+    if (nm && nm.indexOf('@') === -1) { $('#hvHello').textContent = 'Good Morning, ' + nm.split(' ')[0] + '!'; document.querySelector('.avatar').textContent = nm[0]; }
+  } catch (e) {}
+  render();
+}
+
+async function openNote(id) {
+  const r = await fetch('/api/notes/' + encodeURIComponent(id) + '/');
+  if (!r.ok) return;
+  cur = await r.json();
+  const prefs = (cur.doc && cur.doc.prefs) || {};
+  document.body.dataset.view = 'editor';
+  view = 'editor';
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  $('#eTitle').textContent = cur.title || 'Untitled note';
+  $('#eTag').textContent = cur.category || '';
+  $('#fav').textContent = cur.fav ? '★' : '☆';
+  const ed = $('#editor');
+  ed.innerHTML = (cur.doc && cur.doc.html) || '';
+  ed.style.fontSize = prefs.size || '';
+  ed.style.fontFamily = prefs.family || '';
+  ed.style.color = prefs.color || '';
+  if (prefs.bg) { document.querySelector('.paper').style.background = prefs.bg; ed.style.backgroundColor = prefs.bg; }
+  $('#eSaved').textContent = 'Saved';
+  dirty = false;
+}
+
+function prefsNow() {
+  const ed = $('#editor');
+  return { size: ed.style.fontSize || '', family: ed.style.fontFamily || '', color: ed.style.color || '', bg: document.querySelector('.paper').style.background || '' };
+}
+
+async function save() {
+  if (!cur) return;
+  const doc = Object.assign({}, cur.doc || {}, { html: $('#editor').innerHTML, prefs: prefsNow() });
+  const body = { client_id: cur.id, title: cur.title || '', category: cur.category || '', style: cur.style || 'cream', doc: doc, fav: !!cur.fav };
+  $('#eSaved').textContent = 'Saving…';
+  const r = await post(body);
+  $('#eSaved').textContent = r.ok ? 'Saved' : 'Not saved';
+  if (r.ok) dirty = false;
+}
+
+document.querySelectorAll('.nav button').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+$('#hvAll').addEventListener('click', () => setView('all'));
+document.addEventListener('click', e => {
+  const row = e.target.closest('.hv-row');
+  if (row) openNote(row.dataset.id);
+  const ws = e.target.closest('#wsList button');
+  if (ws) { setView('all'); $('#hvListTitle').textContent = ws.dataset.cat; }
+});
+document.querySelector('.topbar .back').addEventListener('click', () => setView('home'));
+document.querySelector('.topbar .back').textContent = '‹';
+
+const ed = $('#editor');
+ed.addEventListener('input', () => { dirty = true; $('#eSaved').textContent = 'Typing…'; });
+setInterval(() => { if (dirty && cur) save(); }, 3000);
+$('#save').addEventListener('click', save);
+
+/* her toolbar, now acting on the real note */
+document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('click', () => { ed.focus(); document.execCommand(b.dataset.cmd, false, null); dirty = true; }));
+document.querySelectorAll('[data-heading]').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+document.querySelectorAll('[data-heading]').forEach(b => b.addEventListener('click', () => { ed.focus(); document.execCommand('formatBlock', false, b.dataset.heading); dirty = true; }));
+document.querySelectorAll('.toolbar .tool[title="Undo"]').forEach(b => b.addEventListener('click', () => { ed.focus(); document.execCommand('undo'); }));
+document.querySelectorAll('.toolbar .tool[title="Redo"]').forEach(b => b.addEventListener('click', () => { ed.focus(); document.execCommand('redo'); }));
+
+/* her settings panel */
+$('#sizeRange').addEventListener('input', e => { $('#sizeLabel').textContent = e.target.value + 'px'; ed.style.fontSize = e.target.value + 'px'; dirty = true; });
+$('#family').addEventListener('change', e => { ed.style.fontFamily = e.target.value; dirty = true; });
+document.querySelectorAll('[data-color]').forEach(b => b.addEventListener('click', () => { ed.style.color = b.dataset.color; dirty = true; }));
+document.querySelectorAll('[data-bg]').forEach(b => b.addEventListener('click', () => {
+  document.querySelector('.paper').style.background = b.dataset.bg;
+  ed.style.backgroundColor = b.dataset.bg;
+  dirty = true;
+}));
+
+/* her star, now the note's favourite in her account */
+$('#fav').addEventListener('click', async () => {
+  if (!cur) return;
+  cur.fav = !cur.fav;
+  $('#fav').textContent = cur.fav ? '★' : '☆';
+  const local = notes.find(n => n.id === cur.id);
+  if (local) local.fav = cur.fav;
+  render();
+  await save();
+});
+
+/* export: Word, text and PDF, through v1's export module */
+const expBtn = $('#exportBtn');
+const quickExp = $('#quickExport');
+if (quickExp) quickExp.addEventListener('click', () => expBtn.click());
+expBtn.addEventListener('click', async () => {
+  const name = (cur && cur.title) || 'note';
+  const pick = prompt('Export as: word / text / pdf', 'word');
+  if (!pick) return;
+  const k = pick.trim().toLowerCase();
+  if (k === 'pdf') { window.print(); return; }
+  if (k === 'text' || k === 'txt') {
+    const blob = new Blob([(ed.innerText || '') + '\n'], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.txt'; a.click();
+    return;
+  }
+  if (window.HameshiExportFiles) {
+    try {
+      const bytes = await window.HameshiExportFiles.docxFromNote(ed, name, {});
+      const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.docx'; a.click();
+    } catch (e) { $('#eSaved').textContent = 'Export failed'; }
+  }
+});
+$('#preview').addEventListener('click', () => { const t = document.querySelector('.toolbar'); t.style.display = t.style.display === 'none' ? '' : 'none'; });
+
+boot();
+</script>
+<script src="/JS/v2-extras.js?v=__V__"></script>
+</body>
+</html>

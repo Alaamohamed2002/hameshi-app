@@ -76,6 +76,20 @@
     if (!a) { try { lkInput.focus(); } catch (e) {} }
   };
   function closeLink() { lp.hidden = true; }
+  /* زرار الرابط: بيرد على اللمس كمان، مش على mousedown بس */
+  (function bindLinkBtn(){
+    var btn = document.querySelector('[data-act="link"]');
+    if (!btn) return;
+    var last = 0;
+    var hit = function (e) {
+      if (Date.now() - last < 600) return;
+      last = Date.now();
+      if (e && e.cancelable) e.preventDefault();
+      window.__openLink();
+    };
+    btn.addEventListener('click', hit);
+    btn.addEventListener('touchend', hit);
+  })();
   function applyLink() {
     var url = (lkInput.value || '').trim();
     if (!url) { closeLink(); return; }
@@ -92,6 +106,28 @@
       [].forEach.call(paper.querySelectorAll('a[href="' + url + '"]'), function (el) {
         el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener');
       });
+    } else {
+      /* مفيش تحديد: اللينك بيتحط عند المؤشر، ولو مفيش مؤشر في آخر النوتة */
+      paper.focus({ preventScroll: true });
+      var sel2 = window.getSelection();
+      if (savedRange) { sel2.removeAllRanges(); sel2.addRange(savedRange); }
+      var a2 = document.createElement('a');
+      a2.setAttribute('href', url);
+      a2.setAttribute('target', '_blank');
+      a2.setAttribute('rel', 'noopener');
+      a2.textContent = url;
+      var r2 = sel2.rangeCount ? sel2.getRangeAt(0) : null;
+      if (r2 && paper.contains(r2.commonAncestorContainer)){
+        r2.deleteContents();
+        r2.insertNode(a2);
+        var after = document.createTextNode(' ');
+        a2.parentNode.insertBefore(after, a2.nextSibling);
+        var nr = document.createRange();
+        nr.setStart(after, 1); nr.collapse(true);
+        sel2.removeAllRanges(); sel2.addRange(nr);
+      } else {
+        paper.appendChild(a2);
+      }
     }
     closeLink(); save();
   }
