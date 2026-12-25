@@ -1,51 +1,44 @@
-Hameshi - offline copy for Windows
-==================================
+Hameshi on your laptop (offline)
+================================
 
 What is in this folder
-----------------------
-1 - Install.bat        one time: makes the Hameshi icon on your desktop
-2 - Start Hameshi.bat  opens Hameshi (the app window)
-Hameshi.ico            the icon
-mklnk.ps1 / mklnk.vbs  the little scripts the install uses to make the icon
-runtime\               the Python runtime and its libraries, bundled, nothing to install
-app\                   the Hameshi program itself
-data\                  your notes and your account, in hameshi.sqlite3
+  runtime\      the program that runs Hameshi (no install needed)
+  app\          Hameshi itself
+  data\         your notes live here (hameshi.sqlite3)
+  logs\         one file per run, written after every start
+  1 - Install.bat          run once
+  2 - Start Hameshi.bat    starts Hameshi (the desktop icon runs this)
+  3 - Diagnose.bat         if it will not start, run this and send a photo
+  4 - Stop Hameshi.bat     stops a Hameshi that is still running
+  5 - Open the online copy.bat   opens the online version, no server needed
 
-How to use it
--------------
-1. Open this folder and double click "1 - Install.bat" once.
-   If Windows warns you about the file, click "More info" then
-   "Run anyway". (Or right click the .bat, Properties, and tick
-   "Unblock" at the bottom.)
-2. From then on, double click the Hameshi icon on your desktop.
-   It also works by double clicking "2 - Start Hameshi.bat".
-3. Hameshi keeps running in a small window titled "Hameshi server".
-   Closing that window closes Hameshi.
-   Hameshi opens in its own window (Edge or Chrome app mode, no address
-   bar and no tabs). If neither is installed it opens in the normal
-   browser instead, and the small window says so.
+First time
+  1. Extract the whole zip into a new folder (keep every folder together).
+  2. Double click "1 - Install.bat" once and wait for it to say it is done.
+  3. Double click the Hameshi icon on the desktop.
 
-This opens the new Hameshi (the /new/ build). If you have an older
-Hameshi folder from before, delete it and keep this one only.
+Every time after that
+  Double click the Hameshi icon. A small window titled "Hameshi server"
+  opens first - that is the program running; closing it stops Hameshi.
+  The Hameshi window itself opens a second later.
 
-If no icon appears on the desktop, make it by hand:
-   - right click "2 - Start Hameshi.bat"
-   - "Send to" then "Desktop (create shortcut)"
-   - on the desktop, right click the shortcut, Properties, Change Icon,
-     Browse, and pick Hameshi.ico in this folder.
+Your notes
+  They are in data\hameshi.sqlite3. Copy that file to back them up, and copy
+  it back into data\ to restore them. Do not delete the data folder.
 
-It works with no internet. Nothing is sent anywhere: the app runs on
-this computer and your notes live in data\hameshi.sqlite3.
+If Hameshi does not open
+  1. Run "3 - Diagnose.bat" - it prints what it finds in the window.
+  2. Send Instinct a photo of that window.
+  The window from "2 - Start Hameshi.bat" also prints the reason and the last
+  lines of the server's own output when it fails.
 
-Your notes and account
-----------------------
-This copy starts empty: register with any email and password the first
-time (they stay on this computer only, they are not the website login).
+Moving notes between the online copy and this one
+  Online: Settings, then "Import / export", then download the export file.
+  Here: Settings, then the import card, choose that file, and everything
+  arrives with its title, text, tags, type, workspace and paper style.
+  Importing the same file twice does not duplicate anything.
 
-Keep the whole folder together. If you move it, make the shortcut again
-by running "1 - Install.bat" in the new place.
-
-If Hameshi does not open, send Instinct the newest file in the logs
-folder next to this file - it says what happened.
-
-Backup: copy data\hameshi.sqlite3 somewhere safe now and then.
+Notes about Windows
+  If Windows warns you about a file, choose "More info" then "Run anyway".
+  Keep the folder somewhere stable (Desktop or Documents) and do not move
+  single files out of it.

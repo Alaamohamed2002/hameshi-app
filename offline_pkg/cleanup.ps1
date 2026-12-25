@@ -17,6 +17,8 @@ foreach ($p in $procs) {
   $cmd = $p.CommandLine
   if (-not $cmd) { continue }
   $isOurs = $false
+  # anything running our server, from this folder or any other Hameshi copy
+  if ($cmd -match 'runserver' -and ($cmd -match 'hameshi' -or $cmd -match 'serve\.py')) { $isOurs = $true }
   if ($cmd -match 'manage\.py' -and $cmd -match 'runserver' -and $cmd -match ([string]$Port)) { $isOurs = $true }
   if ($Dir -and $cmd.ToLower().Contains($Dir.ToLower())) { $isOurs = $true }
   if (-not $isOurs) { continue }

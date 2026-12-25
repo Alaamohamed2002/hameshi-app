@@ -4,12 +4,14 @@ cd /d "%~dp0"
 set "HERE=%~dp0"
 set "HERE2=%HERE%"
 if "%HERE2:~-1%"=="\" set "HERE2=%HERE2:~0,-1%"
+title Hameshi - install
 if not exist "logs" mkdir "logs"
 set "STAMP=%DATE:~-4%%DATE:~3,2%%DATE:~0,2%-%TIME:~0,2%%TIME:~3,2%%TIME:~6,2%"
 set "STAMP=%STAMP: =0%"
 set "LOG=%HERE%logs\install-%STAMP%.txt"
 set "OUT=%HERE%logs\shortcut-%STAMP%.txt"
-title Hameshi - install
+set "OUT2=%HERE%logs\check-%STAMP%.txt"
+set "PY=%HERE%runtime\python.exe"
 echo ===== Hameshi install ===== > "%LOG%"
 echo date: %DATE% %TIME% >> "%LOG%"
 echo folder: %HERE% >> "%LOG%"
@@ -20,12 +22,20 @@ echo   --------------------------
 echo.
 if not exist "data" mkdir "data"
 
-echo   [1/2] Checking the bundled runtime...
-"%~dp0runtime\python.exe" -c "import django,whitenoise,tzdata;print('runtime ok',django.get_version())" >> "%LOG%" 2>&1
-if errorlevel 1 goto bad_runtime
+echo   [1/3] Checking the bundled runtime and the app...
+if not exist "%PY%" goto bad_runtime
+"%PY%" "%HERE%app\check.py" > "%OUT2%" 2>&1
+set "CHK=%ERRORLEVEL%"
+type "%OUT2%"
+type "%OUT2%" >> "%LOG%"
+if not "%CHK%"=="0" goto bad_project
 echo         ok
 
-echo   [2/2] Making the Hameshi shortcut...
+echo   [2/3] Clearing the Windows "downloaded file" block...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -LiteralPath '%HERE2%' -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue" >> "%LOG%" 2>&1
+echo         ok
+
+echo   [3/3] Making the Hameshi shortcut...
 echo --- shortcut attempts --- >> "%LOG%"
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0mklnk.ps1" -Dir "%HERE2%" > "%OUT%" 2>> "%LOG%"
 type "%OUT%" >> "%LOG%"
@@ -47,10 +57,20 @@ exit /b 0
 
 :bad_runtime
 echo.
-echo   The bundled runtime did not start.
-echo   Send Instinct this file:
+echo   The bundled runtime is missing (runtime\python.exe).
+echo   The folder was not extracted completely - extract the whole zip again.
+echo runtime missing >> "%LOG%"
+pause
+exit /b 1
+
+:bad_project
+echo.
+echo   The app itself did not load. The lines above say why, and they are
+echo   saved in:
 echo   %LOG%
-echo runtime check FAILED >> "%LOG%"
+echo.
+echo   Send Instinct a photo of this window.
+echo project check FAILED >> "%LOG%"
 pause
 exit /b 1
 
@@ -65,10 +85,6 @@ echo     2. Choose "Send to" then "Desktop (create shortcut)".
 echo     3. On the desktop, right click the new shortcut, choose
 echo        "Properties", then "Change Icon", then "Browse",
 echo        and pick Hameshi.ico in this folder.
-echo.
-echo   If Windows warns you about the file, click "More info" then
-echo   "Run anyway", or right click the .bat, Properties, and tick
-echo   "Unblock" at the bottom.
 echo.
 echo   What happened is saved in:
 echo   %LOG%
