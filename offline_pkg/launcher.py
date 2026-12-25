@@ -34,6 +34,7 @@ OK_CODES = (200, 301, 302, 303, 307, 308, 401, 403)
 
 _logfile = None
 _logpath = ''
+_quiet = False
 
 
 def stamp():
@@ -42,17 +43,29 @@ def stamp():
 
 def log(msg=''):
     line = str(msg)
-    print(line)
-    try:
-        sys.stdout.flush()
-    except Exception:
-        pass
+    if not _quiet:
+        try:
+            print(line)
+            sys.stdout.flush()
+        except Exception:
+            pass
     if _logfile is not None:
         try:
             _logfile.write(line + '\n')
             _logfile.flush()
         except Exception:
             pass
+
+
+def notify(title, text):
+    """Show a Windows message box - used when there is no console to print in."""
+    if not IS_WIN:
+        return
+    try:
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, text, title, 0x00000010)
+    except Exception:
+        pass
 
 
 def open_log():
@@ -201,7 +214,9 @@ def start_server(port, server_log):
         return None
     kwargs = {}
     if IS_WIN:
-        kwargs['creationflags'] = 0x00000010  # CREATE_NEW_CONSOLE
+        # quiet mode (the desktop icon) keeps the server out of sight;
+        # the console version keeps its own window so its output is visible.
+        kwargs['creationflags'] = 0x08000000 if _quiet else 0x00000010
     else:
         kwargs['start_new_session'] = True
         # POSIX (our own testing only): keep the server's output in its log file.
@@ -356,6 +371,9 @@ def main(argv):
             mode = 'stop'
         elif a == '--no-browser':
             open_browser = False
+        elif a == '--quiet':
+            global _quiet
+            _quiet = True
         elif a.startswith('--port='):
             try:
                 want_port = int(a.split('=', 1)[1])
@@ -422,8 +440,11 @@ def main(argv):
         if open_browser:
             open_window(url)
         log('')
-        log('Hameshi is open. The small window titled "Hameshi server" keeps it')
-        log('running - closing that window stops Hameshi.')
+        if _quiet:
+            log('Hameshi is running in the background, so it opens instantly next time.')
+        else:
+            log('Hameshi is open. The small window titled "Hameshi server" keeps it')
+            log('running - closing that window stops Hameshi.')
         log('Details: %s' % (_logpath or server_log))
         return 0
 
@@ -446,6 +467,19 @@ def main(argv):
     log('')
     log('Send Instinct a photo of this window - it says what went wrong.')
     log('Or run "3 - Diagnose.bat" for the full picture.')
+    if _quiet:
+        box = ['Hameshi did not start.', '']
+        box.append('The server stopped right away (exit code %s).' % code if state == 'exited'
+                   else 'The server never answered (%s).' % detail)
+        if lines:
+            box.append('')
+            box.extend(lines[-8:])
+        else:
+            box.append('')
+            box.append('The server wrote nothing at all, which means python never ran.')
+        box.append('')
+        box.append('The full log is in: %s' % server_log)
+        notify('Hameshi did not start', '\n'.join(box))
     return 1
 
 

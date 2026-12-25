@@ -3,12 +3,27 @@ param(
   [string]$Prefer = ''
 )
 # Makes "Hameshi.lnk" in every desktop folder this machine actually uses, and
-# one next to the program itself. Prints one line per attempt:
+# one next to the program itself. The icon starts Hameshi with no console
+# window at all (pythonw.exe runs the launcher). Prints one line per attempt:
 #   OK <link path>   (target found: yes/no)
 #   ERR <folder> <reason>
 $ErrorActionPreference = 'Continue'
-$target = Join-Path $Dir '2 - Start Hameshi.bat'
+$pyw    = Join-Path $Dir 'runtime\pythonw.exe'
+$py     = Join-Path $Dir 'runtime\python.exe'
+$script = Join-Path $Dir 'app\launcher.py'
+$bat    = Join-Path $Dir '2 - Start Hameshi.bat'
 $icon   = Join-Path $Dir 'Hameshi.ico'
+
+if (Test-Path -LiteralPath $pyw) {
+  $target = $pyw
+  $args   = '"' + $script + '" --quiet'
+} elseif (Test-Path -LiteralPath $bat) {
+  $target = $bat
+  $args   = ''
+} else {
+  $target = $py
+  $args   = '"' + $script + '" --quiet'
+}
 
 function Make($folder) {
   if ([string]::IsNullOrWhiteSpace($folder)) { return }
@@ -26,10 +41,11 @@ function Make($folder) {
     $ws = New-Object -ComObject WScript.Shell
     $sc = $ws.CreateShortcut($path)
     $sc.TargetPath = $target
+    $sc.Arguments = $args
     $sc.WorkingDirectory = $Dir
     $sc.IconLocation = "$icon,0"
     $sc.Description = 'Hameshi'
-    $sc.WindowStyle = 7
+    $sc.WindowStyle = 1
     $sc.Save()
     if (Test-Path -LiteralPath $path) {
       $hasTarget = if (Test-Path -LiteralPath $target) { 'yes' } else { 'no' }
