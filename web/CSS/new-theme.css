@@ -143,3 +143,6 @@ html[data-theme="dark"] .snamein{background:#2f2520;border-color:#3d3029;color:#
 html[data-theme="dark"] .snamein::placeholder{color:#a89a8b}
 html[data-theme="dark"] .sel,
 html[data-theme="dark"] .pnamein{background:#2f2520;border-color:#3d3029;color:#f4e9db}
+
+/* أي عنصر متخفي بـ hidden لازم يختفي مهما كان عنده display من الـ CSS */
+[hidden]{display:none!important}
