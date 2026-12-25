@@ -13,10 +13,13 @@
   function save() { if (window.__edSave) window.__edSave(); }
 
   /* آخر تحديد جوه الورقة: بيفضل محفوظ حتى بعد ما التركيز يروح لزرار في التولبار */
-  var lastRange = null;
+  var lastRange = null;      // آخر تحديد فيه كلام (بيفضل حتى لو اللمس شاله)
+  var lastCaret = null;      // آخر مكان للمؤشر
   document.addEventListener('selectionchange', function () {
     var s = window.getSelection();
-    if (s && s.rangeCount && paper.contains(s.anchorNode)) lastRange = s.getRangeAt(0).cloneRange();
+    if (!s || !s.rangeCount || !paper.contains(s.anchorNode)) return;
+    var r = s.getRangeAt(0).cloneRange();
+    if (r.collapsed) lastCaret = r; else lastRange = r;
   });
   function withSelection(fn) {
     var s = window.getSelection();
@@ -50,6 +53,10 @@
     if (n && n.nodeType === 3) n = n.parentNode;
     return n && n.closest ? n.closest('#paper a') : null;
   }
+  function viewH() {
+    var vv = window.visualViewport;
+    return (vv && vv.height) ? vv.height : window.innerHeight;
+  }
   function placePop(pop, trigger) {
     var r = trigger.getBoundingClientRect();
     var narrow = window.innerWidth <= 860;
@@ -60,14 +67,29 @@
       pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 288)) + 'px';
     }
     var h = pop.offsetHeight, top = r.bottom + 8;
-    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    /* على الموبايل الكيبورد بيقص الشاشة: نخلي البوب-أب فوقه دايماً */
+    if (top + h > viewH() - 8) top = Math.max(8, viewH() - h - 12);
     pop.style.top = top + 'px';
+  }
+  function anchorInRange(r) {
+    if (!r) return null;
+    var n = r.startContainer;
+    if (n && n.nodeType === 3) n = n.parentNode;
+    return n && n.closest ? n.closest('#paper a') : null;
+  }
+  /* على الموبايل اللمس على الزرار بيشيل التحديد قبل ما الكود يشتغل،
+     فبناخد آخر تحديد فيه كلام، ولو مفيش بناخد مكان المؤشر. */
+  function bestRange() {
+    var s = sel();
+    if (s && s.rangeCount && !s.isCollapsed) return s.getRangeAt(0).cloneRange();
+    if (lastRange && !lastRange.collapsed) return lastRange.cloneRange();
+    if (s && s.rangeCount) return s.getRangeAt(0).cloneRange();
+    return lastCaret ? lastCaret.cloneRange() : null;
   }
   window.__openLink = function () {
     if (window.__closePops) window.__closePops();
-    var s = sel();
-    savedRange = s && s.rangeCount ? s.getRangeAt(0).cloneRange() : null;
-    var a = anchorInSelection();
+    savedRange = bestRange();
+    var a = anchorInSelection() || anchorInRange(savedRange);
     lkInput.value = a ? a.getAttribute('href') || '' : '';
     lkGo.textContent = a ? T('Update') : T('Add link');
     lkRm.style.display = a ? '' : 'none';
@@ -76,6 +98,12 @@
     if (!a) { try { lkInput.focus(); } catch (e) {} }
   };
   function closeLink() { lp.hidden = true; }
+  function reposition() { if (!lp.hidden) placePop(lp, document.querySelector('[data-act="link"]')); }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', reposition);
+    window.visualViewport.addEventListener('scroll', reposition);
+  }
+  window.addEventListener('resize', reposition);
   /* زرار الرابط: بيرد على اللمس كمان، مش على mousedown بس */
   (function bindLinkBtn(){
     var btn = document.querySelector('[data-act="link"]');
@@ -87,25 +115,45 @@
       if (e && e.cancelable) e.preventDefault();
       window.__openLink();
     };
+    var grab = function () {
+      var s = window.getSelection();
+      if (s && s.rangeCount && !s.isCollapsed && paper.contains(s.anchorNode)) lastRange = s.getRangeAt(0).cloneRange();
+    };
+    btn.addEventListener('touchstart', grab, { passive: true });
+    btn.addEventListener('mousedown', grab);
     btn.addEventListener('click', hit);
     btn.addEventListener('touchend', hit);
   })();
+  function caretAfter(el) {
+    try {
+      var r = document.createRange();
+      r.setStartAfter(el); r.collapse(true);
+      var s = window.getSelection();
+      s.removeAllRanges(); s.addRange(r);
+      lastCaret = r.cloneRange();
+    } catch (e) {}
+  }
   function applyLink() {
     var url = (lkInput.value || '').trim();
     if (!url) { closeLink(); return; }
     if (!/^https?:\/\//i.test(url) && !/^mailto:/i.test(url)) url = 'https://' + url;
-    var a = anchorInSelection();
+    var a = anchorInSelection() || anchorInRange(savedRange);
     if (a) {
       a.setAttribute('href', url);
       a.setAttribute('target', '_blank');
       a.setAttribute('rel', 'noopener');
+      caretAfter(a);
     } else if (savedRange && !savedRange.collapsed) {
       paper.focus({ preventScroll: true });
       var s = window.getSelection(); s.removeAllRanges(); s.addRange(savedRange);
       try { document.execCommand('createLink', false, url); } catch (e) {}
+      var made = null;
       [].forEach.call(paper.querySelectorAll('a[href="' + url + '"]'), function (el) {
         el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener');
+        made = el;
       });
+      /* المؤشر بيتحط بعد اللينك: كده اللينك بيبان بلونه وخطه بدل ما يفضل متحدد */
+      if (made) caretAfter(made);
     } else {
       /* مفيش تحديد: اللينك بيتحط عند المؤشر، ولو مفيش مؤشر في آخر النوتة */
       paper.focus({ preventScroll: true });
@@ -129,14 +177,16 @@
         paper.appendChild(a2);
       }
     }
+    normalizeLinks();
     closeLink(); save();
+    if (window.__edToast) window.__edToast(T('Link added'));
   }
   lkGo.addEventListener('mousedown', function (e) { e.preventDefault(); });
   lkGo.addEventListener('click', function (e) { e.preventDefault(); applyLink(); });
   lkRm.addEventListener('mousedown', function (e) { e.preventDefault(); });
   lkRm.addEventListener('click', function (e) {
     e.preventDefault();
-    var a = anchorInSelection();
+    var a = anchorInSelection() || anchorInRange(savedRange);
     if (a) { var t = document.createTextNode(a.textContent); a.parentNode.replaceChild(t, a); }
     closeLink(); save();
   });
@@ -150,6 +200,31 @@
     if (t.closest && (t.closest('.linkpop') || t.closest('[data-act="link"]'))) return;
     closeLink();
   });
+
+  /* كل لينك في الورقة بيفتح في تاب جديد، والضغط عليه في الإديتور بيفتحه
+     بدل ما يحطّ المؤشر جواه. */
+  function normalizeLinks() {
+    [].forEach.call(paper.querySelectorAll('a[href]'), function (a) {
+      var h = a.getAttribute('href') || '';
+      if (!/^(https?:|mailto:)/i.test(h)) return;
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+      a.style.cursor = 'pointer';
+    });
+  }
+  normalizeLinks();
+  window.addEventListener('load', normalizeLinks);
+  paper.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || !paper.contains(a)) return;
+    if (!lp.hidden) return;                       /* بوب-أب اللينك مفتوح */
+    var s = window.getSelection();
+    if (s && !s.isCollapsed) return;              /* فيه تحديد: سيبها للتحديد */
+    var href = a.getAttribute('href') || '';
+    if (!/^(https?:|mailto:)/i.test(href)) return;
+    e.preventDefault();
+    window.open(href, '_blank', 'noopener');
+  }, true);
 
   /* ---------------- هايليت ---------------- */
   var HI_LIGHT = ['#f7e08a', '#bfe3a8', '#b9d7f7', '#f3bcd6'];

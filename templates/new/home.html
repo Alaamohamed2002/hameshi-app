@@ -99,6 +99,14 @@ img{max-width:100%}
 .search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:14.5px;color:#3a2c22}
 .search input::placeholder{color:#8b7767}
 .search .kbd{font-size:13.5px;color:#8b7767;white-space:nowrap}
+.search input[type=search]::-webkit-search-cancel-button,
+.search input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.search.hasq .kbd{display:none}
+.search .qclear{width:26px;height:26px;border:0;background:#efe2cf;color:#6b5644;border-radius:50%;padding:0;
+  display:grid;place-items:center;flex:none;cursor:pointer}
+.search .qclear svg{width:12px;height:12px}
+.search .qclear:hover{background:#e6d3b8}
+html[data-theme="dark"] .search .qclear{background:#3a3128;color:#e9d8c4}
 .tbr{margin-left:auto;display:flex;align-items:center;gap:18px}
 .bell{border:0;background:transparent;cursor:pointer;color:#2f231b;display:grid;place-items:center}
 .bell svg{width:23px;height:23px}
@@ -168,7 +176,26 @@ img{max-width:100%}
 .chip.lav{background:#ded1f7;color:#4b2f8a}
 .chip.grn{background:#d7e9c9;color:#3d6a1e}
 .chip.pnk{background:#f8d6e2;color:#8c2b4a}
-.nrow .ago{margin-left:auto;font-size:14px;color:#7f6c5d;white-space:nowrap}
+.nrow .ago{margin-inline-start:auto;font-size:14px;color:#7f6c5d;white-space:nowrap}
+.nrow.res{align-items:flex-start}
+.nrow.res .tx{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
+.nrow.res .tl{display:flex;align-items:center;gap:8px;min-width:0}
+.nrow.res .t{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nrow.res .tl .chip{flex:none;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+.nrow.res .sn{font-size:13px;color:#7f6c5d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nrow mark{background:#fbe3b8;color:inherit;border-radius:3px;padding:0 2px}
+.nres.loading{opacity:.55;transition:opacity .15s}
+.rfoot{display:inline-flex;align-items:center;gap:6px;margin:12px 0 6px;font-size:13.5px;font-weight:700;
+  color:#b4651c;text-decoration:none}
+.rfoot:hover{text-decoration:underline}
+.nempty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:24px 10px 28px;text-align:center;color:#7f6c5d}
+.nempty svg{width:26px;height:26px;color:#b9a58f}
+.nempty .et{margin:0;font-size:15px;font-weight:700;color:#4a3a2e}
+.nempty .et b{color:#b4651c}
+.nempty .eh{margin:0;font-size:13px}
+html[data-theme="dark"] .nrow.res .sn,html[data-theme="dark"] .nempty{color:#b7a493}
+html[data-theme="dark"] .nrow mark{background:#5a4426;color:#f6e7d3}
+html[data-theme="dark"] .nempty .et{color:#f0e2d2}
 .nrow .dots{width:26px;height:26px;border:0;background:transparent;color:#7f6c5d;cursor:pointer;
   display:grid;place-items:center;flex:none;border-radius:50%}
 .nrow .dots:hover{background:#f0e2d1}
@@ -309,6 +336,7 @@ img{max-width:100%}
   .nrow .ni{width:32px;height:32px;border-radius:10px}
   .nrow .ni svg{width:17px;height:17px}
   .nrow .t{font-size:14px}
+  .nrow.res .sn{font-size:12px}
   .nrow .chip{font-size:11px;padding:3px 8px;max-width:104px;overflow:hidden;text-overflow:ellipsis}
   .nrow .ago{display:none}
   .nrow .ago{font-size:11.5px}
@@ -414,7 +442,8 @@ img{max-width:100%}
   <header class="topbar">
     <label class="search">
       <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.6" stroke="currentColor" stroke-width="1.9"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-      <input id="q" type="search" placeholder="{% t "Search in your notes..." "دوّري في نوتاتك..." %}" data-ph-wide="{% t "Search in your notes..." "دوّري في نوتاتك..." %}" data-ph-narrow="{% t "Search notes..." "دوّري في النوتات..." %}" autocomplete="off">
+      <input id="q" type="search" enterkeyhint="search" placeholder="{% t "Search in your notes..." "دوّري في نوتاتك..." %}" data-ph-wide="{% t "Search in your notes..." "دوّري في نوتاتك..." %}" data-ph-narrow="{% t "Search notes..." "دوّري في النوتات..." %}" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button class="qclear" id="qclear" type="button" hidden aria-label="{% t "Clear search" "امسحي البحث" %}"><svg viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       <span class="kbd">Ctrl + K</span>
     </label>
     <div class="tbr">
@@ -509,9 +538,10 @@ img{max-width:100%}
   <div class="cols">
     <section class="recent">
       <header>
-        <h2>{% t "Your Recent Notes" "آخر نوتاتك" %}</h2>
-        <a class="viewall" href="/new/notes/">{% t "View all" "شوفيهم كلهم" %} <svg viewBox="0 0 24 24" fill="none"><path d="M4 12h15m0 0-5.4-5.4M19 12l-5.4 5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <h2 id="rhead">{% t "Your Recent Notes" "آخر نوتاتك" %}</h2>
+        <a class="viewall" id="rall" href="/new/notes/">{% t "View all" "شوفيهم كلهم" %} <svg viewBox="0 0 24 24" fill="none"><path d="M4 12h15m0 0-5.4-5.4M19 12l-5.4 5.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </header>
+      <div id="nlist">
       {% for n in d.recent %}
         <a class="nrow {{ n.tone }}" href="/new/editor/{{ n.id }}/" title="{{ n.title }}">
           <span class="ni"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.6h7.6L19 9v11.4H6V3.6Z" fill="#fff8ee"/><path d="M8.6 10h6M8.6 13h6M8.6 16h3.6" stroke="#5b8fbd" stroke-width="1.7" stroke-linecap="round"/></svg></span>
@@ -520,6 +550,15 @@ img{max-width:100%}
           <span class="ago">{{ n.ago }}</span>
         </a>
       {% endfor %}
+      </div>
+      <div class="nres" id="nres" hidden
+           data-results="{% t "Search results" "نتايج البحث" %}"
+           data-more="{% t "See the rest in all notes ({n})" "شوف الباقي في كل الملاحظات ({n})" %}"></div>
+      <div class="nempty" id="nempty" hidden>
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="6.6" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <p class="et">{% t "Nothing found for" "مفيش نتايج لـ" %} <b class="eq"></b></p>
+        <p class="eh">{% t "Try another word." "جرّبي كلمة تانية." %}</p>
+      </div>
     </section>
 
     <aside class="create">
@@ -604,22 +643,129 @@ img{max-width:100%}
 </div>
 
 <script>
+/* ---------------- البحث في الرئيسية ----------------
+   بحث حقيقي في كل النوتات (العنوان + نص النوتة) من السيرفر،
+   بتأخير بسيط عشان الشبكة البطيئة ما تتضربش مع كل حرف. */
 (function(){
   var q = document.getElementById('q');
   if (!q) return;
-  q.addEventListener('input', function(){
-    var v = q.value.trim().toLowerCase();
-    [].forEach.call(document.querySelectorAll('.nrow'), function(r){
-      var t = r.querySelector('.t').textContent.toLowerCase();
-      r.style.display = (!v || t.indexOf(v) > -1) ? '' : 'none';
-    });
-  });
+  var list  = document.getElementById('nlist');
+  var res   = document.getElementById('nres');
+  var empty = document.getElementById('nempty');
+  var clear = document.getElementById('qclear');
+  var head  = document.getElementById('rhead');
+  var all   = document.getElementById('rall');
+  var headText = head ? head.textContent : '';
+  var timer = null, ctrl = null, seq = 0;
+
   var mq = window.matchMedia('(max-width:860px)');
   function ph(){ q.placeholder = mq.matches ? q.dataset.phNarrow : q.dataset.phWide; }
   ph();
   if (mq.addEventListener) mq.addEventListener('change', ph); else if (mq.addListener) mq.addListener(ph);
   document.addEventListener('keydown', function(e){
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); q.focus(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); q.focus(); q.select(); }
+  });
+
+  function mark(el, text, term){
+    text = text || '';
+    var i = term ? text.toLowerCase().indexOf(term.toLowerCase()) : -1;
+    if (i < 0) { el.textContent = text; return; }
+    el.appendChild(document.createTextNode(text.slice(0, i)));
+    var m = document.createElement('mark');
+    m.textContent = text.slice(i, i + term.length);
+    el.appendChild(m);
+    el.appendChild(document.createTextNode(text.slice(i + term.length)));
+  }
+
+  function row(it, term){
+    var a = document.createElement('a');
+    a.className = 'nrow res ' + (it.tone || 'orange');
+    a.href = '/new/editor/' + encodeURIComponent(it.id) + '/';
+    a.title = it.title;
+    var ni = document.createElement('span');
+    ni.className = 'ni';
+    ni.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M6 3.6h7.6L19 9v11.4H6V3.6Z" fill="#fff8ee"/><path d="M8.6 10h6M8.6 13h6M8.6 16h3.6" stroke="#5b8fbd" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    var tx = document.createElement('span'); tx.className = 'tx';
+    var tl = document.createElement('span'); tl.className = 'tl';
+    var t = document.createElement('span'); t.className = 't'; mark(t, it.title, term);
+    tl.appendChild(t);
+    if (it.cat){ var ch = document.createElement('span'); ch.className = 'chip ' + (it.chip || ''); ch.textContent = it.cat; tl.appendChild(ch); }
+    tx.appendChild(tl);
+    if (it.snippet){ var sn = document.createElement('span'); sn.className = 'sn'; mark(sn, it.snippet, term); tx.appendChild(sn); }
+    a.appendChild(ni); a.appendChild(tx);
+    var ago = document.createElement('span'); ago.className = 'ago'; ago.textContent = it.ago || '';
+    a.appendChild(ago);
+    return a;
+  }
+
+  function reset(){
+    if (ctrl) { try { ctrl.abort(); } catch(e){} ctrl = null; }
+    seq++;
+    res.hidden = true; res.innerHTML = ''; res.classList.remove('loading');
+    empty.hidden = true; list.hidden = false;
+    if (head) head.textContent = headText;
+    if (all) all.style.visibility = '';
+  }
+
+  function run(term){
+    var mine = ++seq;
+    if (ctrl) { try { ctrl.abort(); } catch(e){} }
+    ctrl = window.AbortController ? new AbortController() : null;
+    res.classList.add('loading');
+    fetch('/new/api/search/?q=' + encodeURIComponent(term), {
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' },
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(r){ return r.json(); }).then(function(data){
+      if (mine !== seq || !data || !data.items) return;
+      res.classList.remove('loading');
+      list.hidden = true;
+      empty.hidden = true;
+      res.innerHTML = '';
+      if (head) head.textContent = res.dataset.results || 'Search results';
+      if (all) all.style.visibility = 'hidden';
+      if (!data.items.length){
+        res.hidden = true;
+        empty.querySelector('.eq').textContent = '«' + term + '»';
+        empty.hidden = false;
+        return;
+      }
+      res.hidden = false;
+      data.items.forEach(function(it){ res.appendChild(row(it, term)); });
+      if (data.more){
+        var foot = document.createElement('a');
+        foot.className = 'rfoot';
+        foot.href = '/new/notes/?q=' + encodeURIComponent(term);
+        foot.textContent = (res.dataset.more || 'See the rest in all notes ({n})').replace('{n}', data.total);
+        res.appendChild(foot);
+      }
+    }).catch(function(){ /* اتلغى أو الشبكة وقعت: نسيب اللي ظاهر زي ما هو */ });
+  }
+
+  q.addEventListener('input', function(){
+    var v = q.value.trim();
+    clear.hidden = !q.value.length;
+    var lab = q.closest('.search');
+    if (lab) lab.classList.toggle('hasq', !!q.value.length);
+    clearTimeout(timer);
+    if (!v){ reset(); return; }
+    timer = setTimeout(function(){ run(v); }, 260);
+  });
+  q.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){
+      e.preventDefault();
+      clearTimeout(timer);
+      var v = q.value.trim();
+      if (v) run(v);
+    } else if (e.key === 'Escape'){
+      q.value = ''; clear.hidden = true; reset();
+    }
+  });
+  clear.addEventListener('click', function(e){
+    e.preventDefault();
+    q.value = ''; clear.hidden = true;
+    var lab = q.closest('.search'); if (lab) lab.classList.remove('hasq');
+    reset(); q.focus();
   });
 })();
 

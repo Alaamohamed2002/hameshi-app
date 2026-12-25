@@ -394,6 +394,39 @@
       if (stream) { push(enc('stream\n')); push(stream); push(enc('\nendstream\n')); }
       push(enc('endobj\n'));
     };
+    /* لينكات النوتة: بندّيها في الـPDF annotation، عشان تفضل دوسة شغالة
+       مش مجرد كلام متلوّن. المواضع بتتحسب من الورقة نفسها. */
+    var linkRects = (function () {
+      var pr = paper.getBoundingClientRect();
+      if (!pr.height || !pr.width) return [];
+      var ky = cv.height / pr.height;
+      var out = [];
+      [].forEach.call(paper.querySelectorAll('a[href]'), function (a) {
+        var h = a.getAttribute('href') || '';
+        if (!/^(https?:|mailto:)/i.test(h)) return;
+        var r = a.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        out.push({ y0: (r.top - pr.top) * ky, y1: (r.bottom - pr.top) * ky,
+                   x0: Math.max(0, r.left - pr.left), x1: Math.min(pr.width, r.right - pr.left), url: h });
+      });
+      return out;
+    })();
+    var pageLinks = [];
+    for (var lp2 = 0; lp2 < pageCount; lp2++) {
+      var bandTop = cuts[lp2], bandBot = cuts[lp2 + 1];
+      pageLinks.push(linkRects.filter(function (L) {
+        return L.y1 > bandTop + 0.5 && L.y0 < bandBot - 0.5;
+      }));
+    }
+    var annotStart = 3 + pageCount * 3;      /* أرقام الأوبجكتس بتاعة اللينكات */
+    var annotNums = [];
+    var nAnnot = 0;
+    for (var pl = 0; pl < pageCount; pl++) {
+      var arr = [];
+      for (var q2 = 0; q2 < pageLinks[pl].length; q2++) arr.push(annotStart + (nAnnot++));
+      annotNums.push(arr);
+    }
+
     var kids = [];
     for (var i = 0; i < pageCount; i++) kids.push((3 + i * 3) + ' 0 R');
     obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
@@ -413,15 +446,33 @@
       var imgBytes = b64ToBytes(b64);
       var bandPt = bandH / pxPerPt;
       var y = pageH - bandPt;
+      var annots = (annotNums[p] && annotNums[p].length)
+        ? ' /Annots [' + annotNums[p].map(function (n2) { return n2 + ' 0 R'; }).join(' ') + ']' : '';
       obj(pageNum, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + wPt.toFixed(2) + ' ' + pageH.toFixed(2) + '] ' +
-        '/Resources << /XObject << /Im0 ' + imgNum + ' 0 R >> >> /Contents ' + contentNum + ' 0 R >>');
+        '/Resources << /XObject << /Im0 ' + imgNum + ' 0 R >> >> /Contents ' + contentNum + ' 0 R' + annots + ' >>');
       var content = 'q\n' + bgCmd + ' rg\n0 0 ' + wPt.toFixed(2) + ' ' + pageH.toFixed(2) + ' re\nf\nQ\n' +
         'q\n' + wPt.toFixed(2) + ' 0 0 ' + bandPt.toFixed(2) + ' 0 ' + y.toFixed(2) + ' cm\n/Im0 Do\nQ\n';
       obj(contentNum, '<< /Length ' + content.length + ' >>', enc(content));
       obj(imgNum, '<< /Type /XObject /Subtype /Image /Width ' + bc.width + ' /Height ' + bc.height +
         ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + imgBytes.length + ' >>', imgBytes);
     }
-    var total = 2 + pageCount * 3;
+    /* أوبجكتس اللينكات: مستطيل شفاف فوق الكلام بيفتح اللينك */
+    var escPdf = function (t) { return String(t).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); };
+    var an = annotStart;
+    for (var pp = 0; pp < pageCount; pp++) {
+      var top2 = cuts[pp], bandPt2 = (cuts[pp + 1] - top2) / pxPerPt, yBase = pageH - bandPt2;
+      for (var li = 0; li < pageLinks[pp].length; li++) {
+        var L = pageLinks[pp][li];
+        var d0 = Math.max(0, L.y0 - top2), d1 = Math.min(cuts[pp + 1] - top2, L.y1 - top2);
+        var llx = (L.x0 * 72 / 96), urx = (L.x1 * 72 / 96);
+        var ury = yBase + bandPt2 - (d0 / pxPerPt), lly = yBase + bandPt2 - (d1 / pxPerPt);
+        obj(an, '<< /Type /Annot /Subtype /Link /Rect [' + llx.toFixed(2) + ' ' + lly.toFixed(2) + ' ' +
+          urx.toFixed(2) + ' ' + ury.toFixed(2) + '] /Border [0 0 0] ' +
+          '/A << /S /URI /URI (' + escPdf(L.url) + ') >> >>');
+        an++;
+      }
+    }
+    var total = 2 + pageCount * 3 + nAnnot;
     var xref = len;
     var x = 'xref\n0 ' + (total + 1) + '\n0000000000 65535 f \n';
     for (var o = 1; o <= total; o++) x += String(offsets[o]).padStart(10, '0') + ' 00000 n \n';

@@ -159,6 +159,8 @@ AR = {
     "Rows": "صفوف",
     "Columns": "أعمدة",
     "Add link": "لينك جديد",
+    "Link added": "اللينك اتعمل",
+    "Type a link first": "اكتبي اللينك الأول",
     "Update": "تحديث",
     "Highlight": "تظليل",
     "None": "من غير",

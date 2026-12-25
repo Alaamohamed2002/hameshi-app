@@ -16,6 +16,7 @@ urlpatterns = [
     path('new/api/heartbeat/', views.new_heartbeat, name='new-heartbeat'),
     path('new/settings/', views.new_settings, name='new-settings'),
     path('new/api/prefs/', views.new_prefs, name='new-prefs'),
+    path('new/api/search/', views.new_search, name='new-search'),
     path('new/workspaces/', views.new_workspaces, name='new-workspaces'),
     path('new/workspaces/new/', views.new_workspace_create, name='new-workspace-create'),
     path('new/workspace/<str:name>/', views.new_workspace_detail, name='new-workspace'),

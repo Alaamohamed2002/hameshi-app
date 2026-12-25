@@ -752,6 +752,9 @@ def new_notes(request, mode='all'):
         qs = base.filter(deleted_at__isnull=True, fav=True).order_by('-updated_at')
     else:
         qs = base.filter(deleted_at__isnull=True).order_by('-updated_at')
+    q = (request.GET.get('q') or '').strip()
+    if q and mode != 'trash':
+        qs = qs.filter(Q(title__icontains=q) | Q(doc__html__icontains=q))
     lang = pick_lang(request)
     cards = [_note_card(n, now, lang) for n in qs.select_related('category')[:300]]
     title_en, sub_en, title_ar, sub_ar = PAGE_TEXT.get(mode, PAGE_TEXT['all'])
@@ -767,6 +770,53 @@ def new_notes(request, mode='all'):
         'count': len(cards),
         'av': _asset_v('CSS/new-notes.css', 'JS/new-notes.js'),
     })
+
+
+SEARCH_LIMIT = 6          # كام نتيجة تظهر في الرئيسية قبل ما نقول «شوف الباقي»
+
+
+def _snippet(note, q):
+    """جملة قصيرة حوالي أول مكان فيه الكلمة، من نص النوتة نفسه."""
+    raw = (note.doc or {}).get('html', '') if isinstance(note.doc, dict) else ''
+    text = re.sub(r'\s+', ' ', _note_text(raw)).strip()
+    if not text:
+        return ''
+    i = text.lower().find(q.lower())
+    if i < 0:
+        return text[:110] + ('…' if len(text) > 110 else '')
+    start = max(0, i - 40)
+    end = min(len(text), i + len(q) + 60)
+    out = text[start:end].strip()
+    return ('…' if start else '') + out + ('…' if end < len(text) else '')
+
+
+@require_http_methods(['GET'])
+def new_search(request):
+    """بحث حقيقي في كل نوتاتها: العنوان ونص النوتة."""
+    if not request.user.is_authenticated:
+        return JsonResponse({'error': 'signin'}, status=403)
+    lang = pick_lang(request)
+    now = timezone.now()
+    q = (request.GET.get('q') or '').strip()
+    if not q:
+        return JsonResponse({'q': '', 'total': 0, 'items': [], 'more': False})
+    notes = (home_data.live_notes(request.user)
+             .filter(Q(title__icontains=q) | Q(doc__html__icontains=q))
+             .select_related('category').order_by('-updated_at'))
+    total = notes.count()
+    items = []
+    for note in notes[:SEARCH_LIMIT]:
+        cat = note.category.name if note.category_id else ''
+        items.append({
+            'id': note.client_id,
+            'title': (note.title or '').strip() or home_data.L('Untitled note', 'نوتة بدون عنوان', lang),
+            'snippet': _snippet(note, q),
+            'cat': cat,
+            'chip': home_data._colour(cat, home_data.CHIPS) if cat else '',
+            'tone': home_data._colour(cat, home_data.TONES),
+            'ago': home_data.relative_time(note.updated_at, now, lang),
+        })
+    return JsonResponse({'q': q, 'total': total, 'items': items, 'more': total > len(items)})
 
 
 @require_http_methods(['POST'])
