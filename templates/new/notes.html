@@ -293,7 +293,7 @@ img{max-width:100%}
   .art .note{left:auto;right:9px;top:29px;width:127px;height:112px;padding-left:12px;font-size:14.5px;line-height:1.24;gap:2px}
   .art .note .hrt{width:11px;height:11px}
 
-  .stats{grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
   .stat{padding:12px 10px;gap:8px;border-radius:16px;min-width:0;overflow:hidden}
   .stat>div{min-width:0}
   .stat .ic{width:34px;height:34px;border-radius:11px}
@@ -302,7 +302,7 @@ img{max-width:100%}
   .stat .v{font-size:16.5px;white-space:nowrap;letter-spacing:-.2px}
   .stat .l{font-size:11px;margin-top:1px;letter-spacing:-.1px}
 
-  .cols{grid-template-columns:1fr;gap:14px;margin-top:14px}
+  .cols{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
   .recent{padding:16px 14px 6px;border-radius:18px}
   .recent h2{font-size:15.5px}
   .recent .viewall{font-size:12px;gap:4px}
@@ -349,7 +349,7 @@ img{max-width:100%}
 .kfilter.on b{color:#b4651c}
 html[data-theme="dark"] .kfilter{background:#2f2520;border-color:#3d3029;color:#e9d8c4}
 html[data-theme="dark"] .kfilter.on{background:#3a3128;border-color:#e8a13c;color:#f2a23e}
-.kchip{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.kchip{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .kchip.k-note{background:#efe4d4;color:#6b5644}
 .kchip.k-task{background:#fbe0c0;color:#a45c12}
 .kchip.k-idea{background:#ded1f7;color:#4b2f8a}
@@ -358,14 +358,14 @@ html[data-theme="dark"] .kchip.k-note{background:#3a3128;color:#e9d8c4}
 html[data-theme="dark"] .kchip.k-task{background:#4a3418;color:#f2b673}
 html[data-theme="dark"] .kchip.k-idea{background:#332a4a;color:#cdbcf5}
 html[data-theme="dark"] .kchip.k-ref{background:#26351c;color:#b6d79b}
-.taggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.taggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:12px}
 .tagcard{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
   border-radius:14px;padding:14px 14px;text-decoration:none;color:inherit;box-shadow:0 6px 18px #8a5c2e0d}
 .tagcard:hover{border-color:#e2cbaa}
 .tagdot{width:10px;height:10px;border-radius:50%;flex:none}
 .tagname{font-weight:700;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tagcount{margin-inline-start:auto;font-size:12px;color:#7f6c5d;white-space:nowrap}
-@media (max-width:860px){.taggrid{grid-template-columns:1fr 1fr;gap:9px}.tagcard{padding:11px 11px}
+@media (max-width:860px){.taggrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tagcard{padding:11px 11px}
   .tagname{font-size:13px}}
 .cscrim{position:fixed;inset:0;z-index:400;background:#1d1712b3;display:grid;place-items:center;padding:18px}
 .cbox{width:min(360px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;
@@ -384,7 +384,7 @@ html[data-theme="dark"] .crow button{background:#2f2520;border-color:#3d3029;col
 html[data-theme="dark"] .crow .cyes{background:#e8851f;border-color:#e8851f;color:#fff}
 </style>
 <link rel="stylesheet" href="/CSS/new-notes.css?v={{ av }}">
-<link rel="stylesheet" href="/CSS/new-theme.css?v=20261225a">
+<link rel="stylesheet" href="/CSS/new-theme.css?v=20261225b">
 {% if is_ar %}<link rel="stylesheet" href="/CSS/new-rtl.css?v={{ av }}">{% endif %}
 </head>
 <body>

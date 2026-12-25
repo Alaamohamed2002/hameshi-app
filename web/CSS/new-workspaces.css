@@ -8,7 +8,7 @@
 .nbtn.add{background:linear-gradient(100deg,#f2a23e,#e8851f);border:0;color:#fff;box-shadow:0 6px 14px rgba(232,133,31,.28)}
 .nbtn.add:hover{filter:brightness(1.04)}
 
-.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:start}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:14px;align-items:start}
 .wcard{background:#fffaf0;border:1px solid #f0e2cc;border-radius:16px;padding:14px 14px 12px;
   box-shadow:0 10px 24px rgba(138,92,46,.07);display:flex;align-items:center;gap:10px;
   transition:transform .14s ease,box-shadow .14s ease,opacity .16s ease}
@@ -35,7 +35,7 @@
   color:#5b4738;font-size:13px;font-weight:600;cursor:pointer}
 
 @media (max-width:860px){
-  .wgrid{grid-template-columns:1fr}
+  .wgrid{grid-template-columns:minmax(0,1fr)}
   .nnew{flex-wrap:nowrap}
   .nnewin{min-width:0;font-size:15px}   /* ١٦px بيتجنب الزووم على الآيفون */
   .nbtn.add{padding:0 12px}
