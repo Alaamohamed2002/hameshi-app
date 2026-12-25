@@ -5,3 +5,9 @@ __pycache__/
 offline/
 hameshi-offline*/
 *.zip
+*.sqlite3
+*.sqlite3-journal
+db.*
+db.backup*
+backups/
+her-notes-*.json
