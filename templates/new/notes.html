@@ -439,7 +439,7 @@ html[data-theme="dark"] .crow .cyes{background:#e8851f;border-color:#e8851f;colo
       <p>{{ page_sub }}</p>
     </div>
     <div class="nheadr">
-      <span class="ncount">{% if is_ar %}{{ count }} نوتة{% else %}{{ count }} note{{ count|pluralize }}{% endif %}</span>
+      <span class="ncount">{% if mode == "tags" %}{% if is_ar %}{{ tags|length }} وسم{% else %}{{ tags|length }} tag{{ tags|length|pluralize }}{% endif %}{% elif is_ar %}{{ count }} نوتة{% else %}{{ count }} note{{ count|pluralize }}{% endif %}</span>
       {% if mode == 'trash' and count %}
       <button id="btnEmpty" class="nbtn danger" type="button">
         <svg viewBox="0 0 24 24" fill="none"><path d="M5.4 7h13.2M9.6 7V5.2h4.8V7M7.2 7l.8 12.1a1 1 0 0 0 1 .9h6a1 1 0 0 0 1-.9L16.8 7" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>

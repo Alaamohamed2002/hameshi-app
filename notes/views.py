@@ -762,7 +762,7 @@ def new_notes(request, mode='all'):
     if tag and mode != 'trash':
         qs = qs.filter(tags__name=tag)
     lang = pick_lang(request)
-    cards = [_note_card(n, now, lang) for n in qs.select_related('category')[:300]]
+    cards = [] if mode == 'tags' else [_note_card(n, now, lang) for n in qs.select_related('category')[:300]]
     title_en, sub_en, title_ar, sub_ar = PAGE_TEXT.get(mode, PAGE_TEXT['all'])
     title, sub = (title_ar, sub_ar) if lang == 'ar' else (title_en, sub_en)
     tree = [{'name': c.name, 'dot': home_data._colour(c.name, home_data.DOTS), 'open': False, 'kids': []}
