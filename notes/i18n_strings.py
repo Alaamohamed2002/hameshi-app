@@ -138,6 +138,8 @@ AR = {
     "Font family": "نوع الخط",
     "Font size": "حجم الخط",
     "Text colour": "لون النص",
+    "Paper colour": "لون الورقة",
+    "Menu": "القائمة",
     "Highlighter": "قلم تظليل",
     "Important note": "ملحوظة مهمة",
     "Pen": "قلم",

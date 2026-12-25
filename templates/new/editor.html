@@ -320,7 +320,11 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
   .gear{width:34px;height:34px;border-radius:10px}
   .tools{position:fixed;top:var(--topH,50px);left:0;right:0;z-index:59;
     height:46px;padding:0 8px;gap:4px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
-    -webkit-overflow-scrolling:touch;scrollbar-width:none}
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;
+    /* حافة باهتة على الجهة اللي فيها أدوات لسه — عشان يبان إن الشريط بيتسحب */
+    --fadeL:0px;--fadeR:0px;
+    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--fadeL),#000 calc(100% - var(--fadeR)),transparent 100%);
+    mask-image:linear-gradient(to right,transparent 0,#000 var(--fadeL),#000 calc(100% - var(--fadeR)),transparent 100%)}
   .tools::-webkit-scrollbar{display:none}
   .tools .tg{flex:none;display:flex;align-items:center;gap:4px}
   .tools .sep{display:none}
@@ -381,7 +385,7 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
       <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h10.5L19 7.5V20H5V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 4v5h7V4M8.5 20v-5.5h7V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
       <span>{% t "Save" "حفظ" %}</span>
     </button>
-    <button class="gear" id="btnGear" type="button" aria-label="{% t "Note settings" "إعدادات النوتة" %}" data-tip="Note settings">
+    <button class="gear" id="btnGear" type="button" aria-label="{% t "Note settings" "إعدادات النوتة" %}" data-tip="{% t "Note settings" "إعدادات النوتة" %}">
       <svg viewBox="0 0 24 24" fill="none"><path d="M4 7.4h9M17 7.4h3M4 12h3M11 12h9M4 16.6h9M17 16.6h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7.4" r="2" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="12" r="2" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="16.6" r="2" stroke="currentColor" stroke-width="1.7"/></svg>
     </button>
   </div>
@@ -430,7 +434,7 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
   <div class="tg morewrap">
     <button type="button" data-act="color" id="btnColor" class="norestore" title="{% t "Text colour" "لون النص" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.6a8.4 8.4 0 1 0 0 16.8c1.3 0 1.9-.9 1.9-1.9 0-1.4 1.1-2.2 2.4-2.2h1.6a2.5 2.5 0 0 0 2.5-2.5c0-5.6-4.5-10.2-8.4-10.2Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8.6" cy="10.4" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/><circle cx="15.6" cy="10" r="1.2" fill="currentColor"/></svg></button>
     <div class="pop colors" id="popColor" hidden></div>
-    <button type="button" data-act="hi" id="btnHi" title="{% t "Highlighter" "قلم تظليل" %}" data-tip="Highlighter"><svg viewBox="0 0 24 24" fill="none"><path d="M8.2 15.6 15.4 8.4a1.8 1.8 0 0 1 2.5 0l1.7 1.7a1.8 1.8 0 0 1 0 2.5l-7.2 7.2H8.2v-4.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.2 15.6h4.2" stroke="currentColor" stroke-width="1.7"/><path d="M4.2 19.6h15.6" stroke="#E8A33D" stroke-width="2.6" stroke-linecap="round"/><path d="M17.6 7.9l-2.4-2.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+    <button type="button" data-act="hi" id="btnHi" title="{% t "Highlighter" "قلم تظليل" %}" data-tip="{% t "Highlighter" "قلم تظليل" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M8.2 15.6 15.4 8.4a1.8 1.8 0 0 1 2.5 0l1.7 1.7a1.8 1.8 0 0 1 0 2.5l-7.2 7.2H8.2v-4.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.2 15.6h4.2" stroke="currentColor" stroke-width="1.7"/><path d="M4.2 19.6h15.6" stroke="#E8A33D" stroke-width="2.6" stroke-linecap="round"/><path d="M17.6 7.9l-2.4-2.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
   </div>
 
   <span class="sep"></span>
@@ -631,12 +635,12 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
   COLORS.forEach(function(c, i){
     [colorDots, popColor].forEach(function(box){
       var b = document.createElement('button'); b.type = 'button'; b.style.background = c;
-      b.dataset.i = i; b.setAttribute('aria-label', 'Text colour ' + (i + 1)); box.appendChild(b);
+      b.dataset.i = i; b.setAttribute('aria-label', T('Text colour') + ' ' + (i + 1)); box.appendChild(b);
     });
   });
   BGS.forEach(function(b, i){
     var e = document.createElement('button'); e.type = 'button'; e.style.background = b.hex;
-    e.dataset.i = i; e.setAttribute('aria-label', 'Paper colour ' + (i + 1)); bgDots.appendChild(e);
+    e.dataset.i = i; e.setAttribute('aria-label', T('Paper colour') + ' ' + (i + 1)); bgDots.appendChild(e);
   });
 
   function applyState(){
@@ -837,6 +841,15 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
   }
 
   /* ---------- عدّاد الكلمات ---------- */
+  /* الكلمة والجمع في العربي مش زي الإنجليزي: 0 كلمة، كلمة واحدة، كلمتين، 3 كلمات */
+  function wordCount(n){
+    if (HAMESHI_LANG !== 'ar') return n + (n === 1 ? ' word' : ' words');
+    if (n === 0) return '0 كلمة';
+    if (n === 1) return 'كلمة واحدة';
+    if (n === 2) return 'كلمتين';
+    if (n >= 3 && n <= 10) return n + ' كلمات';
+    return n + ' كلمة';
+  }
   var wcEl = $('wc');
   function updateWc(){
     if (!wcEl) return;
@@ -844,13 +857,35 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
     var txt = (paper.innerText || '').trim();
     var n = txt ? txt.split(/\s+/).filter(function(w){ return w.replace(/[^\w\u0600-\u06FF]/g, '').length; }).length : 0;
     wcEl.hidden = false;
-    wcEl.textContent = n + (n === 1 ? ' word' : ' words');
+    wcEl.textContent = wordCount(n);
   }
   paper.addEventListener('input', updateWc);
   window.addEventListener('focus', updateWc);
   document.addEventListener('hameshi:prefs', updateWc);
   updateWc();
   window.__edSave = scheduleSave;
+  /* ---------- حافة شريط الأدوات: باهتة على الجهة اللي لسه فيها أدوات ---------- */
+  (function(){
+    var t = $('tools'); if (!t) return;
+    function paint(){
+      var max = t.scrollWidth - t.clientWidth;
+      if (max <= 2){ t.style.setProperty('--fadeL','0px'); t.style.setProperty('--fadeR','0px'); return; }
+      var rtl = getComputedStyle(t).direction === 'rtl';
+      var pos = rtl ? -t.scrollLeft : t.scrollLeft;
+      if (pos < 0) pos = 0; if (pos > max) pos = max;
+      var moreBefore = pos > 1, moreAfter = pos < max - 1;
+      var L = rtl ? (moreAfter ? 16 : 0) : (moreBefore ? 16 : 0);
+      var R = rtl ? (moreBefore ? 16 : 0) : (moreAfter ? 16 : 0);
+      t.style.setProperty('--fadeL', L + 'px');
+      t.style.setProperty('--fadeR', R + 'px');
+    }
+    t.addEventListener('scroll', paint, {passive:true});
+    window.addEventListener('resize', paint);
+    document.addEventListener('hameshi:lang', paint);
+    setTimeout(paint, 120); paint();
+    window.__tbFade = paint;
+  })();
+
   $('btnSave').addEventListener('click', function(){ clearTimeout(saveTimer); save(true); });
 
   /* ---------- formatting ---------- */

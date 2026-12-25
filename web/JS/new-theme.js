@@ -50,7 +50,7 @@ function setupDrawer() {
   btn.id = 'sbHandle';
   btn.type = 'button';
   btn.className = 'sbhandle';
-  btn.setAttribute('aria-label', '\u0627\u0644\u0642\u0627\u0626\u0645\u0629');
+  btn.setAttribute('aria-label', T('Menu'));
   btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   var brand = sb.querySelector('.brand');
   if (brand && brand.parentNode === sb) brand.insertAdjacentElement('afterend', btn);
