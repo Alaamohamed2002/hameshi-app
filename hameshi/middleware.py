@@ -19,3 +19,27 @@ class NoStoreAuth:
             response['Cache-Control'] = 'no-store, must-revalidate'
             response['Pragma'] = 'no-cache'
         return response
+
+
+class OfflineNewHome:
+    """النسخة الأوفلاين بس: الباب بيوّدي على البناء الجديد.
+
+    على السيرفر (من غير HAMESHI_OFFLINE) الكلاس ده مابيعملش حاجة خالص،
+    فالراوتس بتاعة الموقع زي ما هي. جوه الباكدج الأوفلاين المتغير ده
+    متظبط في «2 - Start Hameshi.bat»، فأي حد يفتح / أو /accounts/login/
+    بيتحوّل على /new/ — يعني الاختصار القديم كمان بيوصل للنسخة الجديدة.
+    """
+
+    PATHS = ('/', '/accounts/login/', '/accounts/logout/')
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        import os
+        if os.environ.get('HAMESHI_OFFLINE') == '1':
+            path = request.path or '/'
+            if path in self.PATHS:
+                from django.shortcuts import redirect
+                return redirect('/new/')
+        return self.get_response(request)
