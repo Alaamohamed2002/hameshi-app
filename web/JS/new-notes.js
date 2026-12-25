@@ -37,6 +37,32 @@
     setTimeout(function () { card.remove(); count(); }, 170);
   }
 
+  /* تأكيد بشكل التطبيق نفسه بدل نافذة المتصفح (الإنجليزي) */
+  function ask(msg, okText) {
+    return new Promise(function (resolve) {
+      var scrim = document.createElement('div');
+      scrim.className = 'cscrim';
+      scrim.innerHTML = '<div class="cbox" role="dialog" aria-modal="true">' +
+        '<p class="cmsg"></p><div class="crow">' +
+        '<button type="button" class="cno"></button>' +
+        '<button type="button" class="cyes"></button></div></div>';
+      scrim.querySelector('.cmsg').textContent = msg;
+      var yes = scrim.querySelector('.cyes'), no = scrim.querySelector('.cno');
+      yes.textContent = okText || T('Delete');
+      no.textContent = T('Cancel');
+      document.body.appendChild(scrim);
+      function done(v) { scrim.parentNode && scrim.parentNode.removeChild(scrim); resolve(v); }
+      yes.addEventListener('click', function () { done(true); });
+      no.addEventListener('click', function () { done(false); });
+      scrim.addEventListener('click', function (e) { if (e.target === scrim) done(false); });
+      document.addEventListener('keydown', function esc(e) {
+        if (e.key === 'Escape') { document.removeEventListener('keydown', esc); done(false); }
+      });
+      try { no.focus(); } catch (e) {}
+    });
+  }
+  window.__ask = ask;
+
   if (grid) {
     grid.addEventListener('click', function (e) {
       var btn = e.target.closest ? e.target.closest('.nact') : null;
@@ -47,8 +73,16 @@
       var id = card.getAttribute('data-id');
       var act = btn.getAttribute('data-act');
 
-      if (act === 'purge' && !window.confirm(T('Delete this note for ever? This cannot be undone.'))) return;
+      if (act === 'purge' || act === 'trash') {
+        var q = act === 'trash'
+          ? ask(T('Move this note to the trash? You can bring it back whenever you want.'), T('Move it to the trash'))
+          : ask(T('Delete this note for ever? This cannot be undone.'), T('Delete for ever'));
+        q.then(function (ok) { if (ok) send(act); });
+        return;
+      }
+      send(act);
 
+      function send(act) {
       btn.disabled = true;
       post('/new/api/note/' + encodeURIComponent(id) + '/' + act + '/').then(function (d) {
         btn.disabled = false;
@@ -67,13 +101,15 @@
         btn.disabled = false;
         toast(T('That did not work, try again'));
       });
+      }
     });
   }
 
   var empty = document.getElementById('btnEmpty');
   if (empty) {
     empty.addEventListener('click', function () {
-      if (!window.confirm(T('Empty the trash? Every note in it is deleted for ever.'))) return;
+      ask(T('Empty the trash? Every note in it is deleted for ever.'), T('Empty the trash')).then(function (ok) {
+      if (!ok) return;
       empty.disabled = true;
       post('/new/api/trash/empty/').then(function () {
         toast(T('Trash emptied'));
@@ -81,6 +117,7 @@
       }).catch(function () {
         empty.disabled = false;
         toast(T('That did not work, try again'));
+      });
       });
     });
   }

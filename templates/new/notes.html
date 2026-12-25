@@ -341,6 +341,21 @@ img{max-width:100%}
   .paper{width:30px;height:30px}
   .papers{gap:11px}
 }
+.cscrim{position:fixed;inset:0;z-index:400;background:#1d1712b3;display:grid;place-items:center;padding:18px}
+.cbox{width:min(360px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:18px 18px 14px;box-shadow:0 22px 60px #00000040;font-family:'Cairo','Inter',sans-serif}
+.cmsg{margin:0 0 16px;font-size:15px;font-weight:600;line-height:1.6;color:#3a2a1e;text-align:start}
+.crow{display:flex;gap:10px}
+.crow button{flex:1;height:42px;border-radius:12px;border:1px solid var(--line);font:inherit;font-size:14px;
+  font-weight:700;cursor:pointer;background:#fffdf9;color:#3a2a1e}
+.crow .cyes{background:#e8851f;border-color:#e8851f;color:#fff}
+.crow .cno{background:transparent}
+.crow button:focus{outline:none}
+.crow button:focus-visible{outline:2px solid #e8851f;outline-offset:2px}
+html[data-theme="dark"] .cbox{background:#241d18;border-color:#3a2e27}
+html[data-theme="dark"] .cmsg{color:#f2e4d3}
+html[data-theme="dark"] .crow button{background:#2f2520;border-color:#3d3029;color:#f4e9db}
+html[data-theme="dark"] .crow .cyes{background:#e8851f;border-color:#e8851f;color:#fff}
 </style>
 <link rel="stylesheet" href="/CSS/new-notes.css?v={{ av }}">
 <link rel="stylesheet" href="/CSS/new-theme.css?v=20261225a">
@@ -455,8 +470,8 @@ img{max-width:100%}
         {% if n.kind == "image" %}<svg viewBox="0 0 24 24" fill="none"><rect x="3.4" y="5" width="17.2" height="14" rx="2.2" stroke="currentColor" stroke-width="1.7"/><circle cx="8.6" cy="10" r="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M4.4 17.2l4.6-4.4 3.4 3.2 3-2.6 4.2 3.8" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>{% endif %}
         </span>
         <span class="ntext">
-          <b class="ntitle">{% if n.title %}{{ n.title }}{% else %}Untitled note{% endif %}</b>
-          <span class="nprev">{% if n.preview %}{{ n.preview }}{% else %}No text yet{% endif %}</span>
+          <b class="ntitle">{% if n.title %}{{ n.title }}{% else %}{% t "Untitled note" "نوتة بدون عنوان" %}{% endif %}</b>
+          <span class="nprev">{% if n.preview %}{{ n.preview }}{% else %}{% t "No text yet" "لسه مفيش كلام" %}{% endif %}</span>
         </span>
       </a>
       <div class="nfoot">
@@ -487,8 +502,8 @@ img{max-width:100%}
   {% else %}
   <div class="nempty">
     <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h10l4 4v12H5V4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.4 9.6h7.2M8.4 13.2h7.2M8.4 16.8h4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    <b>{% if mode == 'trash' %}The trash is empty{% elif mode == 'fav' %}No favourites yet{% else %}No notes yet{% endif %}</b>
-    <span>{% if mode == 'fav' %}Tap the star on any note and it will show up here.{% elif mode == 'trash' %}Notes you throw away will wait here.{% else %}Write your first note and it will show up here.{% endif %}</span>
+    <b>{% if mode == 'trash' %}{% t "The trash is empty" "السلة فاضية" %}{% elif mode == 'fav' %}{% t "No favourites yet" "مفيش مفضلة لسه" %}{% else %}{% t "No notes yet" "مفيش نوتات لسه" %}{% endif %}</b>
+    <span>{% if mode == 'fav' %}{% t "Tap the star on any note and it will show up here." "دوسي على النجمة في أي نوتة وهتلاقيها هنا." %}{% elif mode == 'trash' %}{% t "Notes you throw away will wait here." "النوتات اللي بترميها بتستناها هنا." %}{% else %}{% t "Write your first note and it will show up here." "اكتبي أول نوتة وهتلاقيها هنا." %}{% endif %}</span>
   </div>
   {% endif %}
 </main>

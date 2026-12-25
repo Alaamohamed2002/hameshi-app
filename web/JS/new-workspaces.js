@@ -68,9 +68,9 @@
     input.value = name;
     input.setAttribute('aria-label', 'Workspace name');
     var save = document.createElement('button');
-    save.type = 'button'; save.className = 'save'; save.textContent = 'Save';
+    save.type = 'button'; save.className = 'save'; save.textContent = T('Save');
     var cancel = document.createElement('button');
-    cancel.type = 'button'; cancel.className = 'cancel'; cancel.textContent = 'Cancel';
+    cancel.type = 'button'; cancel.className = 'cancel'; cancel.textContent = T('Cancel');
     wrap.appendChild(input); wrap.appendChild(save); wrap.appendChild(cancel);
     card.appendChild(wrap);
     input.focus(); input.select();
