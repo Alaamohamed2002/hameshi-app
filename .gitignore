@@ -11,3 +11,8 @@ db.*
 db.backup*
 backups/
 her-notes-*.json
+_dmg.*
+_m2.txt
+_mig.txt
+_o.txt
+_*.out
