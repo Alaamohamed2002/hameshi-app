@@ -226,6 +226,91 @@
     window.open(href, '_blank', 'noopener');
   }, true);
 
+  /* ---------------- لينكات بجد: اللي بتكتبيه أو تلزقيه بيتحول لـ a ----------------
+     قبل كده اللينك كان بيتحول لـ a بس من بوب-أب اللينك. أي لينك بتكتبيه أو
+     تلزقيه في النص كان بيفضل نص عادي، فماكانش بيبان ولا بيتفتح. */
+  var URL_START = /^(?:https?:\/\/|www\.)/i;
+  function isUrl(t) {
+    t = (t || '').replace(/[.,;:!?)\]]+$/, '');
+    return URL_START.test(t) && t.length > 4 && !/\s/.test(t);
+  }
+  function mkLink(text, href) {
+    var h = href || text;
+    if (/^www\./i.test(h)) h = 'http://' + h;
+    var a = document.createElement('a');
+    a.setAttribute('href', h);
+    a.setAttribute('target', '_blank');
+    a.setAttribute('rel', 'noopener noreferrer');
+    a.textContent = text;
+    return a;
+  }
+  function caretAfterNode(node) {
+    try {
+      var r = document.createRange();
+      r.setStartAfter(node); r.collapse(true);
+      var s = window.getSelection();
+      s.removeAllRanges(); s.addRange(r);
+    } catch (e) {}
+  }
+  /* لزق نص فيه لينك: كل لينك جوّه النص بيتحول لـ a، وباقي الكلام زي ما هو */
+  paper.addEventListener('paste', function (e) {
+    var dt = e.clipboardData;
+    if (!dt) return;
+    if (dt.getData('text/html')) return;              /* لزق منسق: سيبيه للمتصفح */
+    var text = dt.getData('text/plain');
+    if (!text || !/(https?:\/\/|(^|\s)www\.)/i.test(text)) return;
+    e.preventDefault();
+    var frag = document.createDocumentFragment();
+    var last = null;
+    text.split(/(\s+)/).forEach(function (part) {
+      if (!part) return;
+      if (/^\s+$/.test(part)) { last = document.createTextNode(part); frag.appendChild(last); return; }
+      var core = part.replace(/[.,;:!?)\]]+$/, '');
+      var tail = part.slice(core.length);
+      if (isUrl(core)) {
+        last = mkLink(core, core); frag.appendChild(last);
+        if (tail) { last = document.createTextNode(tail); frag.appendChild(last); }
+      } else {
+        last = document.createTextNode(part); frag.appendChild(last);
+      }
+    });
+    var s = window.getSelection();
+    if (!s || !s.rangeCount || !paper.contains(s.anchorNode)) {
+      paper.appendChild(frag);
+    } else {
+      var r = s.getRangeAt(0);
+      r.deleteContents();
+      r.insertNode(frag);
+    }
+    if (last) caretAfterNode(last);
+    normalizeLinks(); save();
+  });
+  /* كتابة لينك وبعدها مسافة أو إنتر: الكلمة بتتحول لـ a في مكانها */
+  paper.addEventListener('keydown', function (e) {
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    var s = window.getSelection();
+    if (!s || !s.rangeCount || !s.isCollapsed) return;
+    var node = s.anchorNode;
+    if (!node || node.nodeType !== 3 || !paper.contains(node)) return;
+    var off = s.anchorOffset;
+    var before = node.textContent.slice(0, off);
+    var m = before.match(/((?:https?:\/\/|www\.)[^\s<>"']+)$/i);
+    if (!m || !isUrl(m[1])) return;
+    var url = m[1];
+    var r = document.createRange();
+    r.setStart(node, off - url.length); r.setEnd(node, off);
+    r.deleteContents();
+    var a = mkLink(url, url);
+    r.insertNode(a);
+    var after = document.createTextNode(e.key === ' ' ? ' ' : '');
+    a.parentNode.insertBefore(after, a.nextSibling);
+    caretAfterNode(after);
+    if (e.key === ' ') e.preventDefault();
+    normalizeLinks(); save();
+  });
+  /* أي لينك في الورقة بعد التحميل: نفس الشكل ونفس السلوك */
+  setTimeout(normalizeLinks, 0);
+
   /* ---------------- هايليت ---------------- */
   var HI_LIGHT = ['#f7e08a', '#bfe3a8', '#b9d7f7', '#f3bcd6'];
   var HI_DARK = ['#6b5a1e', '#33502f', '#274766', '#5a2b40'];

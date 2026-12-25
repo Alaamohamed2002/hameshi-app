@@ -111,8 +111,12 @@ body{display:flex;flex-direction:column;height:100%}
 .tools #btnColor{position:relative}
 .tools #btnColor::after{content:"";position:absolute;left:7px;right:7px;bottom:3px;height:3px;border-radius:2px;
   background:var(--inkdot,#241c17)}
-.paper a{color:#b4651c;text-decoration:underline}
-.paper.dark a{color:#f0bd72}
+.paper a{color:#b4651c;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1.4px;
+  background:#f7e7cd;border-radius:5px;padding:1px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  transition:background .12s ease,color .12s ease}
+.paper a:hover{background:#f0d5ab;color:#8d4706}
+.paper.dark a{color:#f7cd93;background:#4a3720}
+.paper.dark a:hover{background:#5d4527;color:#ffe0b4}
 
 /* ---------- لوحة إعدادات النوتة على الموبايل: شيت بيطلع من تحت وبياخد طول محتواه ---------- */
 @media (max-width:860px){

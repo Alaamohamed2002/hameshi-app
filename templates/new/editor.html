@@ -132,7 +132,10 @@ a{color:inherit;text-decoration:none}
 .paper mark{background:#e3d3f8;color:inherit;border-radius:4px;padding:0 3px}
 .paper ul,.paper ol{margin:0 0 var(--rule);padding-left:26px}
 .paper img{max-width:100%;border-radius:10px;margin:6px 0}
-.paper a{color:#b4651c;text-decoration:underline}
+.paper a{color:#b4651c;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1.4px;
+  background:#f7e7cd;border-radius:5px;padding:1px 4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;
+  transition:background .12s ease,color .12s ease}
+.paper a:hover{background:#f0d5ab;color:#8d4706}
 .hrow{display:flex;align-items:flex-start;gap:16px;margin-bottom:2px}
 .rlogo{flex:none;width:52px;height:52px;margin-top:6px}
 .rlogo svg{width:100%;height:100%;display:block}
