@@ -996,7 +996,7 @@ def new_editor(request, note_id=None):
                              'JS/new-editor-history.js',
                              'JS/new-editor-outline.js',
                              'JS/new-editor-export.js', 'CSS/new-editor-export.css',
-                             'JS/new-editor-draw.js', 'JS/new-editor-callout.js',
+                             'JS/new-editor-draw.js', 'JS/new-editor-callout.js', 'JS/new-editor-quote.js',
                              'JS/new-editor-pdf.js', 'JS/new-editor-shapes.js',
                              'CSS/new-editor-shapes.css', 'JS/new-editor-progress.js',
                              'CSS/new-editor-progress.css', 'JS/new-editor-saveas-menu.js',
