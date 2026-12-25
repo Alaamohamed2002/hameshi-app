@@ -51,6 +51,8 @@ class Note(models.Model):
     fav = models.BooleanField(default=False)
     # تثبيت النوتة فوق في الرئيسية وكل الملاحظات
     pinned = models.BooleanField(default=False)
+    # نوع النوتة: note / task / idea / ref
+    kind = models.CharField(max_length=16, default='note', blank=True)
     preview = models.CharField(max_length=200, blank=True, default='')
     # a note never disappears with its category: deleting one leaves the note uncategorised
     category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.SET_NULL, related_name='notes')

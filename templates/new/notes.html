@@ -341,6 +341,23 @@ img{max-width:100%}
   .paper{width:30px;height:30px}
   .papers{gap:11px}
 }
+.kfilters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.kfilter{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;
+  border:1px solid var(--line);background:var(--card);color:#5b4634;font-size:12.5px;font-weight:700;text-decoration:none}
+.kfilter b{font-size:11px;color:#8a7563;font-weight:700}
+.kfilter.on{background:#fbe6c9;border-color:#e8a13c;color:#c26a12}
+.kfilter.on b{color:#b4651c}
+html[data-theme="dark"] .kfilter{background:#2f2520;border-color:#3d3029;color:#e9d8c4}
+html[data-theme="dark"] .kfilter.on{background:#3a3128;border-color:#e8a13c;color:#f2a23e}
+.kchip{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.kchip.k-note{background:#efe4d4;color:#6b5644}
+.kchip.k-task{background:#fbe0c0;color:#a45c12}
+.kchip.k-idea{background:#ded1f7;color:#4b2f8a}
+.kchip.k-ref{background:#d7e9c9;color:#3d6a1e}
+html[data-theme="dark"] .kchip.k-note{background:#3a3128;color:#e9d8c4}
+html[data-theme="dark"] .kchip.k-task{background:#4a3418;color:#f2b673}
+html[data-theme="dark"] .kchip.k-idea{background:#332a4a;color:#cdbcf5}
+html[data-theme="dark"] .kchip.k-ref{background:#26351c;color:#b6d79b}
 .taggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
 .tagcard{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
   border-radius:14px;padding:14px 14px;text-decoration:none;color:inherit;box-shadow:0 6px 18px #8a5c2e0d}
@@ -460,6 +477,14 @@ html[data-theme="dark"] .crow .cyes{background:#e8851f;border-color:#e8851f;colo
     </div>
   </header>
 
+  {% if kind_chips %}
+  <div class="kfilters" id="kindFilters">
+    {% for k in kind_chips %}
+    <a class="kfilter{% if k.on %} on{% endif %}" href="{{ k.url }}"{% if k.on %} aria-current="page"{% endif %}>{{ k.label }} <b>{{ k.n }}</b></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
   {% if mode == 'tags' %}
   {% if tags %}
   <div class="taggrid" id="tagGrid">
@@ -507,6 +532,7 @@ html[data-theme="dark"] .crow .cyes{background:#e8851f;border-color:#e8851f;colo
         </span>
       </a>
       <div class="nfoot">
+        <span class="kchip k-{{ n.kind }}">{{ n.kind_label }}</span>
         {% if n.cat %}<span class="nchip {{ n.chip }}">{{ n.cat }}</span>{% endif %}
         <span class="nwhen" title="{{ n.at }}">{{ n.when }}</span>
         <span class="nacts">

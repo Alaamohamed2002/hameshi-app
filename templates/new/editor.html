@@ -201,6 +201,12 @@ html[dir="rtl"] .iquote{padding:8px 2px 8px 0}
 .panel .x:hover{background:#0000000d}
 .panel .x svg{width:14px;height:14px}
 .pset{margin-bottom:19px}
+.kinds{display:flex;flex-wrap:wrap;gap:7px}
+.kinds button{height:32px;padding:0 12px;border-radius:10px;border:1px solid #e6d3b8;background:#fffdf9;
+  font:inherit;font-size:12.5px;font-weight:700;color:#5b4634;cursor:pointer}
+.kinds button[aria-pressed="true"]{background:#fbe6c9;border-color:#e8a13c;color:#c26a12}
+html[data-theme="dark"] .kinds button{background:#2f2520;border-color:#3d3029;color:#e9d8c4}
+html[data-theme="dark"] .kinds button[aria-pressed="true"]{background:#3a3128;border-color:#e8a13c;color:#f2a23e}
 .ptags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .ptags:empty{display:none}
 .ptag{display:inline-flex;align-items:center;gap:6px;background:#f3e6d3;color:#5b4634;border-radius:9px;
@@ -510,6 +516,15 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
       </select>
     </div>
     <div class="pset">
+      <span class="plab">{% t "Note type" "نوع النوتة" %}</span>
+      <div class="kinds" id="kindPick">
+        <button type="button" data-kind="note" aria-pressed="true">{% t "Note" "نوتة" %}</button>
+        <button type="button" data-kind="task" aria-pressed="false">{% t "Task" "مهمة" %}</button>
+        <button type="button" data-kind="idea" aria-pressed="false">{% t "Idea" "فكرة" %}</button>
+        <button type="button" data-kind="ref" aria-pressed="false">{% t "Reference" "مرجع" %}</button>
+      </div>
+    </div>
+    <div class="pset">
       <span class="plab">{% t "Tags" "الوسوم" %}</span>
       <div class="ptags" id="pTags"></div>
       <input class="ptagin" id="pTagIn" type="text" placeholder="{% t "Add a tag" "زودي وسم" %}" autocomplete="off" enterkeyhint="done">
@@ -700,6 +715,19 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
   }
   renderPanelTags();
 
+  /* نوع النوتة */
+  var noteKind = (window.NOTE_SET && window.NOTE_SET.kind) || 'note';
+  function setKind(k){
+    noteKind = k;
+    [].forEach.call(document.querySelectorAll('#kindPick [data-kind]'), function(b){
+      b.setAttribute('aria-pressed', b.dataset.kind === k ? 'true' : 'false');
+    });
+  }
+  setKind(noteKind);
+  [].forEach.call(document.querySelectorAll('#kindPick [data-kind]'), function(b){
+    b.addEventListener('click', function(){ setKind(b.dataset.kind); scheduleSave(); });
+  });
+
   /* ستايل الورقة: مسطرة / سادة / مربعات */
   var paperKind = (window.NOTE_SET && window.NOTE_SET.paper) || 'ruled';
   function setPaper(kind){
@@ -758,7 +786,8 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
                   ink: (window.__edInkData ? window.__edInkData() : []),
                   paper: paperKind,
                   cat: (($('catChip').textContent || '').trim()) },
-      pinned: !!pinned
+      pinned: !!pinned,
+      kind: noteKind
     };
   }
   function save(manual){

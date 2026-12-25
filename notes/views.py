@@ -537,6 +537,8 @@ def _note_card(note, now=None, lang='en'):
         'id': note.client_id,
         'title': (note.title or '').strip(),
         'preview': (note.preview or '').strip(),
+        'kind': (getattr(note, 'kind', '') or 'note'),
+        'kind_label': _kind_label(getattr(note, 'kind', '') or 'note', lang),
         'cat': cat,
         'chip': home_data._colour(cat, home_data.CHIPS) if cat else '',
         'fav': note.fav,
@@ -730,6 +732,32 @@ def new_workspace_action(request, pk, action):
     return JsonResponse({'error': 'unknown action'}, status=400)
 
 
+# أنواع النوتة: القيمة في الداتابيز، الإنجليزي، والعربي
+NOTE_KINDS = [
+    ('note', 'Note', 'نوتة'),
+    ('task', 'Task', 'مهمة'),
+    ('idea', 'Idea', 'فكرة'),
+    ('ref', 'Reference', 'مرجع'),
+]
+
+
+def _kind_label(kind, lang):
+    for k, en, ar in NOTE_KINDS:
+        if k == kind:
+            return ar if lang == 'ar' else en
+    return 'نوتة' if lang == 'ar' else 'Note'
+
+
+def _kind_chips(qs, lang, active):
+    """شرايط فلترة النوع في صفحة الملاحظات."""
+    out = [{'kind': '', 'label': L('All', 'الكل', lang), 'n': qs.count(),
+            'on': not active, 'url': '/new/notes/'}]
+    for k, en, ar in NOTE_KINDS:
+        out.append({'kind': k, 'label': ar if lang == 'ar' else en, 'n': qs.filter(kind=k).count(),
+                    'on': active == k, 'url': '/new/notes/?kind=' + k})
+    return out
+
+
 PAGE_TEXT = {
     'all': ('All Notes', 'Everything you have written, newest first.',
             'كل الملاحظات', 'كل اللي كتبتيه، الأحدث الأول.'),
@@ -761,6 +789,9 @@ def new_notes(request, mode='all'):
     tag = (request.GET.get('tag') or '').strip()
     if tag and mode != 'trash':
         qs = qs.filter(tags__name=tag)
+    kind = (request.GET.get('kind') or '').strip()
+    if kind in [k for k, _, _ in NOTE_KINDS] and mode not in ('trash', 'tags'):
+        qs = qs.filter(kind=kind)
     lang = pick_lang(request)
     cards = [] if mode == 'tags' else [_note_card(n, now, lang) for n in qs.select_related('category')[:300]]
     title_en, sub_en, title_ar, sub_ar = PAGE_TEXT.get(mode, PAGE_TEXT['all'])
@@ -773,9 +804,15 @@ def new_notes(request, mode='all'):
                 .annotate(n=Count('notes', filter=Q(notes__deleted_at__isnull=True, notes__archived=False)))
                 .order_by('name'))
         tags = [{'name': t.name, 'n': t.n, 'dot': home_data._colour(t.name, home_data.DOTS)} for t in rows]
+    kind_chips = []
+    if mode in ('all', 'fav'):
+        kind_chips = _kind_chips(base.filter(deleted_at__isnull=True, **({'fav': True} if mode == 'fav' else {})),
+                                 lang, kind)
     return render(request, 'new/notes.html', {
         'mode': mode,
         'tags': tags,
+        'kind_chips': kind_chips,
+        'active_kind': kind,
         'tree': tree,
         'page_title': title,
         'page_sub': sub,
@@ -943,6 +980,7 @@ def _editor_ctx(request, note=None):
                 'color': st.get('color'), 'view': st.get('view'),
                 'bg': st.get('bg'), 'ink': st.get('ink') or [],
                 'paper': st.get('paper') or '',
+                'kind': getattr(note, 'kind', '') or 'note',
             }),
             'note_at': timezone.localtime(note.updated_at).isoformat(),
             'note_tags': json.dumps([t.name for t in note.tags.all()]),
@@ -967,6 +1005,7 @@ def _editor_ctx(request, note=None):
         'note_tags': json.dumps(tags),
         'note_cat': (q.get('cat') or '')[:60],
         'note_pinned': False,
+        'note_kind': 'note',
         'workspaces': _workspace_names(request.user),
         'fresh': bool(title),
     }
@@ -1041,6 +1080,8 @@ def ensure_note_extras():
                 se.add_field(Note, Note._meta.get_field('archived'))
             if 'pinned' not in cols:
                 se.add_field(Note, Note._meta.get_field('pinned'))
+            if 'kind' not in cols:
+                se.add_field(Note, Note._meta.get_field('kind'))
         try:
             from django.db.migrations.recorder import MigrationRecorder
             MigrationRecorder(connection).record_applied('notes', '0007_note_tags_settings')
@@ -1147,6 +1188,9 @@ def new_editor_save(request):
 
     if 'pinned' in data:
         note.pinned = bool(data.get('pinned'))
+    kind = (data.get('kind') or '').strip()
+    if kind in [k for k, _, _ in NOTE_KINDS]:
+        note.kind = kind
 
     note.rev = (note.rev or 1) + 1
     note.save()
