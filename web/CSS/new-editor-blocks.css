@@ -57,7 +57,7 @@ body{display:flex;flex-direction:column;height:100%}
 .tools .tg:has(.fontpick){gap:0}
 .fontpick .fname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fontpick .fchev{width:12px;height:12px;flex:none;opacity:.72}
-.psel.fontpick{width:auto;max-width:100%;justify-content:flex-start;background:#fffdf9;
+.psel.fontpick{width:100%;max-width:100%;justify-content:space-between;background:#fffdf9;
   border:1px solid #e6d3b8;border-radius:10px;height:40px;padding:0 12px;font-size:13.5px;gap:6px}
 .psel.fontpick .fchev{width:14px;height:14px}
 .fontpop{position:fixed;z-index:150;background:#fffdf9;border:1px solid #e6d3b8;border-radius:12px;
