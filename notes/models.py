@@ -49,6 +49,8 @@ class Note(models.Model):
     # {"v": 1, "html": "...", "ink": [{"w": 2.6, "pts": [[x, y], ...]}], "margin": "..."}
     doc = models.JSONField(default=dict)
     fav = models.BooleanField(default=False)
+    # تثبيت النوتة فوق في الرئيسية وكل الملاحظات
+    pinned = models.BooleanField(default=False)
     preview = models.CharField(max_length=200, blank=True, default='')
     # a note never disappears with its category: deleting one leaves the note uncategorised
     category = models.ForeignKey(Category, null=True, blank=True, on_delete=models.SET_NULL, related_name='notes')

@@ -128,7 +128,7 @@ def home_context(user, now=None, lang='en'):
     )
 
     recent = []
-    for note in notes.select_related('category').order_by('-updated_at')[:4]:
+    for note in notes.select_related('category').order_by('-pinned', '-updated_at')[:4]:
         cat = note.category.name if note.category_id else ''
         recent.append({
             'id': note.client_id,

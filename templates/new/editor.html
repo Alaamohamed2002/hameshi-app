@@ -116,6 +116,12 @@ a{color:inherit;text-decoration:none}
   background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rule) - 1px),#eee2cd calc(var(--rule) - 1px) var(--rule));
   /* السطر بيتظبط على قاعدة الحروف: مسافة الورق من فوق + قاعدة أول سطر - طول السطر */
   background-position:0 calc(var(--pad-top) + var(--base-in-line, 22.6px) - var(--rule))}
+.paper.grid{background-image:
+  repeating-linear-gradient(to bottom,transparent 0 calc(var(--rule) - 1px),#eee2cd calc(var(--rule) - 1px) var(--rule)),
+  repeating-linear-gradient(to right,transparent 0 calc(var(--rule)*2 - 1px),#f3e8d7 calc(var(--rule)*2 - 1px) calc(var(--rule)*2))}
+.paper.dark.grid{background-image:
+  repeating-linear-gradient(to bottom,transparent 0 calc(var(--rule) - 1px),#3a342e calc(var(--rule) - 1px) var(--rule)),
+  repeating-linear-gradient(to right,transparent 0 calc(var(--rule)*2 - 1px),#332d28 calc(var(--rule)*2 - 1px) calc(var(--rule)*2))}
 .paper.dark{background:#2b2723;border-color:#3a342e;color:#f4e6d5;
   background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rule) - 1px),#3a342e calc(var(--rule) - 1px) var(--rule))}
 .paper p{margin:0 0 var(--rule)}
@@ -184,6 +190,27 @@ a{color:inherit;text-decoration:none}
 .panel .x:hover{background:#0000000d}
 .panel .x svg{width:14px;height:14px}
 .pset{margin-bottom:19px}
+.ptags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.ptags:empty{display:none}
+.ptag{display:inline-flex;align-items:center;gap:6px;background:#f3e6d3;color:#5b4634;border-radius:9px;
+  padding:5px 8px;font-size:12.5px;font-weight:700}
+.ptagx{width:16px;height:16px;border:0;background:transparent;color:#8a7360;padding:0;display:grid;place-items:center;cursor:pointer}
+.ptagx svg{width:9px;height:9px}
+.ptagin{width:100%;height:38px;border-radius:9px;border:1px solid #e6d3b8;background:#fffdf9;
+  font:inherit;font-size:13px;padding:0 10px;color:#2a1d14;outline:0}
+.ptagin:focus{border-color:#e8a13c;box-shadow:0 0 0 3px #e9822022}
+.pinrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pinrow .plab{margin:0}
+.pswitch{width:46px;height:26px;border-radius:20px;border:1px solid #e6d3b8;background:#efe2cf;padding:0;
+  position:relative;cursor:pointer;flex:none;transition:background .15s}
+.pswitch i{position:absolute;top:2px;inset-inline-start:2px;width:20px;height:20px;border-radius:50%;
+  background:#fffdf9;box-shadow:0 1px 3px #0003;transition:inset-inline-start .15s}
+.pswitch[aria-checked="true"]{background:#e8851f;border-color:#e8851f}
+.pswitch[aria-checked="true"] i{inset-inline-start:22px}
+html[data-theme="dark"] .ptag{background:#3a3128;color:#e9d8c4}
+html[data-theme="dark"] .ptagin{background:#2f2520;border-color:#3d3029;color:#f4e9db}
+html[data-theme="dark"] .pswitch{background:#3a3128;border-color:#4a3a2f}
+html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-color:#e8851f}
 .plab{display:block;font-size:12.5px;font-weight:700;color:#3a2a1e;margin-bottom:9px}
 .prow{display:flex;align-items:center;gap:10px}
 .prow .aa{font-size:15px;font-weight:700;color:#3a2a1e;flex:none}
@@ -457,6 +484,26 @@ a{color:inherit;text-decoration:none}
       <button class="x" id="panelX" type="button" aria-label="{% t "Close settings" "اقفلي الإعدادات" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </header>
     <div class="pset">
+      <label class="plab" for="wsSel">{% t "Workspace" "مساحة العمل" %}</label>
+      <select class="psel" id="wsSel">
+        <option value="">{% t "No workspace" "من غير مساحة" %}</option>
+        {% for w in workspaces %}<option value="{{ w.name }}"{% if w.name == note_cat %} selected{% endif %}>{{ w.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="pset">
+      <span class="plab">{% t "Tags" "الوسوم" %}</span>
+      <div class="ptags" id="pTags"></div>
+      <input class="ptagin" id="pTagIn" type="text" placeholder="{% t "Add a tag" "زودي وسم" %}" autocomplete="off" enterkeyhint="done">
+    </div>
+    <div class="pset">
+      <span class="plab">{% t "Paper style" "ستايل الورقة" %}</span>
+      <div class="views" id="paperStyle">
+        <button type="button" data-paper="ruled" aria-pressed="true" title="{% t "Ruled" "مسطرة" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M4 8.4h16M4 12.4h16M4 16.4h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+        <button type="button" data-paper="blank" aria-pressed="false" title="{% t "Plain" "سادة" %}"><svg viewBox="0 0 24 24" fill="none"><rect x="4.4" y="4.4" width="15.2" height="15.2" rx="2" stroke="currentColor" stroke-width="1.7"/></svg></button>
+        <button type="button" data-paper="grid" aria-pressed="false" title="{% t "Grid" "مربعات" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M4 9h16M4 15h16M9 4v16M15 4v16" stroke="currentColor" stroke-width="1.5"/><rect x="4.4" y="4.4" width="15.2" height="15.2" rx="2" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      </div>
+    </div>
+    <div class="pset">
       <label class="plab" for="sizeRange">{% t "Font Size" "حجم الخط" %}</label>
       <div class="prow"><span class="aa">A<small>a</small></span><input type="range" id="sizeRange" min="0" max="10" step="1" value="4" aria-label="{% t "Font size" "حجم الخط" %}"><button type="button" class="szv" id="sizeVal" aria-haspopup="listbox" aria-expanded="false"><span class="fname">16px</span></button></div>
     </div>
@@ -480,6 +527,10 @@ a{color:inherit;text-decoration:none}
         <button type="button" data-view="code" aria-pressed="false" title="{% t "Code" "كود" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M8.4 8 4.6 12l3.8 4M15.6 8l3.8 4-3.8 4M13.4 6.2l-2.8 11.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
+    <div class="pset pinrow">
+      <span class="plab" id="pinLab">{% t "Pin to the top" "ثبتيها فوق" %}</span>
+      <button class="pswitch" id="pinSw" type="button" role="switch" aria-checked="false" aria-labelledby="pinLab"><i></i></button>
+    </div>
   </aside>
 </main>
 
@@ -496,7 +547,7 @@ a{color:inherit;text-decoration:none}
 <div class="toast" id="toast"></div>
 <input type="file" id="imgIn" accept="image/*" hidden>
 <input type="file" id="pdfIn" accept="application/pdf" hidden>
-<script>window.NOTE_BG = "{{ paper_hex }}"; window.NOTE_ID = {{ note_id|safe }}; window.NOTE_SET = {{ note_set|safe }}; window.NOTE_AT = "{{ note_at }}"; window.NOTE_TAGS = {{ note_tags|safe }};</script>
+<script>window.NOTE_BG = "{{ paper_hex }}"; window.NOTE_ID = {{ note_id|safe }}; window.NOTE_SET = {{ note_set|safe }}; window.NOTE_AT = "{{ note_at }}"; window.NOTE_TAGS = {{ note_tags|safe }}; window.NOTE_PINNED = {{ note_pinned|yesno:"true,false" }};</script>
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
@@ -586,6 +637,75 @@ a{color:inherit;text-decoration:none}
     });
   }
   renderTags();
+
+  /* ---------- البانل: مساحة العمل، الوسوم، ستايل الورقة، التثبيت ---------- */
+  var wsSel = $('wsSel');
+  if (wsSel) wsSel.addEventListener('change', function(){
+    var chip = $('catChip');
+    if (chip){ chip.textContent = wsSel.value; chip.hidden = !wsSel.value; }
+    scheduleSave();
+  });
+
+  function renderPanelTags(){
+    var box = $('pTags'); if (!box) return;
+    box.innerHTML = '';
+    (NOTE.tags || []).forEach(function(name, i){
+      var s2 = document.createElement('span'); s2.className = 'ptag';
+      s2.appendChild(document.createTextNode(name));
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'ptagx';
+      x.setAttribute('aria-label', T('Remove'));
+      x.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+      x.addEventListener('click', function(){
+        NOTE.tags.splice(i, 1); renderTags(); renderPanelTags(); scheduleSave();
+      });
+      s2.appendChild(x);
+      box.appendChild(s2);
+    });
+  }
+  function addPanelTag(){
+    var inp = $('pTagIn'); if (!inp) return;
+    var v = (inp.value || '').trim().slice(0, 40);
+    inp.value = '';
+    if (!v) return;
+    NOTE.tags = NOTE.tags || [];
+    if (NOTE.tags.indexOf(v) > -1) return;
+    NOTE.tags.push(v);
+    renderTags(); renderPanelTags(); scheduleSave();
+  }
+  if ($('pTagIn')){
+    $('pTagIn').addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ','){ e.preventDefault(); addPanelTag(); }
+    });
+    $('pTagIn').addEventListener('blur', addPanelTag);
+  }
+  renderPanelTags();
+
+  /* ستايل الورقة: مسطرة / سادة / مربعات */
+  var paperKind = (window.NOTE_SET && window.NOTE_SET.paper) || 'ruled';
+  function setPaper(kind){
+    paperKind = kind;
+    paper.classList.toggle('blank', kind === 'blank');
+    paper.classList.toggle('grid', kind === 'grid');
+    [].forEach.call(document.querySelectorAll('#paperStyle [data-paper]'), function(b){
+      b.setAttribute('aria-pressed', b.dataset.paper === kind ? 'true' : 'false');
+    });
+  }
+  setPaper(paperKind);
+  [].forEach.call(document.querySelectorAll('#paperStyle [data-paper]'), function(b){
+    b.addEventListener('click', function(){ setPaper(b.dataset.paper); scheduleSave(); });
+  });
+
+  /* التثبيت فوق */
+  var pinned = !!window.NOTE_PINNED;
+  function setPin(on){
+    pinned = on;
+    var sw = $('pinSw');
+    if (sw) sw.setAttribute('aria-checked', on ? 'true' : 'false');
+  }
+  setPin(pinned);
+  if ($('pinSw')) $('pinSw').addEventListener('click', function(){ setPin(!pinned); scheduleSave(); });
+
   if (window.NOTE_ID && window.NOTE_AT){
     statusEl.classList.add('saved');
     stxt.textContent = T('Auto Saved') + ' • ' + fmt(new Date(window.NOTE_AT));
@@ -617,7 +737,9 @@ a{color:inherit;text-decoration:none}
       settings: { size: SIZES[sizeIdx], fam: FAMS[famIdx].n, color: COLORS[colorIdx],
                   bg: BGS[bgIdx].hex, view: view,
                   ink: (window.__edInkData ? window.__edInkData() : []),
-                  cat: (($('catChip').textContent || '').trim()) }
+                  paper: paperKind,
+                  cat: (($('catChip').textContent || '').trim()) },
+      pinned: !!pinned
     };
   }
   function save(manual){

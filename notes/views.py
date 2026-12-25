@@ -744,14 +744,15 @@ PAGE_TEXT = {
 @ensure_csrf_cookie
 def new_notes(request, mode='all'):
     """صفحات النوتات: كل الملاحظات، المفضلة، السلة — كلها من الداتابيز."""
+    ensure_note_extras()
     now = timezone.now()
     base = request.user.notes.filter(archived=False)
     if mode == 'trash':
         qs = base.filter(deleted_at__isnull=False).order_by('-deleted_at')
     elif mode == 'fav':
-        qs = base.filter(deleted_at__isnull=True, fav=True).order_by('-updated_at')
+        qs = base.filter(deleted_at__isnull=True, fav=True).order_by('-pinned', '-updated_at')
     else:
-        qs = base.filter(deleted_at__isnull=True).order_by('-updated_at')
+        qs = base.filter(deleted_at__isnull=True).order_by('-pinned', '-updated_at')
     q = (request.GET.get('q') or '').strip()
     if q and mode != 'trash':
         qs = qs.filter(Q(title__icontains=q) | Q(doc__html__icontains=q))
@@ -795,6 +796,7 @@ def new_search(request):
     """بحث حقيقي في كل نوتاتها: العنوان ونص النوتة."""
     if not request.user.is_authenticated:
         return JsonResponse({'error': 'signin'}, status=403)
+    ensure_note_extras()
     lang = pick_lang(request)
     now = timezone.now()
     q = (request.GET.get('q') or '').strip()
@@ -928,9 +930,13 @@ def _editor_ctx(request, note=None):
                 'size': st.get('size'), 'fam': st.get('fam'),
                 'color': st.get('color'), 'view': st.get('view'),
                 'bg': st.get('bg'), 'ink': st.get('ink') or [],
+                'paper': st.get('paper') or '',
             }),
             'note_at': timezone.localtime(note.updated_at).isoformat(),
             'note_tags': json.dumps([t.name for t in note.tags.all()]),
+            'note_cat': (note.category.name if note.category_id else ''),
+            'note_pinned': bool(note.pinned),
+            'workspaces': _workspace_names(request.user),
             'fresh': False,
         }
     title = (q.get('title') or '').strip()
@@ -947,8 +953,19 @@ def _editor_ctx(request, note=None):
         'note_set': 'null',
         'note_at': '',
         'note_tags': json.dumps(tags),
+        'note_cat': (q.get('cat') or '')[:60],
+        'note_pinned': False,
+        'workspaces': _workspace_names(request.user),
         'fresh': bool(title),
     }
+
+
+def _workspace_names(user):
+    """مساحات العمل اللي تظهر في بانل إعدادات النوتة."""
+    try:
+        return [{'name': c.name} for c in user.categories.all().order_by('name')]
+    except Exception:
+        return []
 
 
 @new_login_required
@@ -1010,6 +1027,8 @@ def ensure_note_extras():
                 se.add_field(Note, Note._meta.get_field('settings'))
             if 'archived' not in cols:
                 se.add_field(Note, Note._meta.get_field('archived'))
+            if 'pinned' not in cols:
+                se.add_field(Note, Note._meta.get_field('pinned'))
         try:
             from django.db.migrations.recorder import MigrationRecorder
             MigrationRecorder(connection).record_applied('notes', '0007_note_tags_settings')
@@ -1113,6 +1132,9 @@ def new_editor_save(request):
     cat = (settings.get('cat') or '').strip()[:60]
     if cat:
         note.category, _ = Category.objects.get_or_create(owner=request.user, name=cat)
+
+    if 'pinned' in data:
+        note.pinned = bool(data.get('pinned'))
 
     note.rev = (note.rev or 1) + 1
     note.save()
