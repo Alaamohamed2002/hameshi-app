@@ -103,6 +103,24 @@ class Note(models.Model):
             'at': int(self.updated_at.timestamp() * 1000),
         }
 
+    def full_export(self):
+        """كل حاجة في النوتة، للتصدير والاستيراد: مش بس اللي المحرر محتاجه."""
+        return {
+            'id': self.client_id,
+            'title': self.title,
+            'style': self.style,
+            'category': self.category.name if self.category_id else '',
+            'tags': [t.name for t in self.tags.all()],
+            'kind': self.kind or 'note',
+            'fav': self.fav,
+            'pinned': self.pinned,
+            'settings': self.settings or {},
+            'doc': self.doc or {},
+            'rev': self.rev,
+            'created_at': int(self.created_at.timestamp() * 1000),
+            'at': int(self.updated_at.timestamp() * 1000),
+        }
+
     def __str__(self):
         return f'{self.title or "(بلا عنوان)"} — {self.owner}'
 

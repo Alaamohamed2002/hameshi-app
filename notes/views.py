@@ -274,7 +274,7 @@ def export_notes(request):
         'exported_at': timezone.now().strftime('%Y-%m-%dT%H:%M:%S'),
         'account': request.user.username,
         'categories': [c.name for c in request.user.categories.all()],
-        'notes': [n.full() for n in request.user.notes.filter(deleted_at__isnull=True)],
+        'notes': [n.full_export() for n in request.user.notes.filter(deleted_at__isnull=True)],
     }
     body = json.dumps(payload, ensure_ascii=False, indent=1)
     resp = HttpResponse(body, content_type='application/json; charset=utf-8')
@@ -652,10 +652,23 @@ def new_prefs(request):
 
 @new_login_required
 def new_settings(request):
-    """صفحة الإعدادات: الحساب، وتصدير الملاحظات."""
+    """صفحة الإعدادات: الحساب، وتصدير الملاحظات واستيرادها."""
+    ensure_note_extras()
     notes = request.user.notes.filter(deleted_at__isnull=True)
+    try:
+        import_created = int(request.GET.get('imported') or 0)
+    except ValueError:
+        import_created = 0
+    try:
+        import_skipped = int(request.GET.get('skipped') or 0)
+    except ValueError:
+        import_skipped = 0
     return render(request, 'new/settings.html', {
         'nav': 'settings',
+        'import_done': 'imported' in request.GET,
+        'import_created': import_created,
+        'import_skipped': import_skipped,
+        'import_error': 'import_error' in request.GET,
         'build': L('New build · v2 · 25 Dec 2026', 'النسخة الجديدة · v2 · ٢٥ ديسمبر ٢٠٢٦', pick_lang(request)),
         'prefs': _user_prefs(request.user),
         'name': home_data.display_name(request.user),
@@ -667,6 +680,75 @@ def new_settings(request):
         'tree': _sidebar_tree(request.user),
         'av': _asset_v('CSS/new-notes.css', 'CSS/new-settings.css'),
     })
+
+
+@new_login_required
+def new_import(request):
+    """استيراد ملف تصدير هامشي: بيرجّع النوتات كلها زي ما كانت.
+
+    بيقرا نفس الشكل اللي /api/export/ بيكتبه (وكمان النسخة القديمة اللي فيها
+    client_id). النوتة اللي client_id بتاعها موجود أصلاً بتتخطى، فاستيراد نفس
+    الملف مرتين مايعملش نسخ مكررة.
+    """
+    if request.method != 'POST':
+        return redirect('/new/settings/')
+    ensure_note_extras()
+    upload = request.FILES.get('file')
+    raw = ''
+    if upload is not None:
+        try:
+            raw = upload.read().decode('utf-8-sig')
+        except (UnicodeDecodeError, AttributeError):
+            raw = ''
+    if not raw:
+        raw = request.POST.get('json') or ''
+    try:
+        data = json.loads(raw) if raw.strip() else None
+    except ValueError:
+        data = None
+    if not isinstance(data, dict) or not isinstance(data.get('notes'), list):
+        return redirect('/new/settings/?import_error=1#tab-about')
+
+    user = request.user
+    created = skipped = 0
+    for item in data['notes']:
+        if not isinstance(item, dict):
+            continue
+        cid = str(item.get('id') or item.get('client_id') or '').strip()[:40]
+        if not cid:
+            continue
+        if Note.objects.filter(owner=user, client_id=cid).exists():
+            skipped += 1
+            continue
+        cat = None
+        cat_name = (item.get('category') or '').strip()[:60]
+        if cat_name:
+            cat, _ = Category.objects.get_or_create(owner=user, name=cat_name)
+        doc = item.get('doc') if isinstance(item.get('doc'), dict) else {}
+        settings_obj = item.get('settings') if isinstance(item.get('settings'), dict) else {}
+        note = Note(
+            owner=user,
+            client_id=cid,
+            title=(item.get('title') or '')[:200],
+            style=(item.get('style') or 'cream')[:20],
+            doc=doc,
+            fav=bool(item.get('fav')),
+            pinned=bool(item.get('pinned')),
+            kind=(item.get('kind') or 'note')[:16],
+            settings=settings_obj,
+            category=cat,
+            archived=bool(item.get('archived')),
+        )
+        note.preview = plain_preview(doc.get('html', ''))
+        note.save()
+        for tname in (item.get('tags') or []):
+            tname = str(tname).strip()[:40]
+            if not tname:
+                continue
+            tag, _ = Tag.objects.get_or_create(owner=user, name=tname)
+            note.tags.add(tag)
+        created += 1
+    return redirect('/new/settings/?imported=%d&skipped=%d#tab-about' % (created, skipped))
 
 
 @new_login_required

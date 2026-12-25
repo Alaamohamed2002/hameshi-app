@@ -337,10 +337,14 @@ img{max-width:100%}
   .paper{width:30px;height:30px}
   .papers{gap:11px}
 }
+.simport{gap:10px;flex-wrap:wrap;align-items:center}
+.simport input[type=file]{flex:1 1 200px;min-width:0;font-size:13px}
+.simportres{margin:8px 0 0;color:#3f6b45}
+.simportres.err{color:#b3261e}
 </style>
 <link rel="stylesheet" href="/CSS/new-notes.css?v={{ av }}">
 <link rel="stylesheet" href="/CSS/new-settings.css?v=20261225a">
-<link rel="stylesheet" href="/CSS/new-theme.css?v=20261225b">
+<link rel="stylesheet" href="/CSS/new-theme.css?v=20261225c">
 {% if is_ar %}<link rel="stylesheet" href="/CSS/new-rtl.css?v={{ av }}">{% endif %}
 </head>
 <body>
@@ -513,6 +517,26 @@ img{max-width:100%}
           <span>{% t "Download" "نزّلي" %}</span>
         </a>
       </div>
+    </div>
+
+    <div class="scard">
+      <div class="srow">
+        <div class="stext"><b>{% t "Bring notes in" "استيراد نوتات" %}</b><p class="sh">{% t "Pick a Hameshi export file and every note comes back with its title, text, type, tags, workspace and paper." "اختاري ملف تصدير هامشي، وكل نوتة بترجع بعنوانها ونصها ونوعها ووسومها ومساحتها وورقها." %}</p></div>
+      </div>
+      <form class="srow simport" method="post" action="/api/import/" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="file" name="file" accept=".json,application/json" required>
+        <button class="nbtn add" type="submit">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 19.4V9M8 12.4l4-4 4 4M5 5h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>{% t "Import" "استوردي" %}</span>
+        </button>
+      </form>
+      {% if import_done %}
+      <p class="sh simportres">{% if is_ar %}اتضافت {{ import_created }} نوتة{% if import_skipped %} و{{ import_skipped }} كانت موجودة قبل كده{% endif %}.{% else %}{{ import_created }} note{{ import_created|pluralize }} added{% if import_skipped %}, {{ import_skipped }} already here{% endif %}.{% endif %}</p>
+      {% endif %}
+      {% if import_error %}
+      <p class="sh simportres err">{% t "That file is not a Hameshi export. Try the .json file from Download above." "الملف ده مش تصدير هامشي. جرّبي ملف الـjson اللي من «نزّلي» فوق." %}</p>
+      {% endif %}
     </div>
 
     <p class="sh sfoot">{% t "Hameshi — a quiet notebook for writing, in Arabic and English. Your notes live on the server, so the same notebook opens on your phone and your laptop." "هامشي — دفتر هادي للكتابة، بالعربي والإنجليزي. نوتاتك على السيرفر، فبتفتح زي ما هي على موبايلك ولابتوبك." %}</p>
