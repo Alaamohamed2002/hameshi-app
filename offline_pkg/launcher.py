@@ -216,7 +216,7 @@ def start_server(port, server_log):
     if IS_WIN:
         # quiet mode (the desktop icon) keeps the server out of sight;
         # the console version keeps its own window so its output is visible.
-        kwargs['creationflags'] = 0x08000000 if _quiet else 0x00000010
+        kwargs['creationflags'] = 0x08000000  # CREATE_NO_WINDOW: the server never shows a black window
     else:
         kwargs['start_new_session'] = True
         # POSIX (our own testing only): keep the server's output in its log file.
@@ -440,11 +440,9 @@ def main(argv):
         if open_browser:
             open_window(url)
         log('')
-        if _quiet:
-            log('Hameshi is running in the background, so it opens instantly next time.')
-        else:
-            log('Hameshi is open. The small window titled "Hameshi server" keeps it')
-            log('running - closing that window stops Hameshi.')
+        log('Hameshi is open in its own window.')
+        log('The server keeps running quietly in the background, so next time it')
+        log('opens instantly. Nothing else needs to stay open.')
         log('Details: %s' % (_logpath or server_log))
         return 0
 
