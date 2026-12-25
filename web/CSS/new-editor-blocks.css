@@ -99,7 +99,7 @@ body{display:flex;flex-direction:column;height:100%}
   font-size:14px;color:#2a1d14;background:#fff;outline:0;width:100%}
 .linkpop .lk:focus{border-color:#e8a13c;box-shadow:0 0 0 3px #e9822022}
 .linkpop .lkrow{display:flex;gap:8px}
-.linkpop button{flex:1;height:34px;border-radius:9px;border:1px solid #e6d3b8;background:#fffdf9;
+.linkpop button{flex:1;height:42px;border-radius:9px;border:1px solid #e6d3b8;background:#fffdf9;
   font:inherit;font-size:13px;font-weight:700;color:#3a2a1e;cursor:pointer}
 .linkpop .lkgo{background:#e8851f;border-color:#e8851f;color:#fff}
 .linkpop .lkrm{color:#b3261e}

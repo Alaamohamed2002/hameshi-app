@@ -95,7 +95,12 @@
     lkRm.style.display = a ? '' : 'none';
     lp.hidden = false;
     placePop(lp, document.querySelector('[data-act="link"]'));
-    if (!a) { try { lkInput.focus(); } catch (e) {} }
+    try {
+      requestAnimationFrame(function () {
+        try { lkInput.focus(); lkInput.select(); } catch (e) {}
+        reposition();
+      });
+    } catch (e) {}
   };
   function closeLink() { lp.hidden = true; }
   function reposition() { if (!lp.hidden) placePop(lp, document.querySelector('[data-act="link"]')); }
@@ -133,7 +138,39 @@
       lastCaret = r.cloneRange();
     } catch (e) {}
   }
+  /* تحويل التحديد لرابط بشكل يدوي بدل execCommand:
+     execCommand('createLink') مش مضمون على أندرويد وبيسيب النص من غير رابط. */
+  function wrapRangeInLink(range, url) {
+    try {
+      var a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+      var frag = range.extractContents();
+      a.appendChild(frag);
+      range.insertNode(a);
+      return a;
+    } catch (e) { return null; }
+  }
+  function lastBlock() {
+    var kids = paper.children;
+    for (var i = kids.length - 1; i >= 0; i--) {
+      var el = kids[i];
+      if (el.tagName === 'SVG' || el.id === 'inkLayer') continue;
+      return el;
+    }
+    return paper;
+  }
+  function placeCaretEnd(el) {
+    try {
+      var r = document.createRange();
+      r.selectNodeContents(el); r.collapse(false);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      return r;
+    } catch (e) { return null; }
+  }
   function applyLink() {
+    var focusEl = null;
     var url = (lkInput.value || '').trim();
     if (!url) { closeLink(); return; }
     if (!/^https?:\/\//i.test(url) && !/^mailto:/i.test(url)) url = 'https://' + url;
@@ -141,48 +178,66 @@
     if (a) {
       a.setAttribute('href', url);
       a.setAttribute('target', '_blank');
-      a.setAttribute('rel', 'noopener');
+      a.setAttribute('rel', 'noopener noreferrer');
+      focusEl = a;
       caretAfter(a);
     } else if (savedRange && !savedRange.collapsed) {
       paper.focus({ preventScroll: true });
       var s = window.getSelection(); s.removeAllRanges(); s.addRange(savedRange);
-      try { document.execCommand('createLink', false, url); } catch (e) {}
-      var made = null;
-      [].forEach.call(paper.querySelectorAll('a[href="' + url + '"]'), function (el) {
-        el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener');
-        made = el;
-      });
-      /* المؤشر بيتحط بعد اللينك: كده اللينك بيبان بلونه وخطه بدل ما يفضل متحدد */
-      if (made) caretAfter(made);
+      var made = wrapRangeInLink(savedRange, url);
+      if (made) {
+        made.setAttribute('target', '_blank'); made.setAttribute('rel', 'noopener noreferrer');
+        focusEl = made;
+        caretAfter(made);
+      }
     } else {
-      /* مفيش تحديد: اللينك بيتحط عند المؤشر، ولو مفيش مؤشر في آخر النوتة */
+      /* مفيش تحديد: اللينك بيتحط عند المؤشر، ولو مفيش مؤشر في آخر سطر مكتوب
+         (مش أول الورقة) وبنرحّل الشاشة عليه عشان تشوفه. */
+      var wasFocused = (document.activeElement === paper);
       paper.focus({ preventScroll: true });
       var sel2 = window.getSelection();
       if (savedRange) { sel2.removeAllRanges(); sel2.addRange(savedRange); }
       var a2 = document.createElement('a');
       a2.setAttribute('href', url);
       a2.setAttribute('target', '_blank');
-      a2.setAttribute('rel', 'noopener');
+      a2.setAttribute('rel', 'noopener noreferrer');
       a2.textContent = url;
       var r2 = sel2.rangeCount ? sel2.getRangeAt(0) : null;
-      if (r2 && paper.contains(r2.commonAncestorContainer)){
-        r2.deleteContents();
-        r2.insertNode(a2);
-        var after = document.createTextNode(' ');
-        a2.parentNode.insertBefore(after, a2.nextSibling);
-        var nr = document.createRange();
-        nr.setStart(after, 1); nr.collapse(true);
-        sel2.removeAllRanges(); sel2.addRange(nr);
-      } else {
-        paper.appendChild(a2);
+      var placed = false;
+      if (wasFocused && r2 && paper.contains(r2.commonAncestorContainer)) {
+        try {
+          r2.deleteContents();
+          r2.insertNode(a2);
+          var after = document.createTextNode(' ');
+          a2.parentNode.insertBefore(after, a2.nextSibling);
+          var nr = document.createRange();
+          nr.setStart(after, 1); nr.collapse(true);
+          sel2.removeAllRanges(); sel2.addRange(nr);
+          placed = true;
+        } catch (e) {}
+      }
+      if (placed) { focusEl = a2; }
+      if (!placed) {
+        var host = lastBlock();
+        host.appendChild(a2);
+        host.appendChild(document.createTextNode(' '));
+        placeCaretEnd(host);
+        focusEl = a2;
       }
     }
+    try { if (focusEl) focusEl.scrollIntoView({ block: 'center' }); } catch (e) {}
     normalizeLinks();
     closeLink(); save();
     if (window.__edToast) window.__edToast(T('Link added'));
   }
   lkGo.addEventListener('mousedown', function (e) { e.preventDefault(); });
   lkGo.addEventListener('click', function (e) { e.preventDefault(); applyLink(); });
+  lkGo.addEventListener('touchstart', function (e) {
+    if (e.cancelable) e.preventDefault();
+    if (Date.now() - (lkGo.__t || 0) < 700) return;
+    lkGo.__t = Date.now();
+    applyLink();
+  }, { passive: false });
   lkRm.addEventListener('mousedown', function (e) { e.preventDefault(); });
   lkRm.addEventListener('click', function (e) {
     e.preventDefault();
