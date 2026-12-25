@@ -341,6 +341,15 @@ img{max-width:100%}
   .paper{width:30px;height:30px}
   .papers{gap:11px}
 }
+.taggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.tagcard{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;padding:14px 14px;text-decoration:none;color:inherit;box-shadow:0 6px 18px #8a5c2e0d}
+.tagcard:hover{border-color:#e2cbaa}
+.tagdot{width:10px;height:10px;border-radius:50%;flex:none}
+.tagname{font-weight:700;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tagcount{margin-inline-start:auto;font-size:12px;color:#7f6c5d;white-space:nowrap}
+@media (max-width:860px){.taggrid{grid-template-columns:1fr 1fr;gap:9px}.tagcard{padding:11px 11px}
+  .tagname{font-size:13px}}
 .cscrim{position:fixed;inset:0;z-index:400;background:#1d1712b3;display:grid;place-items:center;padding:18px}
 .cbox{width:min(360px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;
   padding:18px 18px 14px;box-shadow:0 22px 60px #00000040;font-family:'Cairo','Inter',sans-serif}
@@ -393,6 +402,10 @@ html[data-theme="dark"] .crow .cyes{background:#e8851f;border-color:#e8851f;colo
     <a href="/new/trash/" title="{% t "Trash" "السلة" %}"{% if mode == "trash" %} class="on" aria-current="page"{% endif %}>
       <svg viewBox="0 0 24 24" fill="none"><path d="M5.4 7h13.2M9.6 7V5.2h4.8V7M7.2 7l.8 12.1a1 1 0 0 0 1 .9h6a1 1 0 0 0 1-.9L16.8 7" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
       <span>{% t "Trash" "السلة" %}</span>
+    </a>
+    <a href="/new/tags/" title="{% t "Tags" "الوسوم" %}"{% if mode == "tags" %} class="on" aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" fill="none"><path d="M4.4 6.4h6.2l8.8 8.8-5.8 5.8L4.4 12.2V6.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="8.2" cy="10.2" r="1.2" fill="currentColor"/></svg>
+      <span>{% t "Tags" "الوسوم" %}</span>
     </a>
   </nav>
 
@@ -447,6 +460,25 @@ html[data-theme="dark"] .crow .cyes{background:#e8851f;border-color:#e8851f;colo
     </div>
   </header>
 
+  {% if mode == 'tags' %}
+  {% if tags %}
+  <div class="taggrid" id="tagGrid">
+    {% for t in tags %}
+    <a class="tagcard" href="/new/notes/?tag={{ t.name|urlencode }}">
+      <span class="tagdot" style="background:{{ t.dot }}"></span>
+      <span class="tagname">{{ t.name }}</span>
+      <span class="tagcount">{% if is_ar %}{{ t.n }} نوتة{% else %}{{ t.n }} note{{ t.n|pluralize }}{% endif %}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="nempty">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M4.6 6.6h14.8M4.6 12h14.8M4.6 17.4h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <b>{% t "No tags yet" "مفيش وسوم لسه" %}</b>
+    <span>{% t "Add a tag from the note settings panel and it will show up here." "زودي وسم من بانل إعدادات النوتة وهتلاقيه هنا." %}</span>
+  </div>
+  {% endif %}
+  {% else %}
   {% if cards %}
   {% if mode == 'workspace' %}
   <section class="catgroup">
@@ -505,6 +537,7 @@ html[data-theme="dark"] .crow .cyes{background:#e8851f;border-color:#e8851f;colo
     <b>{% if mode == 'trash' %}{% t "The trash is empty" "السلة فاضية" %}{% elif mode == 'fav' %}{% t "No favourites yet" "مفيش مفضلة لسه" %}{% else %}{% t "No notes yet" "مفيش نوتات لسه" %}{% endif %}</b>
     <span>{% if mode == 'fav' %}{% t "Tap the star on any note and it will show up here." "دوسي على النجمة في أي نوتة وهتلاقيها هنا." %}{% elif mode == 'trash' %}{% t "Notes you throw away will wait here." "النوتات اللي بترميها بتستناها هنا." %}{% else %}{% t "Write your first note and it will show up here." "اكتبي أول نوتة وهتلاقيها هنا." %}{% endif %}</span>
   </div>
+  {% endif %}
   {% endif %}
 </main>
 

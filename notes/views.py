@@ -737,6 +737,8 @@ PAGE_TEXT = {
             'المفضلة', 'النوتات اللي علّمتي عليها نجمة.'),
     'trash': ('Trash', 'Notes you threw away. Restore them or empty the trash.',
               'السلة', 'نوتات رميتيها. رجّعيها أو فضّي السلة.'),
+    'tags': ('Tags', 'Every tag you have, and how many notes sit under it.',
+             'الوسوم', 'كل الوسوم اللي عندك، وكام نوتة تحت كل واحد.'),
 }
 
 
@@ -756,14 +758,24 @@ def new_notes(request, mode='all'):
     q = (request.GET.get('q') or '').strip()
     if q and mode != 'trash':
         qs = qs.filter(Q(title__icontains=q) | Q(doc__html__icontains=q))
+    tag = (request.GET.get('tag') or '').strip()
+    if tag and mode != 'trash':
+        qs = qs.filter(tags__name=tag)
     lang = pick_lang(request)
     cards = [_note_card(n, now, lang) for n in qs.select_related('category')[:300]]
     title_en, sub_en, title_ar, sub_ar = PAGE_TEXT.get(mode, PAGE_TEXT['all'])
     title, sub = (title_ar, sub_ar) if lang == 'ar' else (title_en, sub_en)
     tree = [{'name': c.name, 'dot': home_data._colour(c.name, home_data.DOTS), 'open': False, 'kids': []}
             for c in request.user.categories.all().order_by('name')]
+    tags = []
+    if mode == 'tags':
+        rows = (Tag.objects.filter(owner=request.user)
+                .annotate(n=Count('notes', filter=Q(notes__deleted_at__isnull=True, notes__archived=False)))
+                .order_by('name'))
+        tags = [{'name': t.name, 'n': t.n, 'dot': home_data._colour(t.name, home_data.DOTS)} for t in rows]
     return render(request, 'new/notes.html', {
         'mode': mode,
+        'tags': tags,
         'tree': tree,
         'page_title': title,
         'page_sub': sub,

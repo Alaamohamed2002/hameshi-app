@@ -160,6 +160,8 @@ AR = {
     "Columns": "أعمدة",
     "Add link": "لينك جديد",
     "Link added": "اللينك اتعمل",
+    "No tags yet": "مفيش وسوم لسه",
+    "Add a tag from the note settings panel and it will show up here.": "زودي وسم من بانل إعدادات النوتة وهتلاقيه هنا.",
     "Quote": "اقتباس",
     "Divider": "فاصل",
     "Write a quote…": "اكتبي الاقتباس…",

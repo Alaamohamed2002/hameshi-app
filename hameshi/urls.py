@@ -24,6 +24,7 @@ urlpatterns = [
     path('new/notes/', views.new_notes, {'mode': 'all'}, name='new-notes'),
     path('new/favorites/', views.new_notes, {'mode': 'fav'}, name='new-favorites'),
     path('new/trash/', views.new_notes, {'mode': 'trash'}, name='new-trash'),
+    path('new/tags/', views.new_notes, {'mode': 'tags'}, name='new-tags'),
     path('new/api/note/<str:client_id>/<str:action>/', views.new_note_action, name='new-note-action'),
     path('new/api/trash/empty/', views.new_trash_empty, name='new-trash-empty'),
     path('new/note/new/', views.new_note, name='new-note'),
