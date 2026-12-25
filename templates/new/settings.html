@@ -494,7 +494,7 @@ img{max-width:100%}
     <div class="scard">
       <div class="srow"><span class="sk">{% t "Version" "الإصدار" %}</span><span class="sv">{{ build }}</span></div>
       <div class="srow"><span class="sk">{% t "Account" "الحساب" %}</span><span class="sv">{% if name %}{{ name }}{% endif %}{% if name and email %} · {% endif %}{% if email %}{{ email }}{% endif %}</span></div>
-      <div class="srow"><span class="sk">{% t "Notes" "النوتات" %}</span><span class="sv">{{ note_count }} note{{ note_count|pluralize }}</span></div>
+      <div class="srow"><span class="sk">{% t "Notes" "النوتات" %}</span><span class="sv">{% if is_ar %}{{ note_count }} نوتة{% else %}{{ note_count }} note{{ note_count|pluralize }}{% endif %}</span></div>
       <div class="srow"><span class="sk">{% t "Favorites" "المفضلة" %}</span><span class="sv">{{ fav_count }}</span></div>
       <div class="srow"><span class="sk">{% t "Workspaces" "مساحات العمل" %}</span><span class="sv">{{ ws_count }}</span></div>
       <div class="srow"><span class="sk">{% t "Tags" "الوسوم" %}</span><span class="sv">{{ tag_count }}</span></div>

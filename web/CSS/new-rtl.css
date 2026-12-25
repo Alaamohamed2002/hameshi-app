@@ -3,7 +3,7 @@
 
 /* ---------- الهيكل: السايد بار على اليمين والمحتوى على الشمال ---------- */
 html[dir="rtl"] .sb{inset:16px 16px 16px auto}
-html[dir="rtl"] .panel{margin:16px calc(var(--sbw, 326px) + 32px) 16px 27px}
+html[dir="rtl"] main.panel{margin:16px calc(var(--sbw, 326px) + 32px) 16px 27px}
 html[dir="rtl"] .tree .row{text-align:right}
 html[dir="rtl"] .tree .chev{margin-left:0;margin-right:auto;transform:scaleX(-1)}
 html[dir="rtl"] .tree .kid{padding-left:0;padding-right:34px}
@@ -20,12 +20,16 @@ html[dir="rtl"] .sbfoot .switch:after{right:auto;left:3px}
 /* ---------- الموبايل: الشريط الأيقونات على اليمين ---------- */
 @media (max-width:860px){
   html[dir="rtl"] .sb{inset:0 0 0 auto;border-radius:20px 0 0 20px}
-  html[dir="rtl"] .panel{margin:10px calc(var(--rail, 64px) + 8px) 10px 10px}
+  html[dir="rtl"] main.panel{margin:10px calc(var(--rail, 64px) + 8px) 10px 10px}
   html[dir="rtl"] .tree .kid{padding-right:0}
     html[dir="rtl"] .wshead{padding-right:0}
 }
 
 /* ---------- المحرر ---------- */
+/* مكان بانل إعدادات النوتة في العربي: -1 يعني يمين زي الإنجليزي، و1 يعني شمال.
+   سطر واحد بيتغيّر لما تتقرر الجهة. */
+html[dir="rtl"] .stage > .panel{order:-1}
+
 html[dir="rtl"] .topr{margin-left:0;margin-right:auto}
 html[dir="rtl"] .pop button{text-align:right}
 html[dir="rtl"] #popMore{right:auto;left:0}
@@ -53,4 +57,11 @@ html[dir="rtl"] .codeh{direction:ltr}
 
 @media (max-width:860px){
   html[dir="rtl"] .pvcard .tag{right:18px}
+}
+
+/* كارتة الرسمة في الرئيسية: النص العربي أطول من الإنجليزي، فبيتظبط جوه الكارتة */
+html[dir="rtl"] .art .note{padding:0 18px;font-size:20px;text-align:center;align-items:center;gap:2px}
+html[dir="rtl"] .art .note span{white-space:normal}
+@media (max-width:860px){
+  html[dir="rtl"] .art .note{padding:0 10px;font-size:13px}
 }

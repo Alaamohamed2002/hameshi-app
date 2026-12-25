@@ -415,7 +415,7 @@ img{max-width:100%}
       <p>{% t "Your workspaces, and the notes inside them." "مساحات عملك، والنوتات اللي جواها." %}</p>
     </div>
     <div class="nheadr">
-      <span class="ncount">{{ count }} workspace{{ count|pluralize }}</span>
+      <span class="ncount">{% if is_ar %}{{ count }} مساحة عمل{% else %}{{ count }} workspace{{ count|pluralize }}{% endif %}</span>
       <a class="nbtn go" href="/new/">
         <svg viewBox="0 0 24 24" fill="none"><path d="M4 10.6 12 4l8 6.6V20a1 1 0 0 1-1 1h-4.6v-6H9.6v6H5a1 1 0 0 1-1-1v-9.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
         <span>{% t "Home" "الرئيسية" %}</span>
@@ -440,7 +440,7 @@ img{max-width:100%}
         <span class="wdot {{ w.dot }}"></span>
         <span class="wtext">
           <b class="wname">{{ w.name }}</b>
-          <span class="wcount">{{ w.count }} note{{ w.count|pluralize }}</span>
+          <span class="wcount">{% if is_ar %}{{ w.count }} نوتة{% else %}{{ w.count }} note{{ w.count|pluralize }}{% endif %}</span>
         </span>
       </a>
       <div class="wacts">
