@@ -35,8 +35,8 @@
   lp.hidden = true;
   lp.innerHTML =
     '<input type="url" class="lk" inputmode="url" placeholder="https://" spellcheck="false" autocomplete="off">' +
-    '<div class="lkrow"><button type="button" class="lkgo">Add link</button>' +
-    '<button type="button" class="lkrm">Remove</button></div>';
+    '<div class="lkrow"><button type="button" class="lkgo">' + T('Add link') + '</button>' +
+    '<button type="button" class="lkrm">' + T('Remove') + '</button></div>';
   document.body.appendChild(lp);
   var lkInput = lp.querySelector('.lk');
   var lkGo = lp.querySelector('.lkgo');
@@ -69,7 +69,7 @@
     savedRange = s && s.rangeCount ? s.getRangeAt(0).cloneRange() : null;
     var a = anchorInSelection();
     lkInput.value = a ? a.getAttribute('href') || '' : '';
-    lkGo.textContent = a ? 'Update' : 'Add link';
+    lkGo.textContent = a ? T('Update') : T('Add link');
     lkRm.style.display = a ? '' : 'none';
     lp.hidden = false;
     placePop(lp, document.querySelector('[data-act="link"]'));
@@ -164,11 +164,11 @@
     list.forEach(function (c) {
       var b = document.createElement('button');
       b.type = 'button'; b.style.background = c; b.dataset.c = c;
-      b.setAttribute('aria-label', 'Highlight');
+      b.setAttribute('aria-label', T('Highlight'));
       hp.appendChild(b);
     });
     var none = document.createElement('button');
-    none.type = 'button'; none.className = 'none'; none.textContent = 'None';
+    none.type = 'button'; none.className = 'none'; none.textContent = T('None');
     hp.appendChild(none);
   }
   function wrap(prop, value) {
@@ -191,7 +191,7 @@
       return true;
     });
     if (out) save();
-    else if (window.__edToast) window.__edToast('Select some text first');
+    else if (window.__edToast) window.__edToast(T('Select some text first'));
     return out;
   }
   function unwrap(prop) {
@@ -225,7 +225,7 @@
     });
     if (!done) done = wrap('backgroundColor', colour);
     if (done) save();
-    else if (window.__edToast) window.__edToast('Select some text first');
+    else if (window.__edToast) window.__edToast(T('Select some text first'));
   }
   document.addEventListener('hameshi:close-menus', function () { hp.hidden = true; lp.hidden = true; });
   window.__applyColour = function (hex) { wrap('color', hex); };

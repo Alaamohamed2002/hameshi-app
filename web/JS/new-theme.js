@@ -97,7 +97,7 @@ window.addEventListener('resize', function () {
     if (sw && !sw.dataset.wired){
       sw.dataset.wired = '1';
       sw.setAttribute('role', 'switch');
-      sw.setAttribute('aria-label', 'Dark mode');
+      sw.setAttribute('aria-label', T('Dark mode'));
       paint(sw);
       sw.addEventListener('click', function(){
         var now = document.documentElement.getAttribute('data-theme') !== 'dark';
@@ -115,7 +115,7 @@ window.addEventListener('resize', function () {
       brand.style.cursor = 'pointer';
       brand.setAttribute('role', 'link');
       brand.setAttribute('tabindex', '0');
-      brand.setAttribute('aria-label', 'Home');
+      brand.setAttribute('aria-label', T('Home'));
       brand.addEventListener('click', function(){ location.href = '/new/'; });
       brand.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') location.href = '/new/'; });
     }

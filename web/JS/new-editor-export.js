@@ -482,16 +482,16 @@
     var t = (($('ttl') && $('ttl').textContent) || '').trim();
     if (t) return t;
     var d = new Date();
-    return 'نوتة ' + d.getDate() + '-' + (d.getMonth() + 1);
+    return T('Note') + ' ' + d.getDate() + '-' + (d.getMonth() + 1);
   }
 
   /* ---------- الشيت ---------- */
   var FMTS = [
-    { k: 'pdf', t: 'PDF', h: 'صفحة كاملة تتبعت أو تتطبع',
+    { k: 'pdf', t: 'PDF', h: 'The note as a clean page you can print or send.',
       ic: '<svg viewBox="0 0 24 24" fill="none"><path d="M7 3.6h6.6L18 8v12.4H7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.4 3.8V8H18" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>' },
-    { k: 'png', t: 'صورة PNG', h: 'صورة للصفحة تبعتها على واتساب',
+    { k: 'png', t: 'PNG image', h: 'A picture of the page, ready for WhatsApp.',
       ic: '<svg viewBox="0 0 24 24" fill="none"><rect x="3.6" y="5.2" width="16.8" height="13.6" rx="2.4" stroke="currentColor" stroke-width="1.6"/><circle cx="8.6" cy="10" r="1.5" stroke="currentColor" stroke-width="1.4"/><path d="m5 17 4.8-4.4 3.4 3 2.9-2.4 3.4 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
-    { k: 'txt', t: 'ملف نصي (.txt)', h: 'نص النوتة زي ما هو، من غير أي تحويل',
+    { k: 'txt', t: 'Text file (.txt)', h: 'Just the words, no shapes or drawings.',
       ic: '<svg viewBox="0 0 24 24" fill="none"><path d="M6.2 3.8h8L18 7.6v12.6H6.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 11h6M9 14.2h6M9 17.4h3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' }
   ];
   var fmt = 'pdf';
@@ -505,23 +505,23 @@
       '<div class="asheet__scrim" data-as-close></div>' +
       '<div class="asheet__card" role="dialog" aria-modal="true" aria-labelledby="asTitle">' +
         '<div class="asheet__head">' +
-          '<div><h2 id="asTitle">حفظ باسم</h2>' +
-          '<p>النوتة بتفضل محفوظة في هامشي، والملف بينزل على جهازك.</p></div>' +
-          '<button type="button" class="asheet__x" data-as-close aria-label="إغلاق">' +
+          '<div><h2 id="asTitle">' + T('Save as') + '</h2>' +
+          '<p>' + T('The note stays saved in Hameshi, and the file lands on your device.') + '</p></div>' +
+          '<button type="button" class="asheet__x" data-as-close aria-label="' + T('Close') + '">' +
           '<svg viewBox="0 0 24 24" fill="none" width="15" height="15"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>' +
         '</div>' +
-        '<label class="asheet__lab" for="asName">اسم الملف</label>' +
-        '<input class="asheet__name" id="asName" type="text" spellcheck="false" autocomplete="off" placeholder="اسم النوتة">' +
-        '<div class="asheet__fmts" id="asFmts" role="radiogroup" aria-label="نوع الملف">' +
+        '<label class="asheet__lab" for="asName">' + T('File name') + '</label>' +
+        '<input class="asheet__name" id="asName" type="text" spellcheck="false" autocomplete="off" placeholder="' + T('Note title') + '">' +
+        '<div class="asheet__fmts" id="asFmts" role="radiogroup" aria-label="' + T('File type') + '">' +
           FMTS.map(function (f) {
             return '<button class="asfmt" type="button" data-fmt="' + f.k + '" role="radio" aria-checked="false">' +
               '<span class="asfmt__ic">' + f.ic + '</span>' +
-              '<span class="asfmt__txt"><b>' + f.t + '</b><small>' + f.h + '</small></span>' +
+              '<span class="asfmt__txt"><b>' + T(f.t) + '</b><small>' + T(f.h) + '</small></span>' +
               '<span class="asfmt__tick"><svg viewBox="0 0 24 24" fill="none"><path d="m5.6 12.4 4.2 4.2 8.6-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
               '</button>';
           }).join('') +
         '</div>' +
-        '<button class="asheet__go" id="asGo" type="button"><span>حفظ الملف</span></button>' +
+        '<button class="asheet__go" id="asGo" type="button"><span>' + T('Save file') + '</span></button>' +
       '</div>';
     document.body.appendChild(sheet);
     nameIn = sheet.querySelector('#asName');
@@ -567,7 +567,7 @@
     var name = safeFile((nameIn.value || '').trim() || noteBaseName());
     var was = goLbl.textContent;
     goBtn.disabled = true;
-    goLbl.textContent = 'بيتحضّر…';
+    goLbl.textContent = T('Preparing…');
     try {
       /* لو هي في وضع «قائمة» أو «كود» الورقة مخفية: نرجع لوضع النوتة قبل التحضير */
       if (paper.getBoundingClientRect().width < 40) {
@@ -588,10 +588,10 @@
         res = saveAs(new Blob([pdf], { type: 'application/pdf' }), name + '.pdf', 'pdf');
       }
       closeSheet();
-      toast('الملف نزل على جهازك — ' + ((res && res.name) || name));
+      toast(T('The file is on your device') + ' — ' + ((res && res.name) || name));
     } catch (err) {
       if (window.console && console.error) console.error(err);
-      toast('مقدرتش أطلع الملف ده. جرّبي تاني.');
+      toast(T('I could not make that file. Try again.'));
     } finally {
       goBtn.disabled = false;
       goLbl.textContent = was;
@@ -605,8 +605,8 @@
     btn.type = 'button';
     btn.className = 'gear asbtn';
     btn.id = 'btnAs';
-    btn.title = 'حفظ باسم';
-    btn.setAttribute('aria-label', 'حفظ باسم');
+    btn.title = T('Save as');
+    btn.setAttribute('aria-label', T('Save as'));
     btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M12 4.6v9.4M8.4 10.6 12 14.2l3.6-3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 16.4v1.9a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2v-1.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
     btn.addEventListener('click', openSheet);
     var gear = $('btnGear');

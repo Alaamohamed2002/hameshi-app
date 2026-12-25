@@ -1,0 +1,70 @@
+{% load hi18n %}<!doctype html>
+<html lang="{{ lang }}" dir="{{ dir }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{% t "Hameshi — This note can't be opened" "هامشي — النوتة دي مش بتفتح" %}</title>
+<link rel="stylesheet" href="/assets/fonts/gf.css">
+<link rel="stylesheet" href="/assets/fonts/extra.css">
+<link rel="stylesheet" href="/CSS/new-theme.css?v={{ av }}">
+<style>
+@font-face{font-family:'Baloo 2';font-style:normal;font-weight:600 800;font-display:swap;
+  src:url('/assets/fonts/baloo2-latin.woff2') format('woff2')}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:400;font-display:swap;
+  src:url('/assets/fonts/ar-cairo-400.woff2') format('woff2')}
+@font-face{font-family:'Cairo';font-style:normal;font-weight:700;font-display:swap;
+  src:url('/assets/fonts/ar-cairo-700.woff2') format('woff2')}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;
+  background:linear-gradient(165deg,#faead7,#f7e3cd 72%);color:#241c17;
+  font-family:'Cairo','Inter',system-ui,-apple-system,"Segoe UI",sans-serif}
+html[data-theme="dark"] body{background:linear-gradient(165deg,#251e19,#1b1614 72%);color:#f6e8d7}
+.card{width:min(430px,100%);background:#fdf7ea;border:1px solid #ecdcc6;border-radius:22px;
+  padding:30px 26px 24px;box-shadow:0 18px 44px #8a5c2e22;text-align:center}
+html[data-theme="dark"] .card{background:#2b2723;border-color:#3a342e}
+.badge{width:62px;height:62px;border-radius:20px;margin:0 auto 16px;display:grid;place-items:center;
+  background:#fbe6c9;color:#c26a12}
+html[data-theme="dark"] .badge{background:#3a3128;color:#f2a23e}
+.badge svg{width:30px;height:30px}
+h1{margin:0 0 8px;font-size:20px;font-weight:800;letter-spacing:-.2px;
+  font-family:'Baloo 2','Cairo',sans-serif}
+p{margin:0 0 20px;font-size:14.5px;line-height:1.75;color:#6b5644}
+html[data-theme="dark"] p{color:#c8b6a4}
+.acts{display:grid;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:14px;
+  font-size:14.5px;font-weight:700;text-decoration:none;border:1px solid #e6d3b8;background:#fffdf9;color:#3a2a1e}
+html[data-theme="dark"] .btn{background:#2f2520;border-color:#3d3029;color:#f0e2d2}
+.btn.main{border:0;color:#fff;background:linear-gradient(100deg,#f2a23e,#e8851f);
+  box-shadow:0 8px 18px #e8851f3d}
+.btn svg{width:17px;height:17px}
+</style>
+</head>
+<body>
+{{ HT|json_script:"hameshi-strings" }}
+<script src="/JS/new-i18n.js?v={{ av }}"></script>
+<div class="card">
+  <div class="badge">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="4.6" y="10.2" width="14.8" height="9.4" rx="2.6" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M8.2 10.2V7.6a3.8 3.8 0 0 1 7.6 0v2.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="12" cy="14.8" r="1.3" fill="currentColor"/>
+    </svg>
+  </div>
+  {% if kind == 'other' %}
+    <h1>{% t "This note isn't in your account" "النوتة دي مش في حسابك" %}</h1>
+    <p>{% t "The link works, but the note belongs to another account, so it can't be opened from yours. Nothing was changed, and no empty note was made." "اللينك شغال، بس النوتة بتاعة حساب تاني، فمش هتفتح من حسابك. مفيش حاجة اتغيّرت، ومفيش نوتة فاضية اتعملت." %}</p>
+  {% else %}
+    <h1>{% t "This note isn't here any more" "النوتة دي مش موجودة" %}</h1>
+    <p>{% t "The link may be old, or the note was deleted for good. Nothing was changed, and no empty note was made." "يمكن اللينك قديم، أو النوتة اتمسحت خالص. مفيش حاجة اتغيّرت، ومفيش نوتة فاضية اتعملت." %}</p>
+  {% endif %}
+  <div class="acts">
+    <a class="btn main" href="/new/notes/">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h10l4 4v12H5V4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.4 9.6h7.2M8.4 13.2h7.2M8.4 16.8h4.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      {% t "All Notes" "كل الملاحظات" %}
+    </a>
+    <a class="btn" href="/new/">{% t "Home" "الرئيسية" %}</a>
+  </div>
+</div>
+<script src="/JS/new-theme.js?v={{ av }}" defer></script>
+</body>
+</html>

@@ -10,6 +10,7 @@
   var TONES = ['ink', 'orange', 'green', 'brick', 'slate'];
   var HEX = { orange: '#D0531B', green: '#4F6B4A', brick: '#9C4436', slate: '#3D4F63' };
   var NAMES = { ink: 'Ink', orange: 'Orange', green: 'Green', brick: 'Brick', slate: 'Slate' };
+  function nm(k) { return T(NAMES[k] || k); }
 
   var strokes = [];
   var w = 4, tone = 'ink', tool = null;
@@ -103,25 +104,25 @@
 
   function paint() {
     var erasing = tool === 'eraser';
-    var html = '<div class="drawhead"><b>' + (erasing ? 'Eraser' : 'Pen') + '</b>' +
+    var html = '<div class="drawhead"><b>' + T(erasing ? 'Eraser' : 'Pen') + '</b>' +
       '<span class="drawacts"><button type="button" class="ddone">Done</button>' +
-      '<button type="button" class="dclose" aria-label="Close">' +
+      '<button type="button" class="dclose" aria-label="' + T('Close') + '">' +
       '<svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>' +
       '</button></span></div>';
     if (erasing) {
-      html += '<p class="dhint">The eraser removes a whole stroke. Pick the pen to draw again.</p>' +
-        '<div class="drow"><button type="button" class="dpen">Pen</button></div>';
+      html += '<p class="dhint">' + T('The eraser removes a whole stroke. Pick the pen to draw again.') + '</p>' +
+        '<div class="drow"><button type="button" class="dpen">' + T('Pen') + '</button></div>';
     } else {
-      html += '<div class="drow"><span class="dlab">Width</span><div class="dw">' +
+      html += '<div class="drow"><span class="dlab">' + T('Width') + '</span><div class="dw">' +
         WIDTHS.map(function (x) {
           return '<button type="button" data-w="' + x + '" class="' + (x === w ? 'on' : '') + '" aria-label="Width ' + x + '"><i style="--d:' + (x * 1.8 + 2) + 'px"></i></button>';
         }).join('') + '</div></div>' +
-        '<div class="drow"><span class="dlab">Colour</span><div class="dc">' +
+        '<div class="drow"><span class="dlab">' + T('Colour') + '</span><div class="dc">' +
         TONES.map(function (t) {
           return '<button type="button" data-t="' + t + '" class="' + (t === tone ? 'on' : '') + '" style="background:' +
-            (t === 'ink' ? paperInk() : HEX[t]) + '" aria-label="' + NAMES[t] + '"></button>';
+            (t === 'ink' ? paperInk() : HEX[t]) + '" aria-label="' + nm(t) + '"></button>';
         }).join('') + '</div></div>' +
-        '<div class="drow"><button type="button" class="ders">Eraser</button></div>';
+        '<div class="drow"><button type="button" class="ders">' + T('Eraser') + '</button></div>';
     }
     pop.innerHTML = html;
   }

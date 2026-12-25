@@ -44,6 +44,12 @@
   });
 
   var thumbs = document.querySelectorAll('.sthumb');
+  function markLang(v) {
+    Array.prototype.forEach.call(document.querySelectorAll('.slang'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-lang') === v);
+    });
+  }
+
   function markTheme(v) {
     Array.prototype.forEach.call(thumbs, function (b) { b.classList.toggle('on', b.getAttribute('data-theme') === v); });
   }
@@ -52,6 +58,20 @@
       prefs.theme = b.getAttribute('data-theme');
       markTheme(prefs.theme);
       save();
+    });
+  });
+
+  /* اللغة: الاختيار بيتحفظ في الحساب وفي كوكي، وكل صفحات النسخة الجديدة بتقراه */
+  var langs = document.querySelectorAll('.slang');
+  Array.prototype.forEach.call(langs, function (b) {
+    b.addEventListener('click', function () {
+      var v = b.getAttribute('data-lang');
+      if (b.classList.contains('on')) return;
+      Array.prototype.forEach.call(langs, function (x) { x.classList.toggle('on', x === b); });
+      document.cookie = 'hameshi_lang=' + v + ';path=/;max-age=31536000;samesite=Lax';
+      prefs.lang = v;
+      save();
+      setTimeout(function () { location.reload(); }, 160);
     });
   });
 
@@ -95,6 +115,7 @@
       if (window.hameshiApplyPrefs) window.hameshiApplyPrefs(prefs);
       markTheme(prefs.theme || 'light');
       markAccent(prefs.accent || '#e98220');
+      if (prefs.lang) markLang(prefs.lang);
       Array.prototype.forEach.call(document.querySelectorAll('.stoggle'), function (b) {
         var key = b.getAttribute('data-pref');
         if (prefs[key] === undefined) return;

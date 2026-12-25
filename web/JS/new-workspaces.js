@@ -87,13 +87,13 @@
           open.setAttribute('href', '/new/workspace/' + encodeURIComponent(r.d.name) + '/');
           sidebarRename(name, r.d.name);
           finish();
-          toast('Workspace renamed');
+          toast(T('Workspace renamed'));
         } else if (r.d && r.d.error === 'exists') {
-          toast('You already have a workspace with that name');
+          toast(T('You already have a workspace with that name'));
         } else {
-          toast('Could not rename it, try again');
+          toast(T('Could not rename it, try again'));
         }
-      }).catch(function () { save.disabled = false; toast('Could not rename it, try again'); });
+      }).catch(function () { save.disabled = false; toast(T('Could not rename it, try again')); });
     }
     save.addEventListener('click', commit);
     cancel.addEventListener('click', finish);
@@ -116,15 +116,15 @@
 
       if (act === 'delete') {
         var name = card.querySelector('.wname').textContent.trim();
-        if (!window.confirm('Delete the workspace "' + name + '"? The notes inside it stay, they just lose their workspace.')) return;
+        if (!window.confirm(T('Delete the workspace') + ' "' + name + '"? ' + T('The notes inside it stay, they just lose their workspace.'))) return;
         btn.disabled = true;
         post('/new/api/workspace/' + card.getAttribute('data-id') + '/delete/').then(function (r) {
           if (!r.ok) throw new Error('http');
           card.classList.add('gone');
           sidebarRemove(name);
           setTimeout(function () { card.remove(); recount(); }, 170);
-          toast('Workspace deleted, its notes are still there');
-        }).catch(function () { btn.disabled = false; toast('Could not delete it, try again'); });
+          toast(T('Workspace deleted, its notes are still there'));
+        }).catch(function () { btn.disabled = false; toast(T('Could not delete it, try again')); });
       }
     });
   }

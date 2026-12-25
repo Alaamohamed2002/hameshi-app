@@ -268,20 +268,20 @@
   var bar = document.createElement('div');
   bar.className = 'tpbar';
   bar.innerHTML =
-    '<div class="tprow"><span>Rows</span>' +
+    '<div class="tprow"><span>' + T('Rows') + '</span>' +
     '<button type="button" class="tpstep" data-k="r" data-d="-1" aria-label="Fewer rows">−</button>' +
     '<b class="tpnum" data-k="r">3</b>' +
     '<button type="button" class="tpstep" data-k="r" data-d="1" aria-label="More rows">+</button>' +
-    '<span>Columns</span>' +
+    '<span>' + T('Columns') + '</span>' +
     '<button type="button" class="tpstep" data-k="c" data-d="-1" aria-label="Fewer columns">−</button>' +
     '<b class="tpnum" data-k="c">3</b>' +
     '<button type="button" class="tpstep" data-k="c" data-d="1" aria-label="More columns">+</button></div>' +
     '<div class="tprow tpcols"><span>Colour</span><span class="tpsw">' +
     COLS.map(function (c, i) {
       return '<button type="button" class="tpswatch' + (i === 0 ? ' on' : '') + '" data-col="' + c + '" ' +
-        'style="background:' + (c || '#fffdf9') + '" aria-label="' + (c ? 'Table colour ' + i : 'No colour') + '"></button>';
+        'style="background:' + (c || '#fffdf9') + '" aria-label="' + (c ? T('Table colour') + ' ' + i : T('No colour')) + '"></button>';
     }).join('') + '</span></div>' +
-    '<button type="button" class="tpgo">Insert table</button>';
+    '<button type="button" class="tpgo">' + T('Insert table') + '</button>';
   pick.insertBefore(bar, pick.firstChild);
   function syncPick() {
     paintGrid(PICK_R, PICK_C);

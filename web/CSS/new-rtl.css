@@ -1,0 +1,56 @@
+/* هامشي — الاتجاه العربي (rtl): نفس التصميم، بس مقلوب على اليمين.
+   بيتحمّل بعد باقي الملفات بس لما اللغة تبقى عربي. */
+
+/* ---------- الهيكل: السايد بار على اليمين والمحتوى على الشمال ---------- */
+html[dir="rtl"] .sb{inset:16px 16px 16px auto}
+html[dir="rtl"] .panel{margin:16px calc(var(--sbw, 326px) + 32px) 16px 27px}
+html[dir="rtl"] .tree .row{text-align:right}
+html[dir="rtl"] .tree .chev{margin-left:0;margin-right:auto;transform:scaleX(-1)}
+html[dir="rtl"] .tree .kid{padding-left:0;padding-right:34px}
+html[dir="rtl"] .tbr{margin-left:0;margin-right:auto}
+html[dir="rtl"] .nrow .ago{margin-left:0;margin-right:auto}
+html[dir="rtl"] .sel{text-align:right}
+html[dir="rtl"] .art{right:auto;left:-30px}
+html[dir="rtl"] .hello h1 .wave{margin-left:0;margin-right:2px}
+html[dir="rtl"] .viewall svg{transform:scaleX(-1)}
+html[dir="rtl"] .tag{padding:6px 11px 6px 7px}
+html[dir="rtl"] .wshead{padding-right:10px}
+html[dir="rtl"] .sbfoot .switch:after{right:auto;left:3px}
+
+/* ---------- الموبايل: الشريط الأيقونات على اليمين ---------- */
+@media (max-width:860px){
+  html[dir="rtl"] .sb{inset:0 0 0 auto;border-radius:20px 0 0 20px}
+  html[dir="rtl"] .panel{margin:10px calc(var(--rail, 64px) + 8px) 10px 10px}
+  html[dir="rtl"] .tree .kid{padding-right:0}
+    html[dir="rtl"] .wshead{padding-right:0}
+}
+
+/* ---------- المحرر ---------- */
+html[dir="rtl"] .topr{margin-left:0;margin-right:auto}
+html[dir="rtl"] .pop button{text-align:right}
+html[dir="rtl"] #popMore{right:auto;left:0}
+html[dir="rtl"] .paper ul,
+html[dir="rtl"] .paper ol{padding-left:0;padding-right:26px}
+html[dir="rtl"] .ck{padding-left:0;padding-right:6px}
+html[dir="rtl"] .callout{border-left:0;border-right:4px solid var(--orange)}
+html[dir="rtl"] .callout .clab{text-align:left}
+html[dir="rtl"] .ln .n{text-align:left}
+html[dir="rtl"] .prow .szv{text-align:left}
+html[dir="rtl"] .cmenu button{text-align:right}
+html[dir="rtl"] .arrowart{right:auto;left:24px}
+html[dir="rtl"] .hrow h1{background-position:right bottom}
+html[dir="rtl"] .paperwrap.a4 .paper{margin-left:0;margin-right:14px}
+html[dir="rtl"] .margin{left:auto;right:0;border-right:0;border-left:1px solid #e9d5ba}
+html[dir="rtl"] .drawpop{left:auto!important;right:8px!important}
+html[dir="rtl"] .pvcard .tag{left:auto;right:40px}
+html[dir="rtl"] .cmore{letter-spacing:0}
+/* الكود دايمًا من الشمال لليمين، مهما كانت لغة الواجهة */
+html[dir="rtl"] .codebody,
+html[dir="rtl"] .codesrc,
+html[dir="rtl"] .code,
+html[dir="rtl"] .cv pre{direction:ltr;text-align:left}
+html[dir="rtl"] .codeh{direction:ltr}
+
+@media (max-width:860px){
+  html[dir="rtl"] .pvcard .tag{right:18px}
+}

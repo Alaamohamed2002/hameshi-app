@@ -29,7 +29,7 @@
     c.dataset.pdf = id;
     c.innerHTML = '<span class="pdfic">PDF</span>' +
       '<span class="pdfmeta"><b></b><small></small></span>' +
-      '<span class="pdfopen">فتح</span>' +
+      '<span class="pdfopen">' + T('Open') + '</span>' +
       '<button type="button" class="pdfrm" aria-label="حذف الملف" title="حذف">' +
       '<svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
     c.querySelector('b').textContent = name;
@@ -64,7 +64,7 @@
       catch (e) { toast('مفيش مساحة كفاية للملف ده.'); return; }
       insertCard(card(id, f.name, f.size));
     };
-    fr.onerror = function () { toast('الملف مش راضي يتفتح.'); };
+    fr.onerror = function () { toast(T('The file would not open.')); };
     fr.readAsDataURL(f);
   });
 
@@ -76,7 +76,7 @@
       var arr = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       window.open(URL.createObjectURL(new Blob([arr], { type: 'application/pdf' })), '_blank');
-    } catch (e) { toast('الملف مش راضي يتفتح.'); }
+    } catch (e) { toast(T('The file would not open.')); }
   }
 
   paper.addEventListener('click', function (e) {

@@ -11,6 +11,11 @@ from django.utils import timezone
 
 from .models import Category, Note, Tag, WritingTime
 
+
+def L(en, ar, lang='en'):
+    """One string in the language being shown."""
+    return ar if lang == 'ar' else en
+
 # ألوان التصميم: بنختار لون ثابت لكل تصنيف عشان ما يتغيّرش كل مرة تفتح الصفحة
 CHIPS = ('lav', 'grn', 'pnk')
 TONES = ('blue', 'orange', 'green')
@@ -18,11 +23,11 @@ DOTS = ('orange', 'rose', 'violet', 'green', 'gray')
 
 # ألوان الورق دي اختيارات تصميم (مش بيانات)، فمكانها هنا
 PAPERS = (
-    {'id': 'cream', 'label': 'Cream', 'hex': '#fffaf0'},
-    {'id': 'yellow', 'label': 'Soft yellow', 'hex': '#fbe7ab'},
-    {'id': 'pink', 'label': 'Pink', 'hex': '#f9d9e3'},
-    {'id': 'green', 'label': 'Green', 'hex': '#d9e9c9'},
-    {'id': 'blue', 'label': 'Blue', 'hex': '#d3e4f5'},
+    {'id': 'cream', 'label': 'Cream', 'label_ar': 'كريمي', 'hex': '#fffaf0'},
+    {'id': 'yellow', 'label': 'Soft yellow', 'label_ar': 'أصفر هادي', 'hex': '#fbe7ab'},
+    {'id': 'pink', 'label': 'Pink', 'label_ar': 'وردي', 'hex': '#f9d9e3'},
+    {'id': 'green', 'label': 'Green', 'label_ar': 'أخضر', 'hex': '#d9e9c9'},
+    {'id': 'blue', 'label': 'Blue', 'label_ar': 'أزرق', 'hex': '#d3e4f5'},
 )
 
 
@@ -41,35 +46,41 @@ def display_name(user):
     return nm[:40]
 
 
-def greeting_word(now=None):
+def greeting_word(now=None, lang='en'):
     """صباح/بعد الضهر/مساء — من ساعة المكان اللي هي فيه."""
     hour = timezone.localtime(now or timezone.now()).hour
     if hour < 12:
-        return 'Good Morning'
+        return L('Good Morning', 'صباح الخير', lang)
     if hour < 17:
-        return 'Good Afternoon'
-    return 'Good Evening'
+        return L('Good Afternoon', 'نهارك سعيد', lang)
+    return L('Good Evening', 'مساء الخير', lang)
 
 
-def relative_time(dt, now=None):
+def relative_time(dt, now=None, lang='en'):
     """آخر تعديل بكلام: من دقيقة لشهر."""
     now = now or timezone.now()
     secs = max(1, int((now - dt).total_seconds()))
     if secs < 60:
-        return 'Just now'
+        return L('Just now', 'دلوقتي', lang)
     mins = secs // 60
     if mins < 60:
+        if lang == 'ar':
+            return 'من دقيقة' if mins == 1 else 'من %d دقايق' % mins
         return '%d minute%s ago' % (mins, '' if mins == 1 else 's')
     hours = mins // 60
     if hours < 24:
+        if lang == 'ar':
+            return 'من ساعة' if hours == 1 else 'من %d ساعات' % hours
         return '%d hour%s ago' % (hours, '' if hours == 1 else 's')
     days = hours // 24
     if days == 1:
-        return 'Yesterday'
+        return L('Yesterday', 'امبارح', lang)
     if days < 7:
-        return '%d days ago' % days
+        return ('من %d أيام' % days) if lang == 'ar' else ('%d days ago' % days)
     if days < 30:
         weeks = days // 7
+        if lang == 'ar':
+            return 'من أسبوع' if weeks == 1 else 'من %d أسابيع' % weeks
         return 'A week ago' if weeks == 1 else '%d weeks ago' % weeks
     return timezone.localtime(dt).strftime('%d %b %Y')
 
@@ -106,7 +117,7 @@ def live_notes(user):
     return Note.objects.filter(owner=user, deleted_at__isnull=True, archived=False)
 
 
-def home_context(user, now=None):
+def home_context(user, now=None, lang='en'):
     """الشكل اللي القالب بيقراه — نفس مفاتيح التصميم بالظبط."""
     now = now or timezone.now()
     notes = live_notes(user)
@@ -121,10 +132,10 @@ def home_context(user, now=None):
         cat = note.category.name if note.category_id else ''
         recent.append({
             'id': note.client_id,
-            'title': note.title or 'Untitled note',
+            'title': note.title or L('Untitled note', 'نوتة بدون عنوان', lang),
             'cat': cat,
             'chip': _colour(cat, CHIPS) if cat else '',
-            'ago': relative_time(note.updated_at, now),
+            'ago': relative_time(note.updated_at, now, lang),
             'tone': _colour(cat, TONES),
         })
 
@@ -135,13 +146,17 @@ def home_context(user, now=None):
     return {
         'name': name,
         'initial': (name[:1] or 'H').upper(),
-        'greeting': greeting_word(now),
-        'sub': "Let's make today productive.",
+        'greeting': greeting_word(now, lang),
+        'sub': L("Let's make today productive.", 'خلّي النهارده يعدّي بحاجة.', lang),
         'stats': [
-            {'icon': 'doc', 'tone': 'orange', 'value': str(notes.count()), 'label': 'Total Notes'},
-            {'icon': 'folder', 'tone': 'amber', 'value': str(len(workspaces)), 'label': 'Workspaces'},
-            {'icon': 'heart', 'tone': 'red', 'value': str(notes.filter(fav=True).count()), 'label': 'Favorites'},
-            {'icon': 'clock', 'tone': 'blue', 'value': human_duration(week_seconds(user, now)), 'label': 'This Week'},
+            {'icon': 'doc', 'tone': 'orange', 'value': str(notes.count()),
+             'label': L('Total Notes', 'كل النوتات', lang)},
+            {'icon': 'folder', 'tone': 'amber', 'value': str(len(workspaces)),
+             'label': L('Workspaces', 'مساحات العمل', lang)},
+            {'icon': 'heart', 'tone': 'red', 'value': str(notes.filter(fav=True).count()),
+             'label': L('Favorites', 'المفضلة', lang)},
+            {'icon': 'clock', 'tone': 'blue', 'value': human_duration(week_seconds(user, now)),
+             'label': L('This Week', 'الأسبوع ده', lang)},
         ],
         'recent': recent,
         'tree': tree,
@@ -150,6 +165,6 @@ def home_context(user, now=None):
             'workspaces': [{'name': w.name, 'dot': _colour(w.name, DOTS)} for w in workspaces],
             'categories': [{'name': w.name, 'chip': _colour(w.name, CHIPS)} for w in workspaces],
             'tags': [t.name for t in Tag.objects.filter(owner=user).order_by('name')[:12]],
-            'papers': PAPERS,
+            'papers': [dict(p, label=(p['label_ar'] if lang == 'ar' else p['label'])) for p in PAPERS],
         },
     }

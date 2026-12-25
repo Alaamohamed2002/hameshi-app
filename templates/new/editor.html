@@ -1,5 +1,5 @@
-<!doctype html>
-<html lang="en" dir="ltr">
+{% load hi18n %}<!doctype html>
+<html lang="{{ lang }}" dir="{{ dir }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -89,16 +89,32 @@ a{color:inherit;text-decoration:none}
   font-size:13.5px;text-align:left;gap:8px}
 .pop.colors{display:flex;gap:9px;padding:10px}
 .pop.colors button{width:24px;height:24px;padding:0;border-radius:50%;border:1px solid #d9c3a4}
+/* قايمة «···» بنفس شكل باقي القوائم: عرض ثابت، صفوف قصيرة، أيقونة لكل بند، وفواصل بين المجموعات */
+#popMore{left:auto;right:0;min-width:200px;padding:6px;max-height:min(74vh,420px);overflow:auto}
+#popMore button{height:36px;padding:0 10px;gap:10px;align-items:center;border-radius:9px;
+  font-size:13.5px;font-weight:600;line-height:1;text-align:start}
+#popMore button svg{width:16px;height:16px;flex:none;color:#8a7159}
+#popMore button:hover{background:#f7e5d0}
+#popMore button:hover svg{color:#b4651c}
+#popMore .psep{display:block;height:1px;background:#efe0c9;margin:5px 4px}
+/* الأشكال: شريط أيقونات صغير بدل أربع صفوف، عشان القايمة تفضل قصيرة */
+#popMore .shprow{display:flex;gap:6px;padding:2px 4px 4px}
+#popMore .shprow .shpbtn{width:38px;height:34px;justify-content:center;padding:0;background:#fbf4e9;
+  border:1px solid #efe0c9;border-radius:9px}
+#popMore .shprow .shpbtn:hover{background:#f7e5d0;border-color:#e8d3b4}
+#popMore .shprow .shpbtn svg{width:17px;height:17px}
 
 /* ---------- stage ---------- */
 .stage{display:flex;gap:18px;padding:18px 20px;height:calc(100% - 116px);align-items:stretch}
 .sheet{position:relative;border-radius:16px;border:1px solid #ecdcc6;background:#fdf7ea;
   box-shadow:0 14px 34px #8a5c2e14;overflow:hidden}
-.paper{position:relative;isolation:isolate;flex:1;min-width:0;overflow:auto;outline:0;padding:26px 40px 34px;
+.paper{position:relative;isolation:isolate;flex:1;min-width:0;overflow:auto;outline:0;
+  --pad-top:26px; padding:var(--pad-top) 40px 34px;
   -webkit-user-select:text;user-select:text;touch-action:manipulation;
   font-family:'Inter','Cairo',sans-serif;font-size:16px;line-height:var(--rule);
   background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rule) - 1px),#eee2cd calc(var(--rule) - 1px) var(--rule));
-  background-position:0 22px}
+  /* السطر بيتظبط على قاعدة الحروف: مسافة الورق من فوق + قاعدة أول سطر - طول السطر */
+  background-position:0 calc(var(--pad-top) + var(--base-in-line, 22.6px) - var(--rule))}
 .paper.dark{background:#2b2723;border-color:#3a342e;color:#f4e6d5;
   background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--rule) - 1px),#3a342e calc(var(--rule) - 1px) var(--rule))}
 .paper p{margin:0 0 var(--rule)}
@@ -262,12 +278,13 @@ a{color:inherit;text-decoration:none}
   .sep{margin:0 4px}
   .stage{padding:calc(var(--barsH,96px) + 4px) 8px 10px;height:100%;gap:0}
   .paper,.alt{padding:16px 14px 40px}
+  .paper{--pad-top:16px}
   .paper{overflow-x:hidden}
   .codebody{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .paperwrap{justify-content:flex-start}
   .paper{border-radius:10px;max-width:100%}
   .arrowart{display:none}
-  .paperwrap.a4 .paper{width:calc(100% - 14px);flex:none;margin-left:14px;padding:14px 12px 30px 12px;
+  .paperwrap.a4 .paper{width:calc(100% - 14px);flex:none;margin-left:14px;padding:14px 12px 30px 12px;--pad-top:14px;
     min-height:calc((100vw - 40px) * 1.3);box-shadow:0 10px 26px #8a5c2e1f}
   .paperwrap.a4 .margin{display:block}
   .margin{display:none;position:absolute;top:0;bottom:0;left:0;width:14px;background:#f6e3cd;
@@ -291,10 +308,13 @@ a{color:inherit;text-decoration:none}
 <link rel="stylesheet" href="/CSS/new-editor-progress.css?v={{ av }}">
 <link rel="stylesheet" href="/CSS/new-editor-export.css?v={{ av }}">
 <link rel="stylesheet" href="/CSS/new-theme.css?v=20261224g">
+{% if is_ar %}<link rel="stylesheet" href="/CSS/new-rtl.css?v={{ av }}">{% endif %}
 </head>
 <body>
+{{ HT|json_script:"hameshi-strings" }}
+<script src="/JS/new-i18n.js?v={{ av }}"></script>
 <header class="top">
-  <a class="back" href="/new/" aria-label="Back to Home">
+  <a class="back" href="/new/" aria-label="{% t "Back to Home" "رجوع للرئيسية" %}">
     <svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0 6.4-6.4M5 12l6.4 6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
   <h1 class="ttl" id="ttl" contenteditable="true" spellcheck="false">{{ title }}</h1>
@@ -302,16 +322,16 @@ a{color:inherit;text-decoration:none}
   <span class="tagchips" id="tagChips"></span>
   <div class="topr">
     <span class="wc" id="wc" hidden></span>
-    <span class="status" id="status"><i class="dot"></i><span id="stxt">Draft • not saved yet</span></span>
+    <span class="status" id="status"><i class="dot"></i><span id="stxt">{% t "Draft • not saved yet" "مسودة · لسه ما اتحفظتش" %}</span></span>
     <button class="btn prev" id="btnPrev" type="button">
       <svg viewBox="0 0 24 24" fill="none"><path d="M2.4 12S6 5.6 12 5.6 21.6 12 21.6 12 18 18.4 12 18.4 2.4 12 2.4 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/></svg>
-      <span>Preview</span>
+      <span>{% t "Preview" "معاينة" %}</span>
     </button>
     <button class="btn save" id="btnSave" type="button">
       <svg viewBox="0 0 24 24" fill="none"><path d="M5 4h10.5L19 7.5V20H5V4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 4v5h7V4M8.5 20v-5.5h7V20" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-      <span>Save</span>
+      <span>{% t "Save" "حفظ" %}</span>
     </button>
-    <button class="gear" id="btnGear" type="button" aria-label="Note settings" data-tip="Note settings">
+    <button class="gear" id="btnGear" type="button" aria-label="{% t "Note settings" "إعدادات النوتة" %}" data-tip="Note settings">
       <svg viewBox="0 0 24 24" fill="none"><path d="M4 7.4h9M17 7.4h3M4 12h3M11 12h9M4 16.6h9M17 16.6h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="7.4" r="2" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="12" r="2" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="16.6" r="2" stroke="currentColor" stroke-width="1.7"/></svg>
     </button>
   </div>
@@ -319,65 +339,90 @@ a{color:inherit;text-decoration:none}
 
 <div class="tools" id="tools">
   <div class="tg">
-    <button type="button" data-cmd="undo" title="Undo"><svg viewBox="0 0 24 24" fill="none"><path d="M8.4 6.6 4.2 10.8l4.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 10.8h9.2a5.6 5.6 0 0 1 0 11.2H9.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
-    <button type="button" data-cmd="redo" title="Redo"><svg viewBox="0 0 24 24" fill="none"><path d="M15.6 6.6l4.2 4.2-4.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.4 10.8H10.2a5.6 5.6 0 0 0 0 11.2h4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+    <button type="button" data-cmd="undo" title="{% t "Undo" "رجوع" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M8.4 6.6 4.2 10.8l4.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.6 10.8h9.2a5.6 5.6 0 0 1 0 11.2H9.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+    <button type="button" data-cmd="redo" title="{% t "Redo" "تكرار" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M15.6 6.6l4.2 4.2-4.2 4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.4 10.8H10.2a5.6 5.6 0 0 0 0 11.2h4.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
   </div>
   <span class="sep"></span>
   <div class="tg">
-    <button type="button" class="b" data-cmd="bold" title="Bold">B</button>
-    <button type="button" class="i" data-cmd="italic" title="Italic">I</button>
-    <button type="button" class="u" data-cmd="underline" title="Underline">U</button>
-    <button type="button" class="s" data-cmd="strikeThrough" title="Strikethrough">S</button>
+    <button type="button" class="b" data-cmd="bold" title="{% t "Bold" "عريض" %}">B</button>
+    <button type="button" class="i" data-cmd="italic" title="{% t "Italic" "مائل" %}">I</button>
+    <button type="button" class="u" data-cmd="underline" title="{% t "Underline" "تحته خط" %}">U</button>
+    <button type="button" class="s" data-cmd="strikeThrough" title="{% t "Strikethrough" "مشطوب" %}">S</button>
   </div>
   <div class="tg">
-    <button type="button" data-act="image" title="Image"><svg viewBox="0 0 24 24" fill="none"><rect x="3.4" y="5" width="17.2" height="14" rx="2.4" stroke="currentColor" stroke-width="1.8"/><circle cx="8.6" cy="10" r="1.6" stroke="currentColor" stroke-width="1.6"/><path d="M4.4 17.4l4.6-4.4 3.4 3.2 3-2.6 4.2 3.8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
-    <button type="button" data-act="link" title="Link"><svg viewBox="0 0 24 24" fill="none"><path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l2.4-2.4a3.6 3.6 0 0 0-5.1-5.1L11.4 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-2.4 2.4a3.6 3.6 0 0 0 5.1 5.1l1.2-1.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-    <button type="button" data-act="pen" id="btnPen" title="Pen"><svg viewBox="0 0 24 24" fill="none"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.7 7.3l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-    <button type="button" data-act="note" id="btnNote" title="Important note"><svg viewBox="0 0 24 24" fill="none"><rect x="4.6" y="4" width="14.8" height="16" rx="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.6v4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1" fill="currentColor"/></svg></button>
-  </div>
-  <span class="sep"></span>
-  <div class="tg">
-    <button type="button" class="h" data-block="h1" title="Heading 1">H1</button>
-    <button type="button" class="h" data-block="h2" title="Heading 2">H2</button>
-    <button type="button" class="h" data-block="h3" title="Heading 3">H3</button>
+    <button type="button" data-act="image" title="{% t "Image" "صورة" %}"><svg viewBox="0 0 24 24" fill="none"><rect x="3.4" y="5" width="17.2" height="14" rx="2.4" stroke="currentColor" stroke-width="1.8"/><circle cx="8.6" cy="10" r="1.6" stroke="currentColor" stroke-width="1.6"/><path d="M4.4 17.4l4.6-4.4 3.4 3.2 3-2.6 4.2 3.8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-act="link" title="{% t "Link" "لينك" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l2.4-2.4a3.6 3.6 0 0 0-5.1-5.1L11.4 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-2.4 2.4a3.6 3.6 0 0 0 5.1 5.1l1.2-1.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button type="button" data-act="pen" id="btnPen" title="{% t "Pen" "قلم" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.7 7.3l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button type="button" data-act="note" id="btnNote" title="{% t "Important note" "ملحوظة مهمة" %}"><svg viewBox="0 0 24 24" fill="none"><rect x="4.6" y="4" width="14.8" height="16" rx="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.6v4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1" fill="currentColor"/></svg></button>
   </div>
   <span class="sep"></span>
   <div class="tg">
-    <button type="button" data-cmd="insertUnorderedList" title="Bullet list"><svg viewBox="0 0 24 24" fill="none"><path d="M9 7h11M9 12h11M9 17h11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="4.6" cy="7" r="1.4" fill="currentColor"/><circle cx="4.6" cy="12" r="1.4" fill="currentColor"/><circle cx="4.6" cy="17" r="1.4" fill="currentColor"/></svg></button>
-    <button type="button" data-cmd="insertOrderedList" title="Numbered list"><svg viewBox="0 0 24 24" fill="none"><path d="M9.4 7h10.6M9.4 12h10.6M9.4 17h10.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M4 5.4h1.2V9M3.4 9h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.6 14.4h2.2l-2.2 2.6h2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button type="button" data-act="check" title="Checkbox list"><svg viewBox="0 0 24 24" fill="none"><rect x="3.4" y="4.4" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.8"/><rect x="3.4" y="13.6" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.8"/><path d="M5 7.4l1.3 1.3L9 5.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.6 7.4h8M12.6 16.6h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button type="button" class="h" data-block="h1" title="{% t "Heading 1" "عنوان ١" %}">H1</button>
+    <button type="button" class="h" data-block="h2" title="{% t "Heading 2" "عنوان ٢" %}">H2</button>
+    <button type="button" class="h" data-block="h3" title="{% t "Heading 3" "عنوان ٣" %}">H3</button>
+  </div>
+  <span class="sep"></span>
+  <div class="tg">
+    <button type="button" data-cmd="insertUnorderedList" title="{% t "Bullet list" "قايمة نقط" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M9 7h11M9 12h11M9 17h11" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="4.6" cy="7" r="1.4" fill="currentColor"/><circle cx="4.6" cy="12" r="1.4" fill="currentColor"/><circle cx="4.6" cy="17" r="1.4" fill="currentColor"/></svg></button>
+    <button type="button" data-cmd="insertOrderedList" title="{% t "Numbered list" "قايمة أرقام" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M9.4 7h10.6M9.4 12h10.6M9.4 17h10.6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M4 5.4h1.2V9M3.4 9h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M3.6 14.4h2.2l-2.2 2.6h2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" data-act="check" title="{% t "Checkbox list" "قايمة مهام" %}"><svg viewBox="0 0 24 24" fill="none"><rect x="3.4" y="4.4" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.8"/><rect x="3.4" y="13.6" width="6" height="6" rx="1.6" stroke="currentColor" stroke-width="1.8"/><path d="M5 7.4l1.3 1.3L9 5.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.6 7.4h8M12.6 16.6h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
   </div>
   <span class="sep"></span>
   <span class="sep"></span>
   <div class="tg">
-    <button type="button" class="al" data-align="left" id="btnAlignL" title="Align left" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.6h16M4 11h10M4 15.4h16M4 19.8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
-    <button type="button" class="al" data-align="center" id="btnAlignC" title="Align centre" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.6h16M7 11h10M4 15.4h16M7 19.8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
-    <button type="button" class="al" data-align="right" id="btnAlignR" title="Align right" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.6h16M10 11h10M4 15.4h16M10 19.8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
-    <button type="button" id="famTop" class="fontpick" title="Font family" aria-haspopup="listbox" aria-expanded="false"><span class="fname">Inter</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button type="button" id="sizeTop" class="fontpick sizepick" title="Font size" aria-haspopup="listbox" aria-expanded="false"><span class="fname">16px</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="al" data-align="left" id="btnAlignL" title="{% t "Align left" "محاذاة شمال" %}" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.6h16M4 11h10M4 15.4h16M4 19.8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+    <button type="button" class="al" data-align="center" id="btnAlignC" title="{% t "Align centre" "محاذاة نص" %}" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.6h16M7 11h10M4 15.4h16M7 19.8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+    <button type="button" class="al" data-align="right" id="btnAlignR" title="{% t "Align right" "محاذاة يمين" %}" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.6h16M10 11h10M4 15.4h16M10 19.8h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>
+    <button type="button" id="famTop" class="fontpick" title="{% t "Font family" "نوع الخط" %}" aria-haspopup="listbox" aria-expanded="false"><span class="fname">Inter</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" id="sizeTop" class="fontpick sizepick" title="{% t "Font size" "حجم الخط" %}" aria-haspopup="listbox" aria-expanded="false"><span class="fname">16px</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
   <span class="sep"></span>
   <div class="tg morewrap">
-    <button type="button" data-act="color" id="btnColor" class="norestore" title="Text colour"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.6a8.4 8.4 0 1 0 0 16.8c1.3 0 1.9-.9 1.9-1.9 0-1.4 1.1-2.2 2.4-2.2h1.6a2.5 2.5 0 0 0 2.5-2.5c0-5.6-4.5-10.2-8.4-10.2Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8.6" cy="10.4" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/><circle cx="15.6" cy="10" r="1.2" fill="currentColor"/></svg></button>
+    <button type="button" data-act="color" id="btnColor" class="norestore" title="{% t "Text colour" "لون النص" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3.6a8.4 8.4 0 1 0 0 16.8c1.3 0 1.9-.9 1.9-1.9 0-1.4 1.1-2.2 2.4-2.2h1.6a2.5 2.5 0 0 0 2.5-2.5c0-5.6-4.5-10.2-8.4-10.2Z" stroke="currentColor" stroke-width="1.7"/><circle cx="8.6" cy="10.4" r="1.2" fill="currentColor"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/><circle cx="15.6" cy="10" r="1.2" fill="currentColor"/></svg></button>
     <div class="pop colors" id="popColor" hidden></div>
-    <button type="button" data-act="hi" id="btnHi" title="Highlighter" data-tip="Highlighter"><svg viewBox="0 0 24 24" fill="none"><path d="M8.2 15.6 15.4 8.4a1.8 1.8 0 0 1 2.5 0l1.7 1.7a1.8 1.8 0 0 1 0 2.5l-7.2 7.2H8.2v-4.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.2 15.6h4.2" stroke="currentColor" stroke-width="1.7"/><path d="M4.2 19.6h15.6" stroke="#E8A33D" stroke-width="2.6" stroke-linecap="round"/><path d="M17.6 7.9l-2.4-2.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+    <button type="button" data-act="hi" id="btnHi" title="{% t "Highlighter" "قلم تظليل" %}" data-tip="Highlighter"><svg viewBox="0 0 24 24" fill="none"><path d="M8.2 15.6 15.4 8.4a1.8 1.8 0 0 1 2.5 0l1.7 1.7a1.8 1.8 0 0 1 0 2.5l-7.2 7.2H8.2v-4.2Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.2 15.6h4.2" stroke="currentColor" stroke-width="1.7"/><path d="M4.2 19.6h15.6" stroke="#E8A33D" stroke-width="2.6" stroke-linecap="round"/><path d="M17.6 7.9l-2.4-2.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
   </div>
 
   <span class="sep"></span>
   <div class="tg morewrap">
-    <button type="button" data-act="more" id="btnMore" class="norestore" title="More"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
-    <div class="pop" id="popMore" hidden>
-      <button type="button" id="tbInsert">Insert table</button>
-      <button type="button" id="tbCode">Code block</button>
-      <button type="button" id="tbSaveAs">حفظ باسم</button>
-      <button type="button" id="tbPdf">PDF file</button>
-      <button type="button" id="tbImage">Image</button>
-      <button type="button" class="shpbtn" data-shape="rect"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.8" y="6.6" width="16.4" height="10.8" rx="1.9" stroke="currentColor" stroke-width="1.7"/></svg>Rectangle</button>
-      <button type="button" class="shpbtn" data-shape="circle"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7.2" stroke="currentColor" stroke-width="1.7"/></svg>Circle</button>
-      <button type="button" class="shpbtn" data-shape="arrow"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19.6 12H4.4M9.2 7.2 4.4 12l4.8 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Arrow</button>
-      <button type="button" class="shpbtn" data-shape="line"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Line</button>
-      <button type="button" id="tbProgress"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.4" y="9.6" width="17.2" height="4.8" rx="2.4" stroke="currentColor" stroke-width="1.7"/><path d="M3.4 12h9.2" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>Progress block</button>
-      <button type="button" data-block="clear">Clear formatting</button>
+    <button type="button" data-act="more" id="btnMore" class="norestore" title="{% t "More" "أكتر" %}"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></button>
+    <div class="pop menu" id="popMore" hidden>
+      <button type="button" id="tbInsert">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.8" y="5.4" width="16.4" height="13.2" rx="2.2"/><path d="M3.8 10h16.4M9.6 10v8.6"/></svg>
+        <span>{% t "Insert table" "جدول" %}</span>
+      </button>
+      <button type="button" id="tbCode">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8.6 8.4-4 3.6 4 3.6M15.4 8.4l4 3.6-4 3.6M13.2 6.4l-2.4 11.2"/></svg>
+        <span>{% t "Code block" "بلوك كود" %}</span>
+      </button>
+      <button type="button" id="tbImage">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.8" y="5.4" width="16.4" height="13.2" rx="2.2"/><circle cx="8.8" cy="9.8" r="1.5"/><path d="m4.6 17.2 4.6-4.4 3.2 3 2.8-2.6 4.2 4"/></svg>
+        <span>{% t "Image" "صورة" %}</span>
+      </button>
+      <button type="button" id="tbPdf">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.4 4h7.2L18 8.4V20H6.4z"/><path d="M13.4 4v4.6H18"/></svg>
+        <span>{% t "PDF file" "ملف PDF" %}</span>
+      </button>
+      <button type="button" id="tbProgress">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="9.6" width="17.2" height="4.8" rx="2.4"/><path d="M3.4 12h9.2"/></svg>
+        <span>{% t "Progress block" "بلوك تقدّم" %}</span>
+      </button>
+      <span class="psep" aria-hidden="true"></span>
+      <div class="shprow" role="group" aria-label="{% t "Shapes" "أشكال" %}">
+        <button type="button" class="shpbtn" data-shape="rect" title="{% t "Rectangle" "مستطيل" %}" aria-label="{% t "Rectangle" "مستطيل" %}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.8" y="6.6" width="16.4" height="10.8" rx="1.9"/></svg></button>
+        <button type="button" class="shpbtn" data-shape="circle" title="{% t "Circle" "دايرة" %}" aria-label="{% t "Circle" "دايرة" %}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.2"/></svg></button>
+        <button type="button" class="shpbtn" data-shape="arrow" title="{% t "Arrow" "سهم" %}" aria-label="{% t "Arrow" "سهم" %}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19.6 12H4.4M9.2 7.2 4.4 12l4.8 4.8"/></svg></button>
+        <button type="button" class="shpbtn" data-shape="line" title="{% t "Line" "خط" %}" aria-label="{% t "Line" "خط" %}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/></svg></button>
+      </div>
+      <span class="psep" aria-hidden="true"></span>
+      <button type="button" id="tbSaveAs">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.6v9.4M8.4 10.6 12 14.2l3.6-3.6"/><path d="M5.2 16.4v1.9a2 2 0 0 0 2 2h9.6a2 2 0 0 0 2-2v-1.9"/></svg>
+        <span>{% t "Save as" "حفظ باسم" %}</span>
+      </button>
+      <button type="button" data-block="clear">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18.4h12"/><path d="m8.4 15.6 6.6-6.6a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4l-6.6 6.6H8.4v-3.2Z"/></svg>
+        <span>{% t "Clear formatting" "شيل التنسيق" %}</span>
+      </button>
     </div>
   </div>
 </div>
@@ -385,14 +430,14 @@ a{color:inherit;text-decoration:none}
 
 
 <div class="tbar" id="tableBar" hidden>
-  <button type="button" data-t="row">+ Row</button>
-  <button type="button" data-t="col">+ Column</button>
-  <button type="button" data-t="delrow">Delete row</button>
-  <button type="button" data-t="delcol">Delete column</button>
-  <button type="button" class="del" data-t="deltable">Delete table</button>
+  <button type="button" data-t="row">{% t "+ Row" "+ صف" %}</button>
+  <button type="button" data-t="col">{% t "+ Column" "+ عمود" %}</button>
+  <button type="button" data-t="delrow">{% t "Delete row" "امسحي صف" %}</button>
+  <button type="button" data-t="delcol">{% t "Delete column" "امسحي عمود" %}</button>
+  <button type="button" class="del" data-t="deltable">{% t "Delete table" "امسحي الجدول" %}</button>
 </div>
 
-<main class="stage" id="stage">
+<main class="stage nopanel" id="stage">
   <div class="paperwrap a4" id="paperwrap">
     <span class="margin" aria-hidden="true"></span>
     <section class="sheet paper" id="paper" contenteditable="true" spellcheck="false">
@@ -405,31 +450,31 @@ a{color:inherit;text-decoration:none}
 
   <aside class="panel" id="panel">
     <header>
-      <h2>Note Settings</h2>
-      <button class="x" id="panelX" type="button" aria-label="Close settings"><svg viewBox="0 0 24 24" fill="none"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <h2>{% t "Note Settings" "إعدادات النوتة" %}</h2>
+      <button class="x" id="panelX" type="button" aria-label="{% t "Close settings" "اقفلي الإعدادات" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </header>
     <div class="pset">
-      <label class="plab" for="sizeRange">Font Size</label>
-      <div class="prow"><span class="aa">A<small>a</small></span><input type="range" id="sizeRange" min="0" max="10" step="1" value="4" aria-label="Font size"><button type="button" class="szv fontpick sizepick" id="sizeVal" aria-haspopup="listbox" aria-expanded="false"><span class="fname">16px</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <label class="plab" for="sizeRange">{% t "Font Size" "حجم الخط" %}</label>
+      <div class="prow"><span class="aa">A<small>a</small></span><input type="range" id="sizeRange" min="0" max="10" step="1" value="4" aria-label="{% t "Font size" "حجم الخط" %}"><button type="button" class="szv fontpick sizepick" id="sizeVal" aria-haspopup="listbox" aria-expanded="false"><span class="fname">16px</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     </div>
     <div class="pset">
-      <label class="plab" for="famPanel">Font Family</label>
+      <label class="plab" for="famPanel">{% t "Font Family" "نوع الخط" %}</label>
       <button type="button" class="psel fontpick" id="famPanel" aria-haspopup="listbox" aria-expanded="false"><span class="fname">Inter</span><svg class="fchev" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <div class="pset">
-      <span class="plab">Text Color</span>
+      <span class="plab">{% t "Text Color" "لون النص" %}</span>
       <div class="dots" id="colorDots"></div>
     </div>
     <div class="pset">
-      <span class="plab">Background</span>
+      <span class="plab">{% t "Background" "الخلفية" %}</span>
       <div class="dots" id="bgDots"></div>
     </div>
     <div class="pset">
-      <span class="plab">View Mode</span>
+      <span class="plab">{% t "View Mode" "طريقة العرض" %}</span>
       <div class="views" id="viewMode">
-        <button type="button" data-view="doc" aria-pressed="true" title="Document"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.6h8L18.4 8v12.4H6V3.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11h6M9 14.4h6M9 17.4h3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-        <button type="button" data-view="list" aria-pressed="false" title="List"><svg viewBox="0 0 24 24" fill="none"><path d="M8.6 6.6H20M8.6 12H20M8.6 17.4H20" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="4.6" cy="6.6" r="1.3" fill="currentColor"/><circle cx="4.6" cy="12" r="1.3" fill="currentColor"/><circle cx="4.6" cy="17.4" r="1.3" fill="currentColor"/></svg></button>
-        <button type="button" data-view="code" aria-pressed="false" title="Code"><svg viewBox="0 0 24 24" fill="none"><path d="M8.4 8 4.6 12l3.8 4M15.6 8l3.8 4-3.8 4M13.4 6.2l-2.8 11.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" data-view="doc" aria-pressed="true" title="{% t "Document" "نوتة" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M6 3.6h8L18.4 8v12.4H6V3.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11h6M9 14.4h6M9 17.4h3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+        <button type="button" data-view="list" aria-pressed="false" title="{% t "List" "قايمة" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M8.6 6.6H20M8.6 12H20M8.6 17.4H20" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="4.6" cy="6.6" r="1.3" fill="currentColor"/><circle cx="4.6" cy="12" r="1.3" fill="currentColor"/><circle cx="4.6" cy="17.4" r="1.3" fill="currentColor"/></svg></button>
+        <button type="button" data-view="code" aria-pressed="false" title="{% t "Code" "كود" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M8.4 8 4.6 12l3.8 4M15.6 8l3.8 4-3.8 4M13.4 6.2l-2.8 11.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
     <div class="pset">
@@ -445,8 +490,8 @@ a{color:inherit;text-decoration:none}
 
 <div class="pv" id="pv" hidden>
   <div class="pvcard">
-    <span class="tag">Preview · read only</span>
-    <button class="close" id="pvClose" type="button" aria-label="Close preview"><svg viewBox="0 0 24 24" fill="none" width="16" height="16"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <span class="tag">{% t "Preview · read only" "معاينة · للقراية بس" %}</span>
+    <button class="close" id="pvClose" type="button" aria-label="{% t "Close preview" "اقفلي المعاينة" %}"><svg viewBox="0 0 24 24" fill="none" width="16" height="16"><path d="M6.2 6.2l11.6 11.6M17.8 6.2 6.2 17.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <div id="pvBody"></div>
   </div>
 </div>
@@ -546,7 +591,7 @@ a{color:inherit;text-decoration:none}
   renderTags();
   if (window.NOTE_ID && window.NOTE_AT){
     statusEl.classList.add('saved');
-    stxt.textContent = 'Auto Saved • ' + fmt(new Date(window.NOTE_AT));
+    stxt.textContent = T('Auto Saved') + ' • ' + fmt(new Date(window.NOTE_AT));
   }
   function fmt(d){
     var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? 'PM' : 'AM';
@@ -581,7 +626,7 @@ a{color:inherit;text-decoration:none}
   function save(manual){
     if (NOTE.busy) { NOTE.dirty = true; return; }
     NOTE.busy = true;
-    stxt.textContent = 'Saving…';
+    stxt.textContent = T('Saving…');
     fetch('/new/api/save/', {
       method: 'POST',
       headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
@@ -591,17 +636,17 @@ a{color:inherit;text-decoration:none}
       .then(function(d){
         NOTE.id = d.id;
         statusEl.classList.add('saved');
-        stxt.textContent = 'Auto Saved • ' + fmt(new Date(d.at));
+        stxt.textContent = T('Auto Saved') + ' • ' + fmt(new Date(d.at));
         if (d.created) history.replaceState({hameshiEditor: 1}, '', '/new/editor/' + d.id + '/');
-        if (manual) toast('Saved to your notes in this build');
+        if (manual) toast(T('Saved to your notes in this build'));
         NOTE.busy = false;
         if (NOTE.dirty) { NOTE.dirty = false; save(false); }
       })
       .catch(function(){
         statusEl.classList.remove('saved');
-        stxt.textContent = 'Not saved • connection';
+        stxt.textContent = T('Not saved • connection');
         NOTE.busy = false;
-        if (manual) toast('Could not save, try again');
+        if (manual) toast(T('Could not save, try again'));
       });
   }
   function prefOn(key, dflt){
@@ -615,7 +660,7 @@ a{color:inherit;text-decoration:none}
     clearTimeout(saveTimer);
     if (!prefOn('autosave', true)){
       statusEl.classList.remove('saved');
-      stxt.textContent = 'Draft • not saved yet';
+      stxt.textContent = T('Draft • not saved yet');
       return;
     }
     saveTimer = setTimeout(function(){ save(false); }, 1500);
@@ -785,8 +830,8 @@ a{color:inherit;text-decoration:none}
     if (cp){
       var code = cp.closest('.code');
       var txt = code ? (code.querySelector('.codebody') || code).innerText : '';
-      try{ navigator.clipboard.writeText(txt); toast('Code copied'); }
-      catch(err){ toast('Copy is blocked in this browser'); }
+      try{ navigator.clipboard.writeText(txt); toast(T('Code copied')); }
+      catch(err){ toast(T('Copy is blocked in this browser')); }
     }
   });
   paper.addEventListener('input', scheduleSave);
@@ -828,12 +873,12 @@ a{color:inherit;text-decoration:none}
       if (tn === 'svg' || tn === 'SVG') return;
       if (el.classList.contains('hrow')){
         var h = el.querySelector('h1');
-        rows.push(liRow('title', 'Title', h ? h.textContent : ''));
+        rows.push(liRow('title', T('Title'), h ? h.textContent : ''));
         return;
       }
-      if (/^H[1-3]$/.test(tn)) { rows.push(liRow(tn.toLowerCase(), 'Heading ' + tn[1], el.textContent)); return; }
+      if (/^H[1-3]$/.test(tn)) { rows.push(liRow(tn.toLowerCase(), T('Heading') + ' ' + tn[1], el.textContent)); return; }
       if (el.classList.contains('ck')){
-        rows.push(liRow('check', 'To do', el.querySelector('.txt') ? el.querySelector('.txt').textContent : '',
+        rows.push(liRow('check', T('To do'), el.querySelector('.txt') ? el.querySelector('.txt').textContent : '',
           el.classList.contains('done') ? ' done' : ''));
         return;
       }
@@ -842,12 +887,12 @@ a{color:inherit;text-decoration:none}
         var head = el.querySelector('.codeh');
         var txt = line ? line.textContent.trim() : '';
         if (!txt && head) txt = head.textContent.replace(/Copy/i, '').trim();
-        rows.push(liRow('code', 'Code', txt));
+        rows.push(liRow('code', T('Code'), txt));
         return;
       }
       if (el.classList.contains('icallout')){
         var ib = el.querySelector('.ibody');
-        rows.push(liRow('callout', 'Note', ib ? ib.textContent : ''));
+        rows.push(liRow('callout', T('Note'), ib ? ib.textContent : ''));
         return;
       }
       if (el.classList.contains('pdfcard')){
@@ -855,33 +900,33 @@ a{color:inherit;text-decoration:none}
         return;
       }
       if (el.classList.contains('imgblock') || el.querySelector('img')){
-        rows.push(liRow('image', 'Image', ''));
+        rows.push(liRow('image', T('Image'), ''));
         return;
       }
       if (el.classList.contains('shapeblock') || el.classList.contains('shapewrap')) {
-        rows.push(liRow('shape', 'Shape', ''));
+        rows.push(liRow('shape', T('Shape'), ''));
         return;
       }
       if (el.querySelector && el.querySelector('table')){
         var tb = el.querySelector('table');
         var cols = tb.rows.length ? tb.rows[0].cells.length : 0;
-        rows.push(liRow('table', 'Table', cols + ' × ' + tb.rows.length + ' — ' +
+        rows.push(liRow('table', T('Table'), cols + ' × ' + tb.rows.length + ' — ' +
           (tb.rows[0] ? [].map.call(tb.rows[0].cells, function(c){ return c.textContent.trim(); }).join(' · ') : '')));
         return;
       }
       if (tn === 'UL' || tn === 'OL'){
         [].forEach.call(el.children, function(li){
-          rows.push(liRow(tn === 'UL' ? 'bullet' : 'num', tn === 'UL' ? 'Bullet' : 'Numbered', li.textContent));
+          rows.push(liRow(tn === 'UL' ? 'bullet' : 'num', tn === 'UL' ? T('Bullet') : T('Numbered'), li.textContent));
         });
         return;
       }
       if (el.textContent.trim()) rows.push(liRow('p', '', el.textContent.trim()));
     });
-    if (!rows.length) return '<div class="li-empty">النوتة فاضية لسه.</div>';
+    if (!rows.length) return '<div class="li-empty">' + T('The note is empty for now.') + '</div>';
     return '<div class="li-list">' + rows.join('') + '</div>';
   }
   function codeHTML(){
-    return '<div class="cvh"><span>Note source · HTML</span><button type="button" id="cvCopy">Copy</button></div>' +
+    return '<div class="cvh"><span>' + T('Note source · HTML') + '</span><button type="button" id="cvCopy">' + T('Copy') + '</button></div>' +
       '<textarea class="codesrc" id="codeSrc" spellcheck="false" autocapitalize="off" autocomplete="off" dir="ltr">' +
       esc(paper.innerHTML) + '</textarea>';
   }
@@ -895,7 +940,7 @@ a{color:inherit;text-decoration:none}
       var cb = $('cvCopy');
       if (cb) cb.addEventListener('click', function(){
         var src0 = $('codeSrc');
-        try{ navigator.clipboard.writeText(src0 ? src0.value : paper.innerHTML); toast('Copied'); }catch(e){ toast('Copy is blocked'); }
+        try{ navigator.clipboard.writeText(src0 ? src0.value : paper.innerHTML); toast(T('Copied')); }catch(e){ toast(T('Copy is blocked')); }
       });
       var src = $('codeSrc');
       if (src){

@@ -8,11 +8,11 @@
   var paper = document.getElementById('paper');
   if (!paper) return;
 
-  var SHAPE_LABEL = { progress: 'تقدّم', course: 'كورس', budget: 'ميزانية' };
+  var SHAPE_LABEL = { progress: 'Progress', course: 'Course', budget: 'Budget' };
   var FIELD_LABEL = {
-    progress: { total: 'الإجمالي', done: 'خلصت' },
-    course:   { total: 'عدد الدروس', done: 'خلصت' },
-    budget:   { total: 'الإجمالي', done: 'صرفت' }
+    progress: { total: 'Total', done: 'Done' },
+    course:   { total: 'Lessons', done: 'Done' },
+    budget:   { total: 'Total', done: 'Spent' }
   };
 
   function save() { if (window.__edSave) window.__edSave(); }
@@ -161,10 +161,10 @@
     el.innerHTML = head + body;
     el.querySelector('.pblock__name').textContent = d.name || chipLabel(d.shape);
     el.querySelector('.pblock__chip-t').textContent = chipLabel(d.shape);
-    el.querySelector('.pblock__chip').setAttribute('aria-label', 'افتحي الأرقام');
+    el.querySelector('.pblock__chip').setAttribute('aria-label', T('Numbers'));
     if (d.shape === 'progress') {
       el.querySelector('.pblock__ring-pct').textContent = num(m.pct) + '٪';
-      el.querySelector('.pblock__ring-cap').textContent = 'خلصت';
+      el.querySelector('.pblock__ring-cap').textContent = T('Done');
       el.querySelector('.pblock__ringtxt p').textContent = txt.left;
     } else if (d.shape === 'course') {
       renderCourseRing(el.querySelector('.pblock__sringwrap'), m);
@@ -196,26 +196,26 @@
   sheet.className = 'psheet';
   sheet.hidden = true;
   sheet.innerHTML =
-    '<div class="pshead"><b>الأرقام</b><span class="pssub">اكتبي الأرقام، والباقي عليّا.</span>' +
-      '<button type="button" class="psx" aria-label="إغلاق">' +
+    '<div class="pshead"><b>' + T('Numbers') + '</b><span class="pssub">' + T('Type the numbers, and I will do the rest.') + '</span>' +
+      '<button type="button" class="psx" aria-label="' + T('Close') + '">' +
       '<svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>' +
       '</button></div>' +
     '<div class="psshapes">' +
       '<button type="button" data-pshape="progress">شريط تقدّم</button>' +
-      '<button type="button" data-pshape="course">كورس</button>' +
-      '<button type="button" data-pshape="budget">ميزانية</button>' +
+      '<button type="button" data-pshape="course">' + T('Course') + '</button>' +
+      '<button type="button" data-pshape="budget">' + T('Budget') + '</button>' +
     '</div>' +
-    '<input type="text" class="psname" placeholder="الاسم (مصاريف الكورس)" autocomplete="off">' +
+    '<input type="text" class="psname" placeholder="' + T('Name (course fees)') + '" autocomplete="off">' +
     '<div class="psfields">' +
-      '<label><span class="pslbl psltotal">الإجمالي</span>' +
+      '<label><span class="pslbl psltotal">' + T('Total') + '</span>' +
         '<input type="text" inputmode="numeric" class="psnum" data-f="total" autocomplete="off"></label>' +
-      '<label><span class="pslbl psldone">خلصت</span>' +
+      '<label><span class="pslbl psldone">' + T('Done') + '</span>' +
         '<input type="text" inputmode="numeric" class="psnum" data-f="done" autocomplete="off"></label>' +
     '</div>' +
     '<div class="psweek" hidden><label><span class="pslbl">في الأسبوع</span>' +
       '<input type="text" inputmode="numeric" class="psnum" data-f="week" autocomplete="off"></label>' +
-      '<em>عشان أحسبلك هتخلصي إمتي</em></div>' +
-    '<button type="button" class="psgo">حطي البلوك</button>';
+      '<em>' + T('So I can work out when you finish') + '</em></div>' +
+    '<button type="button" class="psgo">' + T('Add block') + '</button>';
   document.body.appendChild(sheet);
 
   var shape = 'progress', editing = null, openedAt = 0;
@@ -252,7 +252,7 @@
     totalIn.value = d.total ? String(d.total) : '';
     doneIn.value = d.done ? String(d.done) : '';
     weekIn.value = d.week ? String(d.week) : '';
-    goBtn.textContent = block ? 'حدّثي البلوك' : 'حطي البلوك';
+    goBtn.textContent = block ? T('Update block') : T('Add block');
     paintShape();
     placeSheet();
     openedAt = Date.now();
@@ -310,8 +310,8 @@
       done: parseInt(doneIn.value, 10) || 0,
       week: shape === 'course' ? (parseInt(weekIn.value, 10) || 0) : 0
     };
-    if (d.total <= 0) { toast('محتاجة الإجمالي يكون أكبر من صفر.'); return; }
-    if (d.done > d.total) { toast('خلصت أكتر من الإجمالي. راجعي الرقمين.'); return; }
+    if (d.total <= 0) { toast(T('The total has to be more than zero.')); return; }
+    if (d.done > d.total) { toast(T('Done is more than the total. Check the two numbers.')); return; }
     var target = editing;
     closeSheet();
     if (target && target.isConnected) {

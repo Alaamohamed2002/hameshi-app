@@ -75,8 +75,8 @@
       '<span class="shpwrap" style="width:' + w + 'px;height:' + d.h + 'px">' +
         '<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>' +
         '<span class="shpbar">' +
-          '<span class="shprz" title="Resize" role="button" aria-label="Resize"></span>' +
-          '<span class="shprm" title="Remove" role="button" aria-label="Remove">×</span>' +
+          '<span class="shprz" title="' + T('Resize') + '" role="button" aria-label="' + T('Resize') + '"></span>' +
+          '<span class="shprm" title="' + T('Remove') + '" role="button" aria-label="' + T('Remove') + '">×</span>' +
         '</span>' +
       '</span>';
     draw(blk);

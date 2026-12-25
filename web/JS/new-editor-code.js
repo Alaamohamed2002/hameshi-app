@@ -322,14 +322,14 @@
       '<button class="copy" type="button" tabindex="-1">' +
       '<svg viewBox="0 0 24 24" fill="none"><rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2" stroke="currentColor" stroke-width="1.7"/>' +
       '<path d="M15.6 8.4V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.6a2 2 0 0 0 2 2h2.4" stroke="currentColor" stroke-width="1.7"/></svg>' +
-      'Copy</button>' +
+      T('Copy') + '</button>' +
       '<button class="cmore" type="button" tabindex="-1" aria-label="Code options" title="Code options">···</button></div>' +
       '<div class="codebody"><pre class="codegutter" aria-hidden="true"></pre>' +
       '<code class="codearea" contenteditable="true" spellcheck="false" dir="ltr" data-ph="// write code here"></code></div>';
     return block;
   }
   /* ---------- قائمة «···» جوه البلوك: اللغة والحذف ---------- */
-  var LANGS = ['Auto detect', 'HTML', 'CSS', 'JavaScript', 'TypeScript', 'React (JSX)', 'TSX', 'Python', 'C++', 'C', 'Java', 'JSON', 'SQL', 'Bash', 'Plain text'];
+  var LANGS = [T('Auto detect'), 'HTML', 'CSS', 'JavaScript', 'TypeScript', 'React (JSX)', 'TSX', 'Python', 'C++', 'C', 'Java', 'JSON', 'SQL', 'Bash', 'Plain text'];
   var menu = document.createElement('div');
   menu.className = 'cmenu';
   menu.hidden = true;
@@ -365,7 +365,7 @@
     if (!block) { menu.hidden = true; return; }
     if (b.dataset.del){ block.remove(); menu.hidden = true; if (window.__edSave) window.__edSave(); return; }
     if (b.dataset.l){
-      block.dataset.lang = (b.dataset.l === 'Auto detect') ? '' : b.dataset.l;
+      block.dataset.lang = (b.dataset.l === T('Auto detect')) ? '' : b.dataset.l;
       var area = block.querySelector('.codearea');
       if (area) render(area);
       menu.hidden = true;

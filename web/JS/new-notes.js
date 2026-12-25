@@ -47,7 +47,7 @@
       var id = card.getAttribute('data-id');
       var act = btn.getAttribute('data-act');
 
-      if (act === 'purge' && !window.confirm('Delete this note for ever? This cannot be undone.')) return;
+      if (act === 'purge' && !window.confirm(T('Delete this note for ever? This cannot be undone.'))) return;
 
       btn.disabled = true;
       post('/new/api/note/' + encodeURIComponent(id) + '/' + act + '/').then(function (d) {
@@ -56,16 +56,16 @@
           var on = !!d.fav;
           btn.classList.toggle('on', on);
           btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-          if (mode === 'fav' && !on) { drop(card); toast('Removed from favourites'); }
-          else toast(on ? 'Added to favourites' : 'Removed from favourites');
+          if (mode === 'fav' && !on) { drop(card); toast(T('Removed from favourites')); }
+          else toast(on ? T('Added to favourites') : T('Removed from favourites'));
           return;
         }
-        if (act === 'trash') { drop(card); toast('Moved to trash'); return; }
-        if (act === 'restore') { drop(card); toast('Note restored'); return; }
-        if (act === 'purge') { drop(card); toast('Deleted for ever'); return; }
+        if (act === 'trash') { drop(card); toast(T('Moved to trash')); return; }
+        if (act === 'restore') { drop(card); toast(T('Note restored')); return; }
+        if (act === 'purge') { drop(card); toast(T('Deleted for ever')); return; }
       }).catch(function () {
         btn.disabled = false;
-        toast('That did not work, try again');
+        toast(T('That did not work, try again'));
       });
     });
   }
@@ -73,14 +73,14 @@
   var empty = document.getElementById('btnEmpty');
   if (empty) {
     empty.addEventListener('click', function () {
-      if (!window.confirm('Empty the trash? Every note in it is deleted for ever.')) return;
+      if (!window.confirm(T('Empty the trash? Every note in it is deleted for ever.'))) return;
       empty.disabled = true;
       post('/new/api/trash/empty/').then(function () {
-        toast('Trash emptied');
+        toast(T('Trash emptied'));
         location.reload();
       }).catch(function () {
         empty.disabled = false;
-        toast('That did not work, try again');
+        toast(T('That did not work, try again'));
       });
     });
   }

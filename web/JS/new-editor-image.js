@@ -55,7 +55,7 @@
     blk.className = 'imgblock';
     blk.contentEditable = 'false';
     blk.innerHTML = '<span class="imgwrap"><img alt="">' +
-      '<span class="rz" title="Resize"></span><span class="rm" title="Remove">\u00d7</span></span>';
+      '<span class="rz" title="' + T('Resize') + '"></span><span class="rm" title="' + T('Remove') + '">\u00d7</span></span>';
     var img = blk.querySelector('img');
     img.src = src;
     if (width) img.style.width = width + 'px';
@@ -122,7 +122,7 @@
         if (!data) break;
         if (bytesOf(data) <= SOFT_LIMIT) break;
       }
-      if (!data) { toast('That image would not open.'); return; }
+      if (!data) { toast(T('That image would not open.')); return; }
       var first = Math.min(paper.clientWidth || 320, 260);
       var blk = makeImgBlock(data, first);
       var nx = insertTop(blk, at);
@@ -133,7 +133,7 @@
         paper.focus({ preventScroll: true });
       }
       if (window.__edSave) window.__edSave();
-    }).catch(function () { toast('That image would not open.'); });
+    }).catch(function () { toast(T('That image would not open.')); });
   });
 
   function toast(msg) {

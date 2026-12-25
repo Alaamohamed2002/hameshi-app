@@ -21,6 +21,8 @@ from django.utils import translation
 from urllib.parse import quote
 from .models import Note, Category, DraftNote, Tag, WritingTime, UserPref, plain_preview
 from . import home_data
+from .home_data import L
+from .i18n import DEFAULT_LANG, COOKIE as LANG_COOKIE, COOKIE_AGE as LANG_COOKIE_AGE, clean_lang
 
 
 def static_version():
@@ -185,10 +187,26 @@ def note_detail(request, client_id):
     return JsonResponse(note.full())
 
 
+def pick_lang(request):
+    """The language of the /new/ build: the cookie first (it is the only thing an
+    anonymous visitor has), then the account's own choice, then English.
+
+    One rule for every page, so the login screen and the app can never disagree."""
+    picked = clean_lang(request.COOKIES.get(LANG_COOKIE))
+    if picked:
+        return picked
+    user = getattr(request, 'user', None)
+    if user is not None and getattr(user, 'is_authenticated', False):
+        stored = _user_prefs(user).get('lang')
+        if clean_lang(stored):
+            return stored
+    return DEFAULT_LANG
+
+
 def ui_lang(request):
-    """The language she picked, kept in a cookie so the server can render the
-    auth screens (and Django's own form errors) in the same language."""
-    return 'en' if request.COOKIES.get('hameshi_lang') == 'en' else 'ar'
+    """Same language as the rest of the build, for the auth screens and for
+    Django's own form errors."""
+    return pick_lang(request)
 
 
 def _v2(request):
@@ -295,9 +313,8 @@ def v2_service_worker(request):
 
 # --- التطبيق الجديد: بيتبني صفحة صفحة على /new/، والجذر و /old/ ما بيتلمسوش ---------
 def _new_lang(request):
-    """النسخة الجديدة بتفتح إنجليزي زي التصميم، والزرار بيحوّلها عربي."""
-    c = request.COOKIES.get('hameshi_lang')
-    return 'ar' if c == 'ar' else 'en'
+    """لغة النسخة الجديدة: نفس الاختيار المحفوظ، وإلا إنجليزي زي التصميم."""
+    return pick_lang(request)
 
 
 def _lang_redirect(request):
@@ -513,7 +530,7 @@ def _note_kind(note):
     return 'text'
 
 
-def _note_card(note, now=None):
+def _note_card(note, now=None, lang='en'):
     """بيانات الكارت في صفحة النوتات: من غير المستند، عشان النت البطيء."""
     cat = note.category.name if note.category_id else ''
     return {
@@ -524,7 +541,7 @@ def _note_card(note, now=None):
         'chip': home_data._colour(cat, home_data.CHIPS) if cat else '',
         'fav': note.fav,
         'kind': _note_kind(note),
-        'when': home_data.relative_time(note.updated_at, now),
+        'when': home_data.relative_time(note.updated_at, now, lang),
         'at': timezone.localtime(note.updated_at).strftime('%d %b %Y · %H:%M'),
     }
 
@@ -554,11 +571,13 @@ def _sidebar_tree(user):
 @ensure_csrf_cookie
 def new_workspaces(request):
     """صفحة مساحات العمل: القايمة، وإنشاء مساحة جديدة."""
+    lang = pick_lang(request)
     items = _workspace_cards(request.user)
     return render(request, 'new/workspaces.html', {
         'mode': 'workspaces',
-        'page_title': 'Workspaces',
-        'page_sub': 'Your workspaces, and the notes inside them.',
+        'page_title': L('Workspaces', 'مساحات العمل', lang),
+        'page_sub': L('Your workspaces, and the notes inside them.',
+                      'مساحات عملك، والنوتات اللي جواها.', lang),
         'items': items,
         'count': len(items),
         'tree': _sidebar_tree(request.user),
@@ -608,11 +627,13 @@ def new_prefs(request):
             body = {}
         data = body.get('prefs') if isinstance(body.get('prefs'), dict) else body
         keep = {}
-        for key in ('theme', 'accent', 'accent_d', 'autosave', 'wordcount', 'sidebar_min', 'name'):
+        for key in ('theme', 'accent', 'accent_d', 'autosave', 'wordcount', 'sidebar_min', 'name', 'lang'):
             if key in data:
                 val = data[key]
                 if key == 'name':
                     val = (val or '').strip()[:40] if isinstance(val, str) else ''
+                if key == 'lang' and not clean_lang(val):
+                    continue
                 keep[key] = val
         ensure_prefs_table()
         row, _ = UserPref.objects.get_or_create(owner=request.user, defaults={'data': {}})
@@ -620,7 +641,10 @@ def new_prefs(request):
         merged.update(keep)
         row.data = merged
         row.save(update_fields=['data'])
-        return JsonResponse({'ok': True, 'prefs': row.data})
+        response = JsonResponse({'ok': True, 'prefs': row.data})
+        if 'lang' in keep:
+            response.set_cookie(LANG_COOKIE, keep['lang'], max_age=LANG_COOKIE_AGE, samesite='Lax')
+        return response
     return JsonResponse({'prefs': _user_prefs(request.user)})
 
 
@@ -630,7 +654,7 @@ def new_settings(request):
     notes = request.user.notes.filter(deleted_at__isnull=True)
     return render(request, 'new/settings.html', {
         'nav': 'settings',
-        'build': 'New build · v2 · 24 Dec 2026',
+        'build': L('New build · v2 · 25 Dec 2026', 'النسخة الجديدة · v2 · ٢٥ ديسمبر ٢٠٢٦', pick_lang(request)),
         'prefs': _user_prefs(request.user),
         'name': home_data.display_name(request.user),
         'email': (request.user.email or request.user.get_username() or ''),
@@ -665,11 +689,12 @@ def new_workspace_detail(request, name):
     qs = (request.user.notes
           .filter(category=cat, archived=False, deleted_at__isnull=True)
           .select_related('category').order_by('-updated_at'))
-    cards = [_note_card(n, now) for n in qs[:300]]
+    lang = pick_lang(request)
+    cards = [_note_card(n, now, lang) for n in qs[:300]]
     return render(request, 'new/notes.html', {
         'mode': 'workspace',
         'page_title': cat.name,
-        'page_sub': 'Notes in this workspace.',
+        'page_sub': L('Notes in this workspace.', 'النوتات اللي في مساحة العمل دي.', lang),
         'cards': cards,
         'count': len(cards),
         'tree': _sidebar_tree(request.user),
@@ -706,9 +731,12 @@ def new_workspace_action(request, pk, action):
 
 
 PAGE_TEXT = {
-    'all': ('All Notes', 'Everything you have written, newest first.'),
-    'fav': ('Favorites', 'The notes you starred.'),
-    'trash': ('Trash', 'Notes you threw away. Restore them or empty the trash.'),
+    'all': ('All Notes', 'Everything you have written, newest first.',
+            'كل الملاحظات', 'كل اللي كتبتيه، الأحدث الأول.'),
+    'fav': ('Favorites', 'The notes you starred.',
+            'المفضلة', 'النوتات اللي علّمتي عليها نجمة.'),
+    'trash': ('Trash', 'Notes you threw away. Restore them or empty the trash.',
+              'السلة', 'نوتات رميتيها. رجّعيها أو فضّي السلة.'),
 }
 
 
@@ -724,8 +752,10 @@ def new_notes(request, mode='all'):
         qs = base.filter(deleted_at__isnull=True, fav=True).order_by('-updated_at')
     else:
         qs = base.filter(deleted_at__isnull=True).order_by('-updated_at')
-    cards = [_note_card(n, now) for n in qs.select_related('category')[:300]]
-    title, sub = PAGE_TEXT.get(mode, PAGE_TEXT['all'])
+    lang = pick_lang(request)
+    cards = [_note_card(n, now, lang) for n in qs.select_related('category')[:300]]
+    title_en, sub_en, title_ar, sub_ar = PAGE_TEXT.get(mode, PAGE_TEXT['all'])
+    title, sub = (title_ar, sub_ar) if lang == 'ar' else (title_en, sub_en)
     tree = [{'name': c.name, 'dot': home_data._colour(c.name, home_data.DOTS), 'open': False, 'kids': []}
             for c in request.user.categories.all().order_by('name')]
     return render(request, 'new/notes.html', {
@@ -782,7 +812,8 @@ def new_home(request):
     """الرئيسية (صفحة ٢): كل حاجة فيها من الداتابيز الحقيقية."""
     ensure_note_extras()
     ensure_writing_table()
-    return render(request, 'new/home.html', {'d': home_data.home_context(request.user)})
+    return render(request, 'new/home.html',
+                  {'d': home_data.home_context(request.user, lang=pick_lang(request))})
 
 
 _DRAFT_READY = False
@@ -838,7 +869,7 @@ def _editor_ctx(request, note=None):
         st = note.settings or {}
         style = note.style or ''
         return {
-            'title': note.title or 'Untitled note',
+            'title': note.title or L('Untitled note', 'نوتة بدون عنوان', pick_lang(request)),
             'cat': (note.category.name if note.category_id else '')[:60],
             'paper_hex': _paper_hex(note),
             'note_id': json.dumps(note.client_id),
@@ -858,7 +889,7 @@ def _editor_ctx(request, note=None):
         paper = ''
     tags = [t.strip()[:40] for t in (q.get('tags') or '').split(',') if t.strip()][:12]
     return {
-        'title': (title or 'Untitled note')[:120],
+        'title': (title or L('Untitled note', 'نوتة بدون عنوان', pick_lang(request)))[:120],
         'cat': (q.get('cat') or '')[:60],
         'paper_hex': paper,
         'note_id': 'null',
@@ -881,7 +912,13 @@ def new_editor(request, note_id=None):
                                     deleted_at__isnull=True)
                 .select_related('category').first())
         if note is None:
-            return redirect('/new/editor/')
+            # لينك نوتة مش بتاعت الحساب: نقولها إن مفيش صلاحية، مش نفتح نوتة فاضية
+            denied_av = _asset_v('CSS/new-theme.css', 'JS/new-theme.js')
+            exists_elsewhere = Note.objects.filter(client_id=note_id).exists()
+            return render(request, 'new/editor_denied.html', {
+                'kind': 'other' if exists_elsewhere else 'missing',
+                'av': denied_av,
+            }, status=403 if exists_elsewhere else 404)
     ctx = _editor_ctx(request, note)
     ctx['av'] = _asset_v('JS/new-editor-heartbeat.js', 'JS/new-editor-focus.js',
                              'JS/new-editor-table.js', 'CSS/new-editor-table.css',
