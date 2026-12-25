@@ -33,13 +33,13 @@
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nprev{font-size:12.8px;color:#8b7767;line-height:1.5;overflow:hidden;overflow-wrap:anywhere;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.nfoot{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:9px;border-top:1px solid #f4e7d3;min-width:0}
+.nfoot{display:flex;align-items:center;flex-wrap:wrap;gap:8px;row-gap:7px;margin-top:auto;padding-top:9px;border-top:1px solid #f4e7d3;min-width:0}
 .nchip{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#ded1f7;color:#4b2f8a;
   max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .nchip.grn{background:#d9ecd6;color:#3f6b45}
 .nchip.pnk{background:#fbdde8;color:#a34a76}
 .nwhen{font-size:11.8px;color:#a08a76;margin-inline-end:auto;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.nacts{display:flex;gap:3px;flex:none}
+.nacts{display:flex;gap:3px;flex:none;margin-inline-start:auto}
 .nact{width:28px;height:28px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;
   color:#a08a76;cursor:pointer;padding:0}
 .nact svg{width:16px;height:16px}
@@ -70,8 +70,6 @@
   .ngrid{grid-template-columns:minmax(0,1fr);gap:12px}
   .ncard{padding:13px 13px 10px}
   .nchip{max-width:60%}
-  .nfoot{flex-wrap:wrap;row-gap:7px}
-  .nacts{margin-inline-start:auto}
   .nwhen{margin-inline-end:0}
   .nbtn{height:36px;padding:0 13px;font-size:13px}
 }
