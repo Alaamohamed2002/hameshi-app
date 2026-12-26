@@ -4,6 +4,9 @@
 <html lang="{{ lang }}" dir="{{ dir }}">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="/new/manifest.webmanifest">
+<meta name="theme-color" content="#c26a12">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{% t "Hameshi — Home" "هامشي — الرئيسية" %}</title>
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -471,5 +474,6 @@ img{max-width:100%}
 <div class="toast" id="toast"></div>
 <script src="/JS/new-workspaces.js?v={{ av }}" defer></script>
 <script src="/JS/new-theme.js?v=20261225a" defer></script>
+<script src="/new/pwa.js?v={{ av }}"></script>
 </body>
 </html>

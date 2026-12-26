@@ -2,6 +2,9 @@
 <html lang="{{ lang }}" dir="{{ dir }}">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="/new/manifest.webmanifest">
+<meta name="theme-color" content="#c26a12">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hameshi — {{ page_title }}</title>
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -571,5 +574,6 @@ html[data-theme="dark"] .crow .cyes{background:#e8851f;border-color:#e8851f;colo
 <script>window.NEW_NOTES = { mode: "{{ mode }}" };</script>
 <script src="/JS/new-notes.js?v={{ av }}" defer></script>
 <script src="/JS/new-theme.js?v=20261225a" defer></script>
+<script src="/new/pwa.js?v={{ av }}"></script>
 </body>
 </html>

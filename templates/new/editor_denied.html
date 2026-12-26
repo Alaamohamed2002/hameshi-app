@@ -2,6 +2,9 @@
 <html lang="{{ lang }}" dir="{{ dir }}">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="/new/manifest.webmanifest">
+<meta name="theme-color" content="#c26a12">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{% t "Hameshi — This note can't be opened" "هامشي — النوتة دي مش بتفتح" %}</title>
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -67,5 +70,6 @@ html[data-theme="dark"] .btn{background:#2f2520;border-color:#3d3029;color:#f0e2
   </div>
 </div>
 <script src="/JS/new-theme.js?v={{ av }}" defer></script>
+<script src="/new/pwa.js?v={{ av }}"></script>
 </body>
 </html>

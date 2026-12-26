@@ -2,6 +2,9 @@
 <html lang="{{ lang }}" dir="{% if lang == 'ar' %}rtl{% else %}ltr{% endif %}">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="/new/manifest.webmanifest">
+<meta name="theme-color" content="#c26a12">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>{% if lang == 'ar' %}هامشي — {% if mode == 'signup' %}حساب جديد{% else %}دخول{% endif %}{% else %}Hameshi — {% if mode == 'signup' %}Create account{% else %}Sign in{% endif %}{% endif %}</title>
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
@@ -135,5 +138,6 @@
 </main></div>
 
 <script src="/JS/new-auth.js?v={{ av }}" defer></script>
+<script src="/new/pwa.js?v={{ av }}"></script>
 </body>
 </html>

@@ -2,10 +2,14 @@ from django.urls import path, include, re_path
 from django.views.static import serve
 from django.conf import settings
 from notes import views
+from notes import pwa as pwa_views
 
 urlpatterns = [
     path('', views.app_shell_v2, name='app-v2'),
     path('old/', views.app_shell, name='app'),
+    path('new/manifest.webmanifest', pwa_views.manifest, name='new-manifest'),
+    path('new/sw.js', pwa_views.service_worker, name='new-sw'),
+    path('new/pwa.js', pwa_views.client_js, name='new-pwa-js'),
     path('new/', views.new_home, name='new-home'),
     path('new/login/', views.new_login, name='new-login'),
     path('new/register/', views.new_signup, name='new-register'),
