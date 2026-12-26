@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hameshi — notebook</title>
+<style>
+:root{
+  --paper:#fdf7ea; --ink:#241c17; --brown:#3a2a1e; --h1:#a8441f; --h2:#c26a12;
+  --line:#e8d6b9; --panel:#fffdf9; --border:#e6d3b8; --tools:#f7e5d0; --muted:#8a7461;
+  --bg:#f3e7d6; --card:#fffdf9; --shadow:0 10px 30px #7a4d1f1f; --accent:#c26a12;
+}
+html[data-theme=dark]{
+  --paper:#26262b; --ink:#efe7dd; --brown:#e7dccf; --h1:#f2a173; --h2:#f0bb6b;
+  --line:#3a3a41; --panel:#1f1f24; --border:#3a3a41; --tools:#2c2c33; --muted:#a89a8c;
+  --bg:#17171b; --card:#1f1f24; --shadow:0 10px 30px #0008; --accent:#f0bb6b;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);
+  font:15px/1.55 "Segoe UI",system-ui,-apple-system,"Noto Naskh Arabic","Segoe UI Historic",Tahoma,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+#app{display:flex;height:100%;overflow:hidden}
+
+/* ---------- sidebar ---------- */
+#side{width:236px;flex:none;background:var(--panel);border-inline-end:1px solid var(--border);
+  display:flex;flex-direction:column;padding:14px 12px;gap:6px;transition:transform .2s ease}
+.brand{font-weight:800;font-size:19px;color:var(--h1);padding:6px 8px 14px;display:flex;align-items:center;gap:8px}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block}
+#side nav{display:flex;flex-direction:column;gap:2px}
+#side nav button{border:0;background:transparent;text-align:start;padding:9px 10px;border-radius:10px;
+  font-weight:600;font-size:13.5px;color:var(--brown);display:flex;justify-content:space-between;align-items:center}
+#side nav button:hover{background:#00000008}
+#side nav button.on{background:#f2d9b8;color:#8d4706}
+html[data-theme=dark] #side nav button.on{background:#3a3026;color:#f0bb6b}
+#side nav button .n{font-size:11.5px;color:var(--muted)}
+#side .foot{margin-top:auto;display:flex;flex-direction:column;gap:6px}
+#side .foot button{border:1px solid var(--border);background:var(--panel);border-radius:10px;padding:8px;font-size:13px;font-weight:600}
+
+/* ---------- main ---------- */
+#main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);
+  border-bottom:1px solid var(--border);flex:none}
+.topbar input#q{flex:1;min-width:0;border:1px solid var(--border);background:var(--paper);
+  border-radius:11px;padding:9px 12px;font-size:13.5px;outline:0}
+.topbar input#title{flex:1;min-width:0;border:0;background:transparent;font-weight:700;font-size:16px;outline:0}
+.cta{border:0;background:var(--accent);color:#fff;border-radius:11px;padding:9px 14px;font-weight:700;font-size:13.5px;white-space:nowrap}
+.icon{border:1px solid var(--border);background:var(--panel);border-radius:10px;width:36px;height:36px;
+  display:grid;place-items:center;font-size:16px;flex:none}
+.icon svg{width:17px;height:17px}
+.wc{font-size:12px;color:var(--muted);white-space:nowrap}
+#view-notes{display:flex;flex-direction:column;height:100%;overflow:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;min-height:118px;position:relative}
+.card:hover{transform:translateY(-1px)}
+.card .t{font-weight:700;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .s{font-size:12.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card .m{display:flex;gap:6px;align-items:center;margin-top:auto;font-size:11px;color:var(--muted)}
+.chip{background:#f2d9b8;color:#8d4706;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700}
+html[data-theme=dark] .chip{background:#3a3026;color:#f0bb6b}
+.empty{margin:auto;text-align:center;color:var(--muted);padding:40px 20px;font-size:14px}
+
+/* ---------- editor ---------- */
+#view-editor{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.tools{display:flex;align-items:center;gap:3px;padding:6px 10px;background:var(--tools);
+  border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none;flex:none}
+.tools::-webkit-scrollbar{display:none}
+.tools .tg{display:flex;gap:2px;align-items:center;flex:none}
+.tools button{width:32px;height:32px;border:0;background:transparent;border-radius:8px;display:grid;place-items:center;
+  color:var(--brown);flex:none;font-size:14px}
+.tools button:hover{background:#0000000d}
+.tools button.on{background:#f2d9b8}
+.tools .sep{width:1px;height:22px;background:var(--border);margin:0 6px;flex:none}
+.tools select{border:0;background:transparent;font-size:12.5px;font-weight:600;padding:6px 2px;max-width:120px}
+.tools .b{font-weight:800}
+.tools .i{font-style:italic;font-family:Georgia,serif}
+.tools .u{text-decoration:underline}
+.tools .s{text-decoration:line-through}
+.stage{flex:1;overflow:auto;padding:18px;display:flex;justify-content:center}
+.paper{background:var(--paper);color:var(--ink);width:100%;max-width:820px;min-height:100%;
+  border-radius:12px;box-shadow:var(--shadow);padding:28px 30px 80px;outline:0;font-size:16px;line-height:1.9}
+.paper.ruled{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--line) 31px,var(--line) 32px);
+  background-position:0 28px;background-size:100% 32px}
+.paper.grid{background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:32px 32px}
+.paper.dots{background-image:radial-gradient(var(--line) 1.2px,transparent 1.2px);background-size:26px 26px}
+.paper:empty:before{content:attr(data-ph);color:var(--muted)}
+.paper h1{font-size:1.9em;font-weight:800;color:var(--h1);margin:0 0 6px;line-height:1.25}
+.paper h2{font-size:1.45em;font-weight:700;color:var(--h2);margin:14px 0 6px}
+.paper h3{font-size:1.2em;font-weight:700;margin:12px 0 4px}
+.paper blockquote{border-inline-start:4px solid var(--h2);margin:12px 0;padding:6px 14px;background:#f7e7cd80;border-radius:8px}
+html[data-theme=dark] .paper blockquote{background:#3a302660}
+.paper pre{background:#2a2118;color:#f6e9d8;padding:12px 14px;border-radius:10px;overflow:auto;font:13px/1.5 ui-monospace,Consolas,monospace}
+.paper code{background:#0000000d;padding:1px 5px;border-radius:5px;font:13px/1.5 ui-monospace,Consolas,monospace}
+.paper .callout{border:1px solid var(--border);background:#fff6e6;border-radius:12px;padding:12px 14px;margin:12px 0}
+html[data-theme=dark] .paper .callout{background:#2f2a22}
+.paper hr{border:0;border-top:2px dashed var(--line);margin:18px 0}
+.paper a{color:#b4651c;text-decoration:underline;background:#f7e7cd;border-radius:5px;padding:1px 4px}
+.paper img{max-width:100%;border-radius:10px}
+.paper table{border-collapse:collapse;width:100%;margin:12px 0}
+.paper td,.paper th{border:1px solid var(--line);padding:7px 10px}
+.paper ul.ck{list-style:none;padding-inline-start:6px}
+.paper ul.ck li{position:relative;padding-inline-start:26px;margin:4px 0}
+.paper ul.ck li:before{content:"☐";position:absolute;inset-inline-start:0;font-size:16px}
+.paper ul.ck li.done:before{content:"☑";color:var(--accent)}
+.paper ul.ck li.done{text-decoration:line-through;color:var(--muted)}
+
+/* ---------- panel ---------- */
+.panel{position:fixed;inset-inline-end:0;top:0;bottom:0;width:308px;background:var(--panel);
+  border-inline-start:1px solid var(--border);padding:16px;overflow:auto;z-index:40;box-shadow:var(--shadow);
+  transform:translateX(0);transition:transform .22s ease}
+html[dir=rtl] .panel{transform:translateX(0)}
+.panel[hidden]{display:none}
+.panel h3{margin:2px 0 10px;font-size:14px}
+.prow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.prow button{border:1px solid var(--border);background:var(--paper);border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:600}
+.prow button.on{background:#f2d9b8;color:#8d4706}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--border);padding:0}
+.sw.on{outline:2px solid var(--accent);outline-offset:2px}
+.plabel{font-size:11.5px;font-weight:700;color:var(--muted);margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.panel .close{position:absolute;inset-inline-end:12px;top:12px}
+
+/* ---------- settings ---------- */
+#view-settings{overflow:auto;padding:20px;display:block}
+.sect{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin:0 0 14px;max-width:760px}
+.sect h2{margin:0 0 4px;font-size:16px;color:var(--h1)}
+.sect p{margin:0 0 12px;font-size:13px;color:var(--muted)}
+.sect .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--border);background:var(--paper);border-radius:10px;padding:9px 13px;font-weight:600;font-size:13px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.note{font-size:12.5px;color:var(--muted);margin-top:10px}
+
+/* ---------- modal / toast ---------- */
+#modal{position:fixed;inset:0;background:#00000055;display:grid;place-items:center;z-index:80;padding:18px}
+#modal[hidden]{display:none}
+#modal .box{background:var(--panel);border-radius:16px;padding:18px;max-width:420px;width:100%;box-shadow:var(--shadow)}
+#modal h3{margin:0 0 10px;font-size:15px}
+#modal input{width:100%;border:1px solid var(--border);border-radius:10px;padding:9px 11px;background:var(--paper);outline:0}
+#modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#toast{position:fixed;inset-inline:0;bottom:18px;display:flex;justify-content:center;z-index:90;pointer-events:none}
+#toast div{background:#2a2118;color:#fff;border-radius:999px;padding:9px 16px;font-size:13px;opacity:0;transition:opacity .2s}
+#toast div.on{opacity:1}
+
+@media (max-width:860px){
+  #side{position:fixed;inset:0 auto 0 0;z-index:60;transform:translateX(-102%);box-shadow:var(--shadow)}
+  html[dir=rtl] #side{inset:0 0 0 auto;transform:translateX(102%)}
+  body.sb #side{transform:translateX(0)}
+  .grid{grid-template-columns:1fr;padding:12px}
+  .paper{padding:18px 16px 70px;font-size:15.5px}
+  .stage{padding:10px}
+  .panel{width:100%;top:auto;height:72vh;border-radius:18px 18px 0 0;border-inline-start:0;border-top:1px solid var(--border);
+    transform:translateY(0)}
+  .panel[hidden]{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="brand"><i></i><span data-i18n="brand">Hameshi</span></div>
+    <nav>
+      <button data-view="notes" class="on"><span data-i18n="all">All notes</span><span class="n" id="cNotes"></span></button>
+      <button data-view="fav"><span data-i18n="fav">Favorites</span><span class="n" id="cFav"></span></button>
+      <button data-view="tags"><span data-i18n="tags">Tags</span><span class="n" id="cTags"></span></button>
+      <button data-view="trash"><span data-i18n="trash">Trash</span><span class="n" id="cTrash"></span></button>
+    </nav>
+    <div class="foot">
+      <button id="btnSettings" data-i18n="settings">Settings</button>
+      <button id="btnTheme2" data-i18n="theme">Dark mode</button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <section id="view-notes">
+      <div class="topbar">
+        <button class="icon" id="btnMenu" aria-label="menu">≡</button>
+        <input id="q" data-i18n-ph="search" placeholder="Search your notes…">
+        <button class="cta" id="btnNew" data-i18n="new">New note</button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="empty" id="empty" hidden data-i18n="empty">No notes yet. Start one with “New note”.</div>
+    </section>
+
+    <section id="view-editor" hidden>
+      <div class="topbar">
+        <button class="icon" id="btnBack" aria-label="back">←</button>
+        <input id="title" data-i18n-ph="untitled" placeholder="Untitled note">
+        <span class="wc" id="wc"></span>
+        <button class="icon" id="btnFav" title="favorite">☆</button>
+        <button class="icon" id="btnGear" aria-label="note settings">⚙</button>
+      </div>
+      <div class="tools" id="tools">
+        <div class="tg">
+          <button data-cmd="undo" title="undo">↺</button>
+          <button data-cmd="redo" title="redo">↻</button>
+        </div><div class="sep"></div>
+        <div class="tg">
+          <button data-block="h1" class="b" title="heading 1">H1</button>
+          <button data-block="h2" class="b" title="heading 2">H2</button>
+          <button data-block="h3" class="b" title="heading 3">H3</button>
+          <button data-block="p" title="paragraph">¶</button>
+        </div><div class="sep"></div>
+        <div class="tg">
+          <button data-cmd="bold" class="b" title="bold">B</button>
+          <button data-cmd="italic" class="i" title="italic">I</button>
+          <button data-cmd="underline" class="u" title="underline">U</button>
+          <button data-cmd="strikeThrough" class="s" title="strike">S</button>
+        </div><div class="sep"></div>
+        <div class="tg">
+          <button data-ins="quote" title="quote">❝</button>
+          <button data-ins="callout" title="callout">▣</button>
+          <button data-ins="code" title="code">&lt;/&gt;</button>
+          <button data-ins="hr" title="divider">—</button>
+        </div><div class="sep"></div>
+        <div class="tg">
+          <button data-cmd="insertUnorderedList" title="bullets">•</button>
+          <button data-cmd="insertOrderedList" title="numbers">1.</button>
+          <button data-ins="check" title="checklist">☑</button>
+          <button data-ins="table" title="table">▦</button>
+        </div><div class="sep"></div>
+        <div class="tg">
+          <button data-ins="link" title="link">🔗</button>
+          <button id="btnImage" title="image">🖼</button>
+        </div><div class="sep"></div>
+        <div class="tg">
+          <select id="fam" title="font">
+            <option value="Segoe UI">Segoe UI</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Tahoma">Tahoma</option>
+            <option value="Times New Roman">Times</option>
+            <option value="Courier New">Courier</option>
+            <option value="Noto Naskh Arabic">Naskh</option>
+          </select>
+          <select id="size" title="size"></select>
+        </div>
+      </div>
+      <div class="stage"><div class="paper" id="paper" contenteditable="true" spellcheck="false" data-ph="Start writing…"></div></div>
+    </section>
+
+    <section id="view-settings" hidden>
+      <div class="sect">
+        <h2 data-i18n="s.lang">Language</h2>
+        <p data-i18n="s.langp">The whole notebook follows this.</p>
+        <div class="row">
+          <button class="btn" data-lang="en">English</button>
+          <button class="btn" data-lang="ar">العربية</button>
+        </div>
+      </div>
+      <div class="sect">
+        <h2 data-i18n="s.data">Your notes</h2>
+        <p data-i18n="s.datap">They live inside this file's browser storage. Export them to keep a copy or to move them to the online notebook.</p>
+        <div class="row">
+          <button class="btn primary" id="btnExport" data-i18n="s.export">Export notes (JSON)</button>
+          <button class="btn" id="btnImport" data-i18n="s.import">Import notes</button>
+          <button class="btn" id="btnExportHtml" data-i18n="s.exporthtml">Save as one .html</button>
+          <button class="btn" id="btnPrint" data-i18n="s.pdf">Print / Save as PDF</button>
+        </div>
+        <div class="note" id="storageInfo"></div>
+      </div>
+      <div class="sect">
+        <h2 data-i18n="s.look">Look</h2>
+        <p data-i18n="s.lookp">Light or dark, and the paper style for new notes.</p>
+        <div class="row" id="lookRow"></div>
+      </div>
+      <div class="sect">
+        <h2 data-i18n="s.about">About</h2>
+        <p data-i18n="s.aboutp">Hameshi offline — one file, no server, no internet. Your notes never leave this computer.</p>
+        <div class="note" id="verInfo"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<aside class="panel" id="panel" hidden>
+  <button class="icon close" id="btnPanelClose">✕</button>
+  <h3 data-i18n="p.title">Note settings</h3>
+  <p class="plabel" data-i18n="p.paper">Paper</p>
+  <div class="prow" id="paperRow"></div>
+  <p class="plabel" data-i18n="p.color">Text colour</p>
+  <div class="prow" id="colorRow"></div>
+  <p class="plabel" data-i18n="p.kind">Type</p>
+  <div class="prow" id="kindRow"></div>
+  <p class="plabel" data-i18n="p.tags">Tags</p>
+  <div class="row" style="display:flex;gap:6px">
+    <input id="tagIn" placeholder="tag" style="flex:1;border:1px solid var(--border);border-radius:9px;padding:7px 9px;background:var(--paper);outline:0">
+    <button class="btn" id="btnTagAdd">+</button>
+  </div>
+  <div class="prow" id="tagRow" style="margin-top:8px"></div>
+  <p class="plabel" data-i18n="p.actions">Note</p>
+  <div class="prow">
+    <button id="btnDup" data-i18n="p.dup">Duplicate</button>
+    <button id="btnDelete" data-i18n="p.delete">Move to trash</button>
+  </div>
+</aside>
+
+<div id="modal" hidden><div class="box">
+  <h3 id="mTitle">Link</h3>
+  <input id="mInput" placeholder="https://…">
+  <div class="acts"><button class="btn" id="mCancel" data-i18n="cancel">Cancel</button><button class="btn primary" id="mOk" data-i18n="ok">OK</button></div>
+</div></div>
+<div id="toast"><div id="toastText"></div></div>
+<input type="file" id="fileImport" accept=".json,application/json" hidden>
+<input type="file" id="fileImage" accept="image/*" hidden>
+
+<script>
+(function(){
+'use strict';
+var KEY='hameshi.offline.v1', BACKUP='hameshi.offline.backup', VER='offline 1.0';
+
+/* ---------- strings ---------- */
+var AR={
+ brand:'هامشي', all:'كل الملاحظات', fav:'المفضلة', tags:'الوسوم', trash:'السلة', settings:'الإعدادات',
+ theme:'الوضع الغامق', search:'دوّري في نوتاتك…', new:'نوتة جديدة',
+ empty:'مفيش نوتات لسه. ابدئي واحدة بـ«نوتة جديدة».', untitled:'نوتة بدون عنوان',
+ 's.lang':'اللغة','s.langp':'كل حاجة في الدفتر بتتبع الاختيار ده.',
+ 's.data':'نوتاتك','s.datap':'محفوظة جوّه البراوزر بتاع الملف ده. صدّريها عشان يبقى عندك نسخة أو تنقليها للأونلاين.',
+ 's.export':'تصدير النوتات (JSON)','s.import':'استيراد نوتات','s.exporthtml':'حفظ كملف .html واحد','s.pdf':'طباعة / حفظ PDF',
+ 's.look':'الشكل','s.lookp':'فاتح أو غامق، وشكل الورق للنوتات الجديدة.',
+ 's.about':'عن التطبيق','s.aboutp':'هامشي أوفلاين — ملف واحد، من غير سيرفر ومن غير نت. نوتاتك مش بتخرج من الجهاز.',
+ 'p.title':'إعدادات النوتة','p.paper':'الورق','p.color':'لون النص','p.kind':'النوع','p.tags':'الوسوم','p.actions':'النوتة',
+ 'p.dup':'نسخة','p.delete':'انقليها للسلة', cancel:'إلغاء', ok:'تمام',
+ note:'نوتة', task:'مهمة', idea:'فكرة', ref:'مرجع',
+ ruled:'مسطر', plain:'سادة', grid:'مربعات', dots:'نقاط',
+ saved:'اتحفظت', imported:'وصلت {n} نوتة', importedNone:'مفيش نوتات جديدة في الملف',
+ exported:'اتصدّرت', trashEmpty:'السلة فاضية', restored:'رجعت', deleted:'راحت للسلة',
+ words:'كلمة', wordOne:'كلمة واحدة', wordTwo:'كلمتين', wordsMany:'كلمات',
+ promptLink:'حطي الرابط', promptTag:'اسم الوسم', storage:'التخزين: {m}',
+ titleNew:'نوتة جديدة', copySuffix:'(نسخة)'
+};
+var T=function(k,fallback){ var l=state.settings.lang; return (l==='ar'&&AR[k])?AR[k]:(fallback||EN[k]||k); };
+var EN={};
+
+/* ---------- state ---------- */
+var state={notes:[],settings:{lang:'en',theme:'light',paper:'ruled',fam:'Segoe UI',size:16},ui:{view:'notes',filter:'notes',q:'',open:null}};
+var saveMode='localStorage';
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function now(){ return Date.now(); }
+
+/* ---------- storage: localStorage first, IndexedDB fallback ---------- */
+var idb=null;
+function idbOpen(){
+  return new Promise(function(res,rej){
+    if(!window.indexedDB) return rej(new Error('no indexedDB'));
+    var r=indexedDB.open('hameshi-offline',1);
+    r.onupgradeneeded=function(){ r.result.createObjectStore('kv'); };
+    r.onsuccess=function(){ idb=r.result; res(idb); };
+    r.onerror=function(){ rej(r.error||new Error('idb error')); };
+  });
+}
+function idbSet(k,v){
+  return idbOpen().then(function(db){ return new Promise(function(res,rej){
+    var tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(v,k);
+    tx.oncomplete=function(){res(true);}; tx.onerror=function(){rej(tx.error);};
+  });});
+}
+function idbGet(k){
+  return idbOpen().then(function(db){ return new Promise(function(res,rej){
+    var tx=db.transaction('kv','readonly'), rq=tx.objectStore('kv').get(k);
+    rq.onsuccess=function(){res(rq.result||null);}; rq.onerror=function(){rej(rq.error);};
+  });});
+}
+function save(){
+  var data=JSON.stringify({notes:state.notes,settings:state.settings,savedAt:now()});
+  try{
+    var prev=localStorage.getItem(KEY);
+    if(prev){ try{ localStorage.setItem(BACKUP,prev); }catch(e){} }
+    localStorage.setItem(KEY,data); saveMode='localStorage'; return true;
+  }catch(e){
+    saveMode='indexedDB';
+    idbSet(KEY,data).catch(function(){ saveMode='none'; });
+    return true;
+  }
+}
+function load(){
+  var raw=null;
+  try{ raw=localStorage.getItem(KEY); saveMode='localStorage'; }catch(e){ saveMode='indexedDB'; }
+  if(raw){ return apply(JSON.parse(raw)); }
+  if(saveMode==='indexedDB'){
+    idbGet(KEY).then(function(v){ if(v) apply(JSON.parse(v)); }).catch(function(){});
+  }
+  return false;
+}
+function apply(d){
+  if(!d) return false;
+  if(Array.isArray(d.notes)) state.notes=d.notes;
+  if(d.settings) for(var k in d.settings) if(d.settings[k]!==undefined) state.settings[k]=d.settings[k];
+  return true;
+}
+
+/* ---------- helpers ---------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function strip(html){ var d=document.createElement('div'); d.innerHTML=html||''; return (d.textContent||'').replace(/\s+/g,' ').trim(); }
+function toast(msg){ var t=$('toastText'); t.textContent=msg; t.className='on'; clearTimeout(toast._t); toast._t=setTimeout(function(){t.className='';},1800); }
+function fmtDate(ts){ try{ return new Date(ts).toLocaleDateString(state.settings.lang==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'short'}); }catch(e){ return ''; } }
+function words(n){
+  if(state.settings.lang!=='ar') return n+(n===1?' word':' words');
+  if(n===0) return '0 كلمة'; if(n===1) return 'كلمة واحدة'; if(n===2) return 'كلمتين';
+  if(n>=3&&n<=10) return n+' كلمات'; return n+' كلمة';
+}
+
+/* ---------- i18n ---------- */
+function applyLang(){
+  var l=state.settings.lang, rtl=(l==='ar');
+  document.documentElement.lang=l; document.documentElement.dir=rtl?'rtl':'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(function(el){
+    var k=el.getAttribute('data-i18n'); var v=T(k,EN[k]); if(v) el.textContent=v;
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(function(el){
+    var k=el.getAttribute('data-i18n-ph'); var v=T(k,EN[k]); if(v) el.setAttribute('placeholder',v);
+  });
+  $('paper').setAttribute('data-ph', l==='ar'?'ابدئي الكتابة…':'Start writing…');
+  renderKinds(); renderPaperRow(); renderNotes(); renderStorageInfo(); renderLookRow(); updateWc();
+}
+EN.brand='Hameshi'; EN.all='All notes'; EN.fav='Favorites'; EN.tags='Tags'; EN.trash='Trash';
+EN.settings='Settings'; EN.theme='Dark mode'; EN.search='Search your notes…'; EN['new']='New note';
+EN.empty='No notes yet. Start one with “New note”.'; EN.untitled='Untitled note';
+EN['s.lang']='Language'; EN['s.langp']='The whole notebook follows this.';
+EN['s.data']='Your notes'; EN['s.datap']='They live inside this file’s browser storage. Export them to keep a copy or move them to the online notebook.';
+EN['s.export']='Export notes (JSON)'; EN['s.import']='Import notes'; EN['s.exporthtml']='Save as one .html'; EN['s.pdf']='Print / Save as PDF';
+EN['s.look']='Look'; EN['s.lookp']='Light or dark, and the paper style for new notes.';
+EN['s.about']='About'; EN['s.aboutp']='Hameshi offline — one file, no server, no internet. Your notes never leave this computer.';
+EN['p.title']='Note settings'; EN['p.paper']='Paper'; EN['p.color']='Text colour'; EN['p.kind']='Type'; EN['p.tags']='Tags'; EN['p.actions']='Note';
+EN['p.dup']='Duplicate'; EN['p.delete']='Move to trash'; EN.cancel='Cancel'; EN.ok='OK';
+EN.note='note'; EN.task='task'; EN.idea='idea'; EN.ref='reference';
+EN.ruled='ruled'; EN.plain='plain'; EN.grid='grid'; EN.dots='dots';
+EN.saved='Saved'; EN.imported='Imported {n} notes'; EN.importedNone='Nothing new in that file';
+EN.exported='Exported'; EN.trashEmpty='Trash is empty'; EN.restored='Restored'; EN.deleted='Moved to trash';
+
+/* ---------- theme ---------- */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme',state.settings.theme);
+  var b=$('btnTheme2');
+  if(b){
+    var dark=(state.settings.theme==='dark');
+    var ar=(state.settings.lang==='ar');
+    b.textContent = dark ? (ar?'الوضع الفاتح':'Light mode') : (ar?'الوضع الغامق':'Dark mode');
+  }
+}
+
+/* ---------- notes list ---------- */
+function visible(){
+  var f=state.ui.filter, q=(state.ui.q||'').toLowerCase();
+  return state.notes.filter(function(n){
+    if(f==='trash'){ if(!n.deleted) return false; }
+    else if(n.deleted) return false;
+    if(f==='fav'&&!n.fav) return false;
+    if(f==='tags') return true;
+    if(q){
+      var hay=(n.title||'')+' '+strip(n.html)+' '+(n.tags||[]).join(' ');
+      if(hay.toLowerCase().indexOf(q)<0) return false;
+    }
+    return true;
+  }).sort(function(a,b){ return (b.pinned?1:0)-(a.pinned?1:0) || (b.at||0)-(a.at||0); });
+}
+function renderNotes(){
+  var list=visible(), g=$('grid'), em=$('empty');
+  var counts={notes:0,fav:0,trash:0,tags:0};
+  state.notes.forEach(function(n){ if(n.deleted){counts.trash++;} else {counts.notes++; if(n.fav)counts.fav++;} });
+  var tagset={}; state.notes.forEach(function(n){ if(!n.deleted)(n.tags||[]).forEach(function(t){tagset[t]=1;}); });
+  counts.tags=Object.keys(tagset).length;
+  $('cNotes').textContent=counts.notes; $('cFav').textContent=counts.fav; $('cTrash').textContent=counts.trash; $('cTags').textContent=counts.tags;
+
+  if(state.ui.filter==='tags'){
+    var rows=Object.keys(tagset).sort();
+    g.innerHTML=rows.map(function(t){
+      var n=state.notes.filter(function(x){return !x.deleted&&(x.tags||[]).indexOf(t)>=0;}).length;
+      return '<div class="card" data-tag="'+esc(t)+'"><div class="t">#'+esc(t)+'</div><div class="s">'+n+' '+(state.settings.lang==='ar'?'نوتة':'notes')+'</div></div>';
+    }).join('');
+    em.hidden=rows.length>0; if(!rows.length) em.textContent=(state.settings.lang==='ar'?'مفيش وسوم لسه.':'No tags yet.');
+    return;
+  }
+  if(!list.length){
+    g.innerHTML=''; em.hidden=false;
+    em.textContent = state.ui.filter==='trash'? T('trashEmpty','Trash is empty')
+      : (state.ui.q? (state.settings.lang==='ar'?'مفيش نتايج.':'Nothing matched.') : T('empty','No notes yet. Start one with “New note”.'));
+    return;
+  }
+  em.hidden=true;
+  g.innerHTML=list.map(function(n){
+    var body=strip(n.html).slice(0,160);
+    var kind=n.kind&&n.kind!=='note'?'<span class="chip">'+esc(T(n.kind,n.kind))+'</span>':'';
+    return '<article class="card" data-id="'+esc(n.id)+'">'+
+      '<div class="t">'+esc(n.title||T('untitled','Untitled note'))+'</div>'+
+      '<div class="s">'+esc(body||' ')+'</div>'+
+      '<div class="m">'+kind+'<span>'+fmtDate(n.at)+'</span>'+(n.fav?'<span>★</span>':'')+'</div>'+
+    '</article>';
+  }).join('');
+}
+
+/* ---------- editor ---------- */
+var cur=null, saveT=null;
+function openNote(id){
+  var n=state.notes.filter(function(x){return x.id===id;})[0];
+  if(!n) return;
+  cur=n; state.ui.open=id;
+  $('title').value=n.title||'';
+  $('paper').innerHTML=n.html||'';
+  applyPaper(n);
+  $('btnFav').textContent=n.fav?'★':'☆';
+  show('editor'); updateWc(); document.body.classList.remove('sb');
+}
+function applyPaper(n){
+  var p=$('paper'); p.className='paper '+(n.paper||state.settings.paper||'ruled');
+  p.style.fontFamily=n.fam||state.settings.fam; p.style.fontSize=(n.size||state.settings.size)+'px';
+  if(n.color) p.style.color=n.color;
+  $('fam').value=n.fam||state.settings.fam; $('size').value=String(n.size||state.settings.size);
+}
+function touch(){
+  if(!cur) return;
+  cur.title=$('title').value;
+  cur.html=$('paper').innerHTML;
+  cur.at=now();
+  if(saveT) clearTimeout(saveT);
+  saveT=setTimeout(function(){ save(); updateWc(); },450);
+}
+function updateWc(){
+  var n=strip($('paper').innerHTML).split(/\s+/).filter(Boolean).length;
+  $('wc').textContent=words(n);
+}
+function show(view){
+  state.ui.view=view;
+  $('view-notes').hidden=view!=='notes';
+  $('view-editor').hidden=view!=='editor';
+  $('view-settings').hidden=view!=='settings';
+  if(view!=='editor') $('panel').hidden=true;
+  document.querySelectorAll('#side nav button').forEach(function(b){ b.classList.toggle('on',b.getAttribute('data-view')===state.ui.filter && view==='notes'); });
+  if(view==='notes') renderNotes();
+  if(view==='settings') renderStorageInfo();
+}
+
+/* ---------- create / delete ---------- */
+function newNote(){
+  var n={id:uid(),title:'',html:'',kind:'note',tags:[],fav:false,pinned:false,deleted:false,
+    paper:state.settings.paper,fam:state.settings.fam,size:state.settings.size,color:'',at:now(),created:now()};
+  state.notes.unshift(n); save(); openNote(n.id); $('title').focus();
+}
+
+/* ---------- panel rows ---------- */
+var PAPERS=['ruled','plain','grid','dots'];
+var COLORS=['#241c17','#8d4706','#b4651c','#3f6b3f','#2f5d8a','#7a3b8a','#8a2f2f','#5c5c5c'];
+var KINDS=['note','task','idea','ref'];
+function renderPaperRow(){
+  var box=$('paperRow'); if(!box) return;
+  box.innerHTML=PAPERS.map(function(p){
+    var on=(cur?cur.paper:state.settings.paper)===p?' on':'';
+    return '<button data-paper="'+p+'" class="'+on.trim()+'">'+esc(T(p,p))+'</button>';
+  }).join('');
+}
+function renderKinds(){
+  var box=$('kindRow'); if(!box) return;
+  box.innerHTML=KINDS.map(function(k){
+    var on=(cur?cur.kind:'note')===k?' on':'';
+    return '<button data-kind="'+k+'" class="'+on.trim()+'">'+esc(T(k,k))+'</button>';
+  }).join('');
+  var cr=$('colorRow');
+  if(cr) cr.innerHTML=COLORS.map(function(c){
+    var on=(cur&&cur.color===c)?' on':'';
+    return '<button class="sw '+on.trim()+'" data-color="'+c+'" style="background:'+c+'"></button>';
+  }).join('');
+  var tr=$('tagRow');
+  if(tr) tr.innerHTML=(cur&&cur.tags||[]).map(function(t){ return '<button data-untag="'+esc(t)+'">#'+esc(t)+' ✕</button>'; }).join('');
+}
+
+/* ---------- insert helpers ---------- */
+function insertHtml(html){
+  var p=$('paper'); p.focus();
+  var sel=window.getSelection();
+  if(sel && sel.rangeCount && p.contains(sel.anchorNode)){
+    document.execCommand('insertHTML',false,html);
+  } else {
+    p.innerHTML+=html;
+  }
+  touch();
+}
+function block(tag){
+  document.execCommand('formatBlock',false,tag);
+  touch();
+}
+function insertLink(){
+  var url=ask(T('promptLink','Link'),'https://');
+  if(!url) return;
+  var sel=window.getSelection();
+  if(sel && sel.toString()){
+    var range=sel.getRangeAt(0);
+    var a=document.createElement('a'); a.href=url; a.textContent=sel.toString();
+    range.deleteContents(); range.insertNode(a);
+    touch();
+  } else {
+    insertHtml('<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(url)+'</a>');
+  }
+}
+function insertImage(file){
+  var r=new FileReader();
+  r.onload=function(){ insertHtml('<img src="'+r.result+'" alt="">'); };
+  r.readAsDataURL(file);
+}
+
+/* ---------- modal ---------- */
+function ask(title,placeholder){
+  return new Promise(function(res){
+    var m=$('modal'); $('mTitle').textContent=title; var i=$('mInput'); i.value=''; i.placeholder=placeholder||'';
+    m.hidden=false; setTimeout(function(){i.focus();},30);
+    function done(v){ m.hidden=true; $('mOk').onclick=null; $('mCancel').onclick=null; i.onkeydown=null; res(v); }
+    $('mOk').onclick=function(){ done(i.value.trim()); };
+    $('mCancel').onclick=function(){ done(null); };
+    i.onkeydown=function(e){ if(e.key==='Enter'){ e.preventDefault(); done(i.value.trim()); } if(e.key==='Escape'){ done(null); } };
+  });
+}
+
+/* ---------- import / export ---------- */
+function exportJson(){
+  var out={app:'hameshi',format:'hameshi-export',version:1,exported_at:now(),
+    notes:state.notes.map(function(n){
+      return {id:n.id,title:n.title,html:n.html,kind:n.kind,tags:n.tags||[],fav:!!n.fav,pinned:!!n.pinned,
+        deleted:!!n.deleted,paper:n.paper,fam:n.fam,size:n.size,color:n.color,created_at:n.created||n.at,at:n.at,
+        doc:{v:1,html:n.html},style:n.paper,settings:{paper:n.paper,fam:n.fam,size:n.size,color:n.color}};
+    })};
+  download('hameshi-notes-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(out,null,2),'application/json');
+  toast(T('exported','Exported'));
+}
+function importFile(file){
+  var r=new FileReader();
+  r.onload=function(){
+    var data;
+    try{ data=JSON.parse(r.result); }catch(e){ toast('That file is not a Hameshi export'); return; }
+    var incoming=(data.notes||[]).map(function(n){
+      var html=n.html!==undefined?n.html:((n.doc&&n.doc.html)||'');
+      var st=n.settings||{};
+      return {id:n.id||uid(),title:n.title||'',html:html,kind:n.kind||'note',tags:n.tags||[],fav:!!(n.fav||n.favorite),
+        pinned:!!n.pinned,deleted:!!n.deleted,paper:n.paper||n.style||st.paper||'ruled',
+        fam:n.fam||st.fam||'Segoe UI',size:n.size||st.size||16,color:n.color||st.color||'',
+        created:n.created_at||n.created||now(),at:n.at||n.updated_at||now()};
+    });
+    var have={}; state.notes.forEach(function(n){ have[n.id]=1; });
+    var added=0;
+    incoming.forEach(function(n){ if(!have[n.id]){ state.notes.push(n); have[n.id]=1; added++; } });
+    save(); renderNotes(); renderStorageInfo();
+    toast(added? T('imported','Imported {n} notes').replace('{n}',added) : T('importedNone','Nothing new in that file'));
+  };
+  r.readAsText(file);
+}
+function download(name,text,mime){
+  var blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
+}
+function exportHtml(){
+  var clone=document.documentElement.cloneNode(true);
+  clone.querySelectorAll('#modal,#toast,input[type=file]').forEach(function(el){ el.remove(); });
+  var html='<!doctype html>\n'+clone.outerHTML;
+  download('hameshi-notes-'+new Date().toISOString().slice(0,10)+'.html',html,'text/html;charset=utf-8');
+  toast(T('exported','Exported'));
+}
+function renderStorageInfo(){
+  var chars=JSON.stringify(state.notes).length;
+  var kb=Math.round(chars/1024);
+  var el=$('storageInfo'); if(!el) return;
+  var ar=(state.settings.lang==='ar');
+  var mode=saveMode==='localStorage'?(ar?'ذاكرة البراوزر':'browser storage')
+        :(saveMode==='indexedDB'?(ar?'قاعدة بيانات البراوزر':'browser database')
+        :(ar?'الذاكرة المؤقتة':'memory only'));
+  var count=state.notes.length+(ar?' نوتة':' notes');
+  el.textContent=T('storage','Storage: {m}').replace('{m}',mode+' · '+count+' · '+kb+' KB');
+  $('verInfo').textContent='Hameshi '+VER+' · '+mode;
+}
+
+/* ---------- wire up ---------- */
+function boot(){
+  load();
+  applyTheme(); applyLang();
+  renderSizeOptions();
+  show('notes');
+  var p=$('paper');
+  p.addEventListener('input',function(){ touch(); if(p.querySelector('ul.ck')) syncChecks(); });
+  p.addEventListener('click',function(e){
+    var li=e.target.closest && e.target.closest('ul.ck li');
+    if(li){ li.classList.toggle('done'); touch(); }
+  });
+  $('title').addEventListener('input',touch);
+  $('q').addEventListener('input',function(){ state.ui.q=this.value; renderNotes(); });
+  $('btnNew').addEventListener('click',newNote);
+  $('btnBack').addEventListener('click',function(){ save(); show('notes'); });
+  $('btnMenu').addEventListener('click',function(){ document.body.classList.toggle('sb'); });
+  $('btnSettings').addEventListener('click',function(){ show('settings'); });
+  $('btnTheme2').addEventListener('click',function(){ state.settings.theme=state.settings.theme==='dark'?'light':'dark'; save(); applyTheme(); });
+  $('btnFav').addEventListener('click',function(){ if(!cur) return; cur.fav=!cur.fav; $('btnFav').textContent=cur.fav?'★':'☆'; save(); });
+  $('btnGear').addEventListener('click',function(){ var pn=$('panel'); pn.hidden=!pn.hidden; renderPaperRow(); renderKinds(); });
+  $('btnPanelClose').addEventListener('click',function(){ $('panel').hidden=true; });
+  document.querySelectorAll('#side nav button').forEach(function(b){
+    b.addEventListener('click',function(){ state.ui.filter=b.getAttribute('data-view'); state.ui.q=''; $('q').value=''; show('notes'); });
+  });
+  $('grid').addEventListener('click',function(e){
+    var card=e.target.closest('.card'); if(!card) return;
+    var tag=card.getAttribute('data-tag');
+    if(tag){ state.ui.q=tag; state.ui.filter='notes'; $('q').value=tag; show('notes'); return; }
+    openNote(card.getAttribute('data-id'));
+  });
+  $('tools').addEventListener('mousedown',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    e.preventDefault();
+    var cmd=b.getAttribute('data-cmd');
+    if(cmd){ document.execCommand(cmd,false,null); touch(); return; }
+    var blk=b.getAttribute('data-block');
+    if(blk){ block(blk); return; }
+    var ins=b.getAttribute('data-ins');
+    if(ins==='quote') insertHtml('<blockquote>'+ (window.getSelection().toString()||'quote') +'</blockquote>');
+    else if(ins==='callout') insertHtml('<div class="callout">'+ (window.getSelection().toString()||'A note worth keeping') +'</div>');
+    else if(ins==='code') insertHtml('<pre><code>'+esc(window.getSelection().toString()||'code')+'</code></pre>');
+    else if(ins==='hr') insertHtml('<hr>');
+    else if(ins==='check') insertHtml('<ul class="ck"><li>First thing</li><li>Second thing</li></ul>');
+    else if(ins==='table') insertHtml('<table><tbody><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></tbody></table>');
+    else if(ins==='link') insertLink();
+  });
+  $('btnImage').addEventListener('click',function(){ $('fileImage').click(); });
+  $('fileImage').addEventListener('change',function(){ if(this.files&&this.files[0]) insertImage(this.files[0]); this.value=''; });
+  $('fam').addEventListener('change',function(){ if(!cur) return; cur.fam=this.value; $('paper').style.fontFamily=this.value; save(); });
+  $('size').addEventListener('change',function(){ if(!cur) return; cur.size=parseInt(this.value,10); $('paper').style.fontSize=cur.size+'px'; save(); });
+  $('panel').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b||!cur) return;
+    if(b.hasAttribute('data-paper')){ cur.paper=b.getAttribute('data-paper'); $('paper').className='paper '+cur.paper; save(); renderPaperRow(); }
+    else if(b.hasAttribute('data-color')){ cur.color=b.getAttribute('data-color'); $('paper').style.color=cur.color; save(); renderKinds(); }
+    else if(b.hasAttribute('data-kind')){ cur.kind=b.getAttribute('data-kind'); save(); renderKinds(); renderNotes(); }
+    else if(b.hasAttribute('data-untag')){ var t=b.getAttribute('data-untag'); cur.tags=(cur.tags||[]).filter(function(x){return x!==t;}); save(); renderKinds(); renderNotes(); }
+  });
+  $('btnTagAdd').addEventListener('click',function(){
+    var v=$('tagIn').value.trim().replace(/^#/,''); if(!v||!cur) return;
+    cur.tags=cur.tags||[]; if(cur.tags.indexOf(v)<0) cur.tags.push(v);
+    $('tagIn').value=''; save(); renderKinds(); renderNotes();
+  });
+  $('btnDup').addEventListener('click',function(){
+    if(!cur) return;
+    var c=JSON.parse(JSON.stringify(cur)); c.id=uid(); c.at=now(); c.title=(c.title||'')+' '+T('copySuffix','(copy)');
+    state.notes.unshift(c); save(); openNote(c.id); toast(T('saved','Saved'));
+  });
+  $('btnDelete').addEventListener('click',function(){
+    if(!cur) return;
+    cur.deleted=!cur.deleted; save();
+    toast(cur.deleted?T('deleted','Moved to trash'):T('restored','Restored'));
+    show('notes');
+  });
+  $('btnExport').addEventListener('click',exportJson);
+  $('btnImport').addEventListener('click',function(){ $('fileImport').click(); });
+  $('fileImport').addEventListener('change',function(){ if(this.files&&this.files[0]) importFile(this.files[0]); this.value=''; });
+  $('btnExportHtml').addEventListener('click',exportHtml);
+  $('btnPrint').addEventListener('click',function(){ window.print(); });
+  document.querySelectorAll('[data-lang]').forEach(function(b){
+    b.addEventListener('click',function(){ state.settings.lang=b.getAttribute('data-lang'); save(); applyLang(); });
+  });
+  renderLookRow();
+  window.addEventListener('beforeunload',function(){ save(); });
+}
+function renderSizeOptions(){
+  var sel=$('size'), sizes=[12,13,14,15,16,17,18,20,22,26,32];
+  sel.innerHTML=sizes.map(function(s){ return '<option value="'+s+'">'+s+'px</option>'; }).join('');
+  sel.value=String(state.settings.size);
+}
+function renderLookRow(){
+  var row=$('lookRow');
+  row.innerHTML='<button class="btn" id="lkLight">'+(state.settings.lang==='ar'?'فاتح':'Light')+'</button>'+
+                '<button class="btn" id="lkDark">'+(state.settings.lang==='ar'?'غامق':'Dark')+'</button>';
+  $('lkLight').onclick=function(){ state.settings.theme='light'; save(); applyTheme(); };
+  $('lkDark').onclick=function(){ state.settings.theme='dark'; save(); applyTheme(); };
+}
+function syncChecks(){ /* checkbox list items toggle on click, nothing to sync */ }
+document.addEventListener('DOMContentLoaded',boot);
+})();
+</script>
+</body>
+</html>
