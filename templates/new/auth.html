@@ -137,6 +137,36 @@
   </div>
 </main></div>
 
+<script>
+/* التوكن اللي في الصفحة ممكن يبقى قديم لو الصفحة جت من كاش التطبيق:
+   قبل الإرسال بنقرا الكوكي الحالي ونحطه في الفورم. لو مفيش كوكي بنجيبه الأول. */
+(function () {
+  function cookieToken() {
+    var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function setToken(form, t) {
+    var f = form.querySelector('input[name=csrfmiddlewaretoken]');
+    if (f && t) f.value = t;
+  }
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form || !form.querySelector || !form.querySelector('input[name=csrfmiddlewaretoken]')) return;
+    if (form.dataset.fresh === '1') return;
+    var t = cookieToken();
+    if (t) { setToken(form, t); return; }
+    if (!navigator.onLine) return;
+    e.preventDefault();
+    fetch(location.pathname, {credentials: 'same-origin', cache: 'no-store'})
+      .catch(function () {})
+      .then(function () {
+        setToken(form, cookieToken());
+        form.dataset.fresh = '1';
+        if (form.requestSubmit) form.requestSubmit(); else form.submit();
+      });
+  }, true);
+})();
+</script>
 <script src="/JS/new-auth.js?v={{ av }}" defer></script>
 <script src="/new/pwa.js?v={{ av }}"></script>
 </body>

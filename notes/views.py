@@ -1250,7 +1250,22 @@ def new_editor_save(request):
                                    deleted_at__isnull=True).first()
     created = note is None
     if note is None:
-        note = Note(owner=request.user, client_id=uuid.uuid4().hex, doc={'v': 1, 'html': ''})
+        # حماية من التكرار: نفس النص في نفس اللحظة (طابور أوفلاين + حفظ تلقائي) مش نوتتين
+        same = None
+        if html:
+            recent = (Note.objects
+                      .filter(owner=request.user, deleted_at__isnull=True,
+                              created_at__gte=timezone.now() - timedelta(seconds=120))
+                      .order_by('-created_at')[:8])
+            for cand in recent:
+                if (cand.doc or {}).get('html') == html and (cand.title or '') == (title or 'Untitled note'):
+                    same = cand
+                    break
+        if same is not None:
+            note = same
+            created = False
+        else:
+            note = Note(owner=request.user, client_id=uuid.uuid4().hex, doc={'v': 1, 'html': ''})
 
     doc = dict(note.doc or {})
     doc['v'] = doc.get('v') or 1
@@ -1355,7 +1370,8 @@ def new_signup(request):
 
 def new_logout(request):
     logout(request)
-    return redirect('/new/login/')
+    # bye=1: العميل بيمسح نسخ الصفحات والنوتات اللي على الجهاز مع الخروج
+    return redirect('/new/login/?bye=1')
 
 
 def ping(request):
@@ -1540,3 +1556,49 @@ def new_reset(request, token):
             return render(request, 'new/reset.html', {'lang': lang, 'state': 'done', 'txt': txt})
     return render(request, 'new/reset.html',
                   {'lang': lang, 'state': 'form', 'txt': txt, 'err': txt.get(err, '') if err else ''})
+
+
+# ---------- API الجهاز: نوتاتها كـJSON عشان التطبيق يشتغل من غير نت ----------
+def _note_json(note, with_html=False):
+    st = note.settings or {}
+    out = {
+        'id': note.client_id,
+        'title': note.title or '',
+        'preview': note.preview or '',
+        'kind': getattr(note, 'kind', '') or 'note',
+        'fav': bool(note.fav),
+        'pinned': bool(note.pinned),
+        'style': note.style or '',
+        'cat': (note.category.name if note.category_id else ''),
+        'tags': [t.name for t in note.tags.all()],
+        'at': timezone.localtime(note.updated_at).isoformat(),
+        'rev': note.rev or 1,
+    }
+    if with_html:
+        out['html'] = (note.doc or {}).get('html', '')
+        out['settings'] = st
+    return out
+
+
+@new_login_required
+def new_api_notes(request):
+    """قائمة النوتات: بتتخزن على الجهاز، فالليستة تفتح من غير نت."""
+    ensure_note_extras()
+    qs = (request.user.notes
+          .filter(deleted_at__isnull=True, archived=False)
+          .select_related('category').prefetch_related('tags')
+          .order_by('-updated_at')[:400])
+    return JsonResponse({'notes': [_note_json(n) for n in qs],
+                         'at': timezone.localtime(timezone.now()).isoformat()})
+
+
+@new_login_required
+def new_api_note(request, client_id):
+    """نوتة واحدة كاملة: المحرر بياخدها من الجهاز لو النت مقفول."""
+    ensure_note_extras()
+    note = (request.user.notes
+            .filter(client_id=client_id, deleted_at__isnull=True)
+            .select_related('category').prefetch_related('tags').first())
+    if note is None:
+        return JsonResponse({'error': 'missing'}, status=404)
+    return JsonResponse(_note_json(note, with_html=True))

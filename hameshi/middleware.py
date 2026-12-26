@@ -43,3 +43,29 @@ class OfflineNewHome:
                 from django.shortcuts import redirect
                 return redirect('/new/')
         return self.get_response(request)
+
+
+class CsrfOriginFallback:
+    """لو المتصفح بعت POST على https من غير Origin ولا Referer، دجانجو بيرفض بـ«الـReferer ناقص».
+
+    ده اللي حصل مع آلاء على صفحة الدخول: الصفحة كانت جايه من كاش عامل الخدمة، والمتصفح
+    مبعتش ولا واحد من الهيدرين، فالدخول اترفض بـ403 وهي متصلة بالنت. بنكمّل الـOrigin من
+    هوست الطلب نفسه (اللي المتصفح كان المفروض يبعته)، والتوكن لسه بيتحقق منه زي ما هو،
+    فالحماية زي ما هي.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if (request.method == 'POST'
+                and 'HTTP_ORIGIN' not in request.META
+                and 'HTTP_REFERER' not in request.META):
+            try:
+                host = request.get_host()
+            except Exception:
+                host = ''
+            if host:
+                scheme = 'https' if request.is_secure() else 'http'
+                request.META['HTTP_ORIGIN'] = '%s://%s' % (scheme, host)
+        return self.get_response(request)

@@ -238,6 +238,11 @@ AR = {
     "Saved to your notes in this build": "اتحفظت في نوتاتك",
     "Could not save, try again": "مش عارف أحفظ، جرّبي تاني",
     "Not saved • connection": "ما اتحفظتش · النت",
+    "Kept on this device • uploads when the net is back": "محفوظة على الجهاز · هتترفع لما النت يرجع",
+    "Saved on this device • it uploads when the net is back": "اتحفظت على الجهاز · هتترفع لما النت يرجع",
+    "The note that was waiting is uploaded": "النوتة اللي كانت مستنية اترفعت خلاص",
+    "Restored the draft that was not uploaded": "رجّعتلك المسودة اللي ما اترفعتش",
+    "An unsynced draft is waiting": "فيه مسودة مستنية تترفع",
     "Saving…": "بيتحفظ…",
     "No access": "مفيش صلاحية",
 

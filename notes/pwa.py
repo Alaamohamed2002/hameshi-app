@@ -42,23 +42,93 @@ def manifest(request):
 
 SW = r"""
 /* هامشي — عامل خدمة الواجهة الجديدة (/new/).
-   بيخلي التطبيق يفتح من غير نت، وبيسيب أي حاجة بتاعة الحساب أو الـAPI على الشبكة.
-   الصفحات: الشبكة الأول، ولو مفيش نت نرجّع آخر نسخة متخزنة.
-   الملفات الساكنة: الكاش الأول. */
-const VERSION = 'new-4';
+   القاعدة الأولى: أي تنقّل جوه /new/ لازم يرجع صفحة حقيقية، مش شاشة خطأ من المتصفح.
+   الشبكة الأول بمهلة قصيرة، وبعدها الكاش، وبعدها صفحة «مفيش نت» بتاعتنا. */
+const VERSION = 'new-7';
 const CACHE = 'hameshi-new-v' + VERSION;
-const SHELL = ['/new/', '/new/login/', '/new/notes/', '/new/editor/', '/new/settings/',
+const NAV_TIMEOUT = 5000;
+
+/* صفحات التطبيق اللي بتتفتح وهي مسجّلة الدخول — بتتحضّر أول ما العامل يتثبت */
+const SHELL = ['/new/', '/new/login/', '/new/notes/', '/new/favorites/', '/new/trash/',
+               '/new/tags/', '/new/editor/', '/new/settings/', '/new/workspaces/',
                '/assets/icons/icon-192.png', '/assets/icons/icon-512.png'];
 
+const OFFLINE_HTML = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
+  '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<title>هامشي — مفيش نت</title><style>' +
+  'html,body{height:100%;margin:0}' +
+  'body{display:grid;place-items:center;background:#f6ecdc;color:#2b2118;' +
+  'font-family:"Cairo","Segoe UI",Tahoma,sans-serif;text-align:center;padding:24px}' +
+  '.c{max-width:380px}.b{font-family:"Baloo 2","Cairo",sans-serif;font-weight:800;font-size:26px;margin:0 0 6px}' +
+  'p{color:#6b5844;line-height:1.7;margin:0 0 18px;font-size:15px}' +
+  'button{border:0;border-radius:14px;padding:13px 22px;font:inherit;font-weight:800;font-size:16px;' +
+  'background:linear-gradient(180deg,#f59a2e,#ef8317);color:#fff;cursor:pointer;box-shadow:0 10px 22px #ef831740}' +
+  'svg{width:54px;height:54px;color:#c26a12;margin:0 0 10px}' +
+  '</style></head><body><div class="c">' +
+  '<svg viewBox="0 0 24 24" fill="none"><path d="M12 6.4C9.6 4.5 6.4 4 3.4 4.7v13.6c3-.7 6.2-.2 8.6 1.7 2.4-1.9 5.6-2.4 8.6-1.7V4.7C17.6 4 14.4 4.5 12 6.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 6.4v13.6" stroke="currentColor" stroke-width="1.7"/></svg>' +
+  '<p class="b">مفيش نت دلوقتي</p>' +
+  '<p>الصفحة اللي طلبتيها مش متخزنة على الجهاز. أي حاجة كتبتيها محفوظة هنا، وهتترفع لوحدها أول ما النت يرجع.</p>' +
+  '<button onclick="location.reload()">جرّبي تاني</button>' +
+  '</div></body></html>';
+
+function offlineResponse() {
+  return new Response(OFFLINE_HTML, {status: 200, headers: {'Content-Type': 'text/html; charset=utf-8'}});
+}
+function withTimeout(promise, ms) {
+  return new Promise(function (resolve, reject) {
+    const t = setTimeout(function () { reject(new Error('timeout')); }, ms);
+    promise.then(function (v) { clearTimeout(t); resolve(v); },
+                 function (e) { clearTimeout(t); reject(e); });
+  });
+}
+async function putSafe(cache, key, res) {
+  try { await cache.put(typeof key === 'string' ? new Request(key) : key, res); } catch (e) {}
+}
+function isHtml(res) {
+  return !!res && ((res.headers.get('Content-Type') || '').indexOf('text/html') >= 0);
+}
+
+/* ملفات الصفحة نفسها (سكربتات وستايلات) بتتحضّر مع الصفحة،
+   عشان صفحة ما اتفتحتش أونلاين قبل كده تشتغل برضه وهي مقفولة. */
+async function cacheSubresources(cache, html, base) {
+  const urls = new Set();
+  const re = /<(?:script|link)[^>]+?(?:src|href)=["']([^"']+)["']/gi;
+  let m;
+  while ((m = re.exec(html))) {
+    const u = m[1];
+    if (!u || u.indexOf('//') === 0 || /^(data:|mailto:|#|javascript:)/i.test(u)) continue;
+    try {
+      const abs = new URL(u, base);
+      if (abs.origin !== self.location.origin) continue;
+      if (!/^\/(JS|CSS|assets|vendor)\//.test(abs.pathname) && abs.pathname.indexOf('/new/') !== 0) continue;
+      urls.add(abs.href);
+    } catch (e) {}
+  }
+  for (const u of urls) {
+    try {
+      const r = await fetch(new Request(u, {credentials: 'same-origin'}));
+      if (r && r.ok) await putSafe(cache, u, r.clone());
+    } catch (e) {}
+  }
+}
+
+/* التثبيت: نجهّز صفحات التطبيق اللي بتتفتح بعد الدخول.
+   لو الصفحة ردّت بتحويل على صفحة الدخول (يعني مش مسجّلة دخول) مش بنخزّنها باسمها. */
 self.addEventListener('install', function (event) {
   event.waitUntil((async function () {
     const cache = await caches.open(CACHE);
     for (const u of SHELL) {
       try {
         const res = await fetch(new Request(u, {credentials: 'same-origin', redirect: 'follow'}));
-        if (res && (res.ok || res.type === 'opaqueredirect')) {
-          await cache.put(new Request(u), res.clone());
-          if (res.url) { try { await cache.put(new Request(res.url), res.clone()); } catch (e) {} }
+        if (!res) continue;
+        const bounced = res.redirected && res.url.indexOf('/new/login/') >= 0 && u.indexOf('/new/login/') < 0;
+        if (res.ok && !bounced) {
+          await putSafe(cache, u, res.clone());
+          if (res.url && res.url !== u) await putSafe(cache, res.url, res.clone());
+          try {
+            const html = await res.clone().text();
+            await cacheSubresources(cache, html, res.url || u);
+          } catch (e) {}
         }
       } catch (e) {}
     }
@@ -89,67 +159,151 @@ self.addEventListener('message', function (event) {
 function isStatic(url) {
   return /^\/(CSS|JS|assets|vendor)\//.test(url.pathname);
 }
-function isPrivate(url) {
-  return url.pathname.indexOf('/api/') === 0 ||
-         url.pathname.indexOf('/accounts/') === 0 ||
-         url.pathname.indexOf('/admin/') === 0;
+
+/* الترتيب الذكي للصفحة البديلة: صفحة من نفس نوع اللي اتطلبت */
+function fallbacks(pathname) {
+  if (pathname.indexOf('/new/editor/') === 0 || pathname.indexOf('/new/note/') === 0)
+    return ['/new/editor/', '/new/notes/', '/new/'];
+  if (pathname.indexOf('/new/workspace') === 0)
+    return ['/new/workspaces/', '/new/'];
+  if (pathname.indexOf('/new/settings') === 0)
+    return ['/new/settings/', '/new/'];
+  if (pathname.indexOf('/new/favorites') === 0)
+    return ['/new/favorites/', '/new/notes/', '/new/'];
+  if (pathname.indexOf('/new/trash') === 0)
+    return ['/new/trash/', '/new/notes/', '/new/'];
+  if (pathname.indexOf('/new/tags') === 0)
+    return ['/new/tags/', '/new/notes/', '/new/'];
+  if (pathname.indexOf('/new/notes') === 0)
+    return ['/new/notes/', '/new/'];
+  if (pathname.indexOf('/new/login') === 0)
+    return ['/new/login/', '/new/'];
+  return ['/new/', '/new/notes/', '/new/editor/', '/new/login/'];
+}
+
+async function findPage(cache, url) {
+  let hit = null;
+  try { hit = await cache.match(url.href); } catch (e) {}
+  if (isHtml(hit)) return hit;
+  try { hit = await cache.match(url.href, {ignoreSearch: true}); } catch (e) {}
+  if (isHtml(hit)) return hit;
+  const bare = new URL(url.href); bare.search = '';
+  try { hit = await cache.match(bare.href, {ignoreSearch: true}); } catch (e) {}
+  if (isHtml(hit)) return hit;
+  for (const u of fallbacks(url.pathname)) {
+    try { hit = await cache.match(u, {ignoreSearch: true}); } catch (e) {}
+    if (isHtml(hit)) return hit;
+  }
+  /* آخر أمل: أي صفحة HTML متخزنة من /new/ */
+  try {
+    const keys = await cache.keys();
+    for (const k of keys) {
+      const p = new URL(k.url).pathname;
+      if (p.indexOf('/new/') !== 0) continue;
+      const r = await cache.match(k);
+      if (isHtml(r)) return r;
+    }
+  } catch (e) {}
+  return null;
+}
+
+/* تحديث في الخلفية: الصفحة اللي اتقدمت من الكاش بتتجدد لو النت موجود */
+async function revalidate(req, cache) {
+  try {
+    const res = await withTimeout(fetch(req, {credentials: 'same-origin'}), 12000);
+    if (res && res.ok) {
+      const bounced = res.redirected && res.url.indexOf('/new/login/') >= 0 &&
+                      req.url.indexOf('/new/login/') < 0;
+      if (!bounced) {
+        await putSafe(cache, req, res.clone());
+        if (res.url && res.url !== req.url) await putSafe(cache, res.url, res.clone());
+      }
+    }
+  } catch (e) {}
+}
+
+/* الكاش الأول دايمًا: التطبيق بيفتح من الجهاز، والنت بيجيب آخر نسخة في الخلفية.
+   كده صفحة محمّلة قبل كده مستحيل تقول «مفيش نت» لمجرد إن النت بطيء. */
+async function navStrategy(req, url) {
+  const cache = await caches.open(CACHE);
+  let hit = null;
+  try { hit = await cache.match(req); } catch (e) {}
+  if (!hit) { try { hit = await cache.match(req, {ignoreSearch: true}); } catch (e) {} }
+  if (isHtml(hit)) {
+    revalidate(req, cache);
+    return hit;
+  }
+  try {
+    const res = await withTimeout(fetch(req, {credentials: 'same-origin'}), NAV_TIMEOUT);
+    if (res && res.ok) {
+      await putSafe(cache, req, res.clone());
+      if (res.url && res.url !== req.url) await putSafe(cache, res.url, res.clone());
+      try {
+        const html = await res.clone().text();
+        cacheSubresources(cache, html, res.url || req.url);
+      } catch (e) {}
+      return res;
+    }
+    if (res && res.status >= 500) {
+      const fb = await findPage(cache, url);
+      if (fb) return fb;
+    }
+    return res || offlineResponse();
+  } catch (e) {
+    const fb = await findPage(cache, url);
+    return fb || offlineResponse();
+  }
+}
+
+async function staticStrategy(req) {
+  const cache = await caches.open(CACHE);
+  let hit = null;
+  try { hit = await cache.match(req); } catch (e) {}
+  if (hit) return hit;
+  try {
+    const res = await fetch(req);
+    if (res && res.ok) await putSafe(cache, req, res.clone());
+    return res;
+  } catch (e) {
+    /* مفيش نت: نفس الملف بنسخة ?v قديمة أحسن من مفيش */
+    try { hit = await cache.match(req, {ignoreSearch: true}); } catch (e2) {}
+    if (hit) return hit;
+    return new Response('', {status: 504, headers: {'Content-Type': 'text/plain'}});
+  }
+}
+
+async function apiStrategy(req) {
+  try {
+    return await withTimeout(fetch(req, {credentials: 'same-origin'}), 8000);
+  } catch (e) {
+    return new Response(JSON.stringify({ok: false, offline: true}),
+      {status: 503, headers: {'Content-Type': 'application/json'}});
+  }
 }
 
 self.addEventListener('fetch', function (event) {
   const req = event.request;
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET') return;              /* الحفظ والإرسال بتروح للشبكة على طول */
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (isPrivate(url)) return;
   if (url.pathname.indexOf('/new/') !== 0) return;
 
-  if (isStatic(url)) {
-    event.respondWith((async function () {
-      const cache = await caches.open(CACHE);
-      const hit = await cache.match(req);
-      if (hit) return hit;
-      try {
-        const res = await fetch(req);
-        if (res && res.ok) cache.put(req, res.clone());
-        return res;
-      } catch (e) {
-        return hit || Response.error();
-      }
-    })());
+  if (url.pathname.indexOf('/new/api/') === 0) {
+    event.respondWith(apiStrategy(req));
     return;
   }
-
-  event.respondWith((async function () {
-    const cache = await caches.open(CACHE);
-    try {
-      const res = await fetch(req, {credentials: 'same-origin'});
-      if (res && res.ok) {
-        cache.put(req, res.clone());
-        if (res.url) { try { cache.put(new Request(res.url), res.clone()); } catch (e) {} }
-      }
-      return res;
-    } catch (e) {
-      /* مفيش نت: نرجّع الصفحة نفسها لو متخزنة، بأي شكل من أشكال العنوان */
-      let hit = await cache.match(req, {ignoreSearch: true});
-      if (hit) return hit;
-      const bare = new URL(req.url);
-      bare.search = '';
-      hit = await cache.match(bare.href, {ignoreSearch: true});
-      if (hit) return hit;
-      for (const u of ['/new/login/', '/new/', '/new/notes/', '/new/editor/']) {
-        hit = await cache.match(u, {ignoreSearch: true});
-        if (hit) return hit;
-      }
-      /* آخر أمل: أي صفحة HTML متخزنة من /new/ */
-      const keys = await cache.keys();
-      for (const k of keys) {
-        if (new URL(k.url).pathname.indexOf('/new/') !== 0) continue;
-        const r = await cache.match(k);
-        if (r && ((r.headers.get('content-type') || '').indexOf('text/html') >= 0)) return r;
-      }
-      return new Response('Hameshi is offline', {status: 503, headers: {'Content-Type': 'text/plain'}});
-    }
-  })());
+  /* صفحة HTML بس هي اللي بتاخد استراتيجية الصفحات؛ أي ملف تاني (سكربت، ستايل، مانيفست، أيقونة)
+     بيمشي على الكاش العادي. من غير التفرقة دي كان /new/pwa.js بيرجع صفحة HTML مكان السكربت. */
+  const wantsHtml = req.mode === 'navigate' ||
+                    (req.headers.get('Accept') || '').indexOf('text/html') >= 0;
+  if (isStatic(url) || !wantsHtml) {
+    event.respondWith(staticStrategy(req).catch(function () {
+      return new Response('', {status: 504, headers: {'Content-Type': 'text/plain'}});
+    }));
+    return;
+  }
+  /* أي صفحة: ممنوع الطلب يفشل ويرجع للطقم بتاع المتصفح */
+  event.respondWith(navStrategy(req, url).catch(function () { return offlineResponse(); }));
 });
 """
 
@@ -220,7 +374,8 @@ CLIENT_JS = r"""
     c.style.display = 'block';
     c.onclick = null;
   }
-  window.addEventListener('online', function () { flush(); netChip(); });
+  window.addEventListener('online', function () { flush(); netChip(); syncList(); syncState(); });
+  window.addEventListener('offline', function () { syncState(); });
   window.addEventListener('offline', netChip);
 
   /* ---------- طابور الحفظ ---------- */
@@ -257,24 +412,40 @@ CLIENT_JS = r"""
     var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
     return m ? decodeURIComponent(m[1]) : '';
   }
+  var flushing = false;
   function flush() {
+    if (flushing) return;              /* مزامنة واحدة في نفس الوقت: من غير كده النوتة بتترفع مرتين */
     var q = readQ();
     if (!q.length || !navigator.onLine) return;
-    var rest = [];
+    flushing = true;
+    var rest = [], made = [];
     var chain = Promise.resolve();
     q.forEach(function (body) {
       chain = chain.then(function () {
+        var still = readQ().some(function (x) { return x === body; });
+        if (!still) return;
         return fetch('/new/api/save/', {
           method: 'POST',
           headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
           credentials: 'same-origin',
           body: body
-        }).then(function (r) { if (!r.ok) rest.push(body); })
-          .catch(function () { rest.push(body); });
+        }).then(function (r) {
+          if (!r.ok) { rest.push(body); return; }
+          return r.json().then(function (d) { made.push({body: body, d: d}); }, function () {});
+        }).catch(function () { rest.push(body); });
       });
     });
     chain.then(function () {
       writeQ(rest);
+      flushing = false;
+      /* نوتة جديدة اترفعت: المحرر ياخد رقمها عشان ما يعملش نوتة تانية بنفس الكلام */
+      made.forEach(function (it) {
+        try {
+          var sent = JSON.parse(it.body);
+          if (!sent.id && it.d && it.d.id && window.__edAdoptNote) window.__edAdoptNote(it.d.id);
+        } catch (e) {}
+      });
+      document.dispatchEvent(new CustomEvent('hameshi:flushed'));
       if (!rest.length) {
         pendingChip(0);
         var c = makeChip();
@@ -282,6 +453,8 @@ CLIENT_JS = r"""
         c.style.background = '#3f6b3f';
         c.style.display = 'block';
         setTimeout(function () { netChip(); }, 2600);
+        syncList();
+        syncState();
       } else {
         pendingChip(rest.length);
       }
@@ -304,14 +477,169 @@ CLIENT_JS = r"""
     return p;
   };
 
+  /* ---------- المحرر بيسأل: فيه حفظ مستني للنوتة دي؟ ---------- */
+  function latest(id) {
+    var q = readQ();
+    if (!q.length) return null;
+    var want = id ? String(id) : 'note';
+    for (var i = q.length - 1; i >= 0; i--) {
+      var d = null;
+      try { d = JSON.parse(q[i]); } catch (e) { d = null; }
+      if (!d) continue;
+      var k = d.id ? String(d.id) : 'note';
+      if (k === want) return d;
+    }
+    return null;
+  }
+
+  /* ---------- خروج: امسحي نسخ الصفحات والنوتات من الجهاز ---------- */
+  function wipeLocal() {
+    try { localStorage.removeItem('hameshi_offline_queue'); } catch (e) {}
+    try { localStorage.removeItem('hameshi.lastSync'); } catch (e) {}
+    try {
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+      }
+    } catch (e) {}
+    try {
+      if (indexedDB && indexedDB.deleteDatabase) indexedDB.deleteDatabase('hameshi');
+    } catch (e) {}
+  }
+  try {
+    if (new URLSearchParams(location.search).get('bye') === '1') wipeLocal();
+  } catch (e) {}
+
+  /* ---------- نوتاتها على الجهاز (IndexedDB): التطبيق بيفتح ويوريك نوتاتك من غير نت ---------- */
+  var DB_NAME = 'hameshi', DB_VER = 1, dbPromise = null;
+  function db() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function (res, rej) {
+      var r = indexedDB.open(DB_NAME, DB_VER);
+      r.onupgradeneeded = function () {
+        var d = r.result;
+        if (!d.objectStoreNames.contains('notes')) d.createObjectStore('notes', {keyPath: 'id'});
+        if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta', {keyPath: 'k'});
+      };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+    return dbPromise;
+  }
+  function withStore(store, mode, fn) {
+    return db().then(function (d) {
+      return new Promise(function (res, rej) {
+        var t = d.transaction(store, mode), s = t.objectStore(store);
+        var req = fn(s);
+        t.oncomplete = function () { res(req && 'result' in req ? req.result : undefined); };
+        t.onerror = function () { rej(t.error); };
+        t.onabort = function () { rej(t.error); };
+      });
+    });
+  }
+  function localPut(note) { return withStore('notes', 'readwrite', function (s) { return s.put(note); }); }
+  function localGet(id) { return withStore('notes', 'readonly', function (s) { return s.get(String(id)); }); }
+  function localAll() { return withStore('notes', 'readonly', function (s) { return s.getAll(); }); }
+
+  function mergeFromServer(n) {
+    return localGet(n.id).then(function (old) {
+      var rec = {};
+      for (var k in n) rec[k] = n[k];
+      if (old) {
+        if (old.html) { rec.html = old.html; rec.settings = old.settings; }
+        if (old.dirty) rec.dirty = true;
+        if (old.local) rec.local = true;
+      }
+      return localPut(rec);
+    }).catch(function () {});
+  }
+
+  /* نزّل جسم النوتات اللي لسه مش على الجهاز (أحدث ٢٥ في كل مرة) عشان تفتح من غير نت */
+  function cacheBodies(list) {
+    var todo = [];
+    return localAll().then(function (all) {
+      var have = {};
+      (all || []).forEach(function (n) { if (n && n.html) have[n.id] = 1; });
+      todo = (list || []).filter(function (n) { return !have[n.id]; }).slice(0, 40);
+      var chain = Promise.resolve();
+      todo.forEach(function (n) {
+        chain = chain.then(function () { return syncNote(n.id); });
+      });
+      return chain;
+    }).catch(function () {});
+  }
+
+  var lastSync = 0;
+  function syncList() {
+    if (!navigator.onLine) { syncState(); return Promise.resolve(); }
+    return fetch('/new/api/notes/', {credentials: 'same-origin', cache: 'no-store'})
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (d) {
+        var list = (d && d.notes) || [];
+        return Promise.all(list.map(mergeFromServer)).then(function () {
+          lastSync = Date.now();
+          try { localStorage.setItem('hameshi.lastSync', String(lastSync)); } catch (e) {}
+          syncState();
+          return cacheBodies(list);
+        });
+      })
+      .catch(function () { syncState(); });
+  }
+  function syncNote(id) {
+    if (!id || !navigator.onLine) return Promise.resolve(null);
+    return fetch('/new/api/note/' + encodeURIComponent(id) + '/', {credentials: 'same-origin', cache: 'no-store'})
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (d) { return mergeFromServer(d).then(function () { return d; }); })
+      .catch(function () { return null; });
+  }
+
+  /* شارة صغيرة: متزامن / فيه حاجة مستنية */
+  var syncChip = null;
+  function syncChipShow(text, color) {
+    if (!syncChip) {
+      syncChip = document.createElement('button');
+      syncChip.type = 'button';
+      syncChip.id = 'pwaSyncChip';
+      syncChip.style.cssText = 'position:fixed;inset-inline-end:14px;bottom:14px;z-index:9997;border:0;' +
+        'border-radius:999px;padding:7px 12px;font:600 12px/1 "Segoe UI",Tahoma,sans-serif;cursor:pointer;' +
+        'color:#fff;box-shadow:0 8px 18px #00000026;opacity:.94';
+      syncChip.onclick = function () { syncList().then(function () { syncState(); }); };
+      document.body.appendChild(syncChip);
+    }
+    syncChip.textContent = text;
+    syncChip.style.background = color;
+    syncChip.style.display = 'block';
+  }
+  function syncChipHide() { if (syncChip) syncChip.style.display = 'none'; }
+
+  /* الشارة بتوري حالة المزامنة: أخضر = كله مرفوع، برتقالي = فيه شغل مستني */
+  function syncState() {
+    var pending = readQ().length;
+    if (!navigator.onLine) { syncChipHide(); return; }
+    if (pending) { syncChipShow(T('فيه شغل مستني يترفع', 'Waiting to upload'), '#8d4706'); return; }
+    var when = 0;
+    try { when = parseInt(localStorage.getItem('hameshi.lastSync') || '0', 10) || 0; } catch (e) {}
+    if (!when) { syncChipHide(); return; }
+    syncChipShow(T('كله متزامن', 'All synced'), '#3f6b3f');
+    clearTimeout(syncChip._t);
+    syncChip._t = setTimeout(function () { syncChipHide(); }, 4000);
+  }
+
+  window.HameshiLocal = {
+    get: localGet, put: localPut, all: localAll,
+    sync: syncList, syncNote: syncNote, state: syncState
+  };
+
   /* ---------- على التحميل ---------- */
   document.addEventListener('DOMContentLoaded', function () {
     var q = readQ();
     if (!navigator.onLine) netChip();
     else if (q.length) pendingChip(q.length);
     setTimeout(function () { flush(); }, 1200);
+    setTimeout(function () { syncList(); syncState(); }, 900);
+    /* النت بيرجع من غير حدث online أحيانًا: نحاول كل نص دقيقة طول ما فيه حاجة مستنية */
+    setInterval(function () { if (readQ().length && navigator.onLine) flush(); }, 30000);
   });
-  window.HameshiPWA = {flush: flush, pending: function () { return readQ().length; }};
+  window.HameshiPWA = {flush: flush, latest: latest, pending: function () { return readQ().length; }};
 })();
 """
 

@@ -369,6 +369,7 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
 </head>
 <body>
 {{ HT|json_script:"hameshi-strings" }}
+<script>window.T=window.T||function(s){return s};window.HT=window.HT||{};</script>
 <script src="/JS/new-i18n.js?v={{ av }}"></script>
 <header class="top">
   <a class="back" href="/new/" aria-label="{% t "Back to Home" "رجوع للرئيسية" %}">
@@ -622,6 +623,23 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
     {hex:'#e9cba6', dark:false}, {hex:'#2b2723', dark:true}
   ];
   var NOTE = {id: window.NOTE_ID || null, tags: window.NOTE_TAGS || [], busy: false, dirty: false};
+  /* الصفحة ممكن تيجي من كاش التطبيق (هيكل المحرر من غير نوتة) والرابط فيه رقم النوتة:
+     بناخد الرقم من الرابط عشان نجيب النوتة من النسخة اللي على الجهاز. */
+  if (!NOTE.id) {
+    var mUrl = (location.pathname || '').match(/^\/new\/editor\/([A-Za-z0-9_-]+)\/?$/);
+    if (mUrl) NOTE.id = mUrl[1];
+  }
+  /* نوتة جديدة من بوب-أب الرئيسية والنت مقفول: الصفحة جايه من الكاش،
+     فالعنوان والوسوم اللي في الرابط ما وصلوش للسيرفر — بناخدهم من الرابط. */
+  if (!window.NOTE_ID && !window.NOTE_AT) {
+    try {
+      var qNew = new URLSearchParams(location.search || '');
+      var tNew = (qNew.get('title') || '').trim();
+      if (tNew && tNew !== 'Untitled note') ttl.textContent = tNew;
+      var tagsNew = (qNew.get('tags') || '').split(',').filter(function(x){ return x.trim(); });
+      if (tagsNew.length && (!NOTE.tags || !NOTE.tags.length)) NOTE.tags = tagsNew.map(function(x){ return x.trim(); });
+    } catch (e) {}
+  }
   var bgTouched = false;
 
   var sizeIdx = 4, famIdx = 0, colorIdx = 0, bgIdx = 0;
@@ -815,15 +833,29 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
         statusEl.classList.add('saved');
         stxt.textContent = T('Auto Saved') + ' • ' + fmt(new Date(d.at));
         if (d.created) history.replaceState({hameshiEditor: 1}, '', '/new/editor/' + d.id + '/');
+        mirrorLocal(false);
         if (manual) toast(T('Saved to your notes in this build'));
         NOTE.busy = false;
         if (NOTE.dirty) { NOTE.dirty = false; save(false); }
       })
       .catch(function(){
+        /* مفيش نت: عميل التطبيق (/new/pwa.js) بيحط الحفظ في طابور على الجهاز ويرفعه لوحده.
+           ولو العميل نفسه ما اتحمّلش (سكربت ناقص في الكاش)، بنحفظ الشغل في نفس الطابور بإيدينا
+           عشان ما يضيعش أبدًا. */
+        if (!window.HameshiPWA) {
+          try {
+            var QK = 'hameshi_offline_queue';
+            var q = JSON.parse(localStorage.getItem(QK) || '[]');
+            if (!Array.isArray(q)) q = [];
+            q = q.filter(function(x){ try { var d = JSON.parse(x); return (d.id || 'note') !== (body.id || 'note'); } catch (e) { return true; } });
+            q.push(JSON.stringify(body));
+            localStorage.setItem(QK, JSON.stringify(q));
+          } catch (e) {}
+        }
         statusEl.classList.remove('saved');
-        stxt.textContent = T('Not saved • connection');
+        stxt.textContent = T('Kept on this device • uploads when the net is back');
         NOTE.busy = false;
-        if (manual) toast(T('Could not save, try again'));
+        if (manual) toast(T('Saved on this device • it uploads when the net is back'));
       });
   }
   function prefOn(key, dflt){
@@ -867,6 +899,102 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
   document.addEventListener('hameshi:prefs', updateWc);
   updateWc();
   window.__edSave = scheduleSave;
+
+  /* ---------- شغل مستني في الطابور: نرجّعه في الصفحة بدل ما يبان ضايع ---------- */
+  var touched = false;
+  ['input', 'keydown', 'paste'].forEach(function(ev){
+    paper.addEventListener(ev, function(){ touched = true; }, true);
+    ttl.addEventListener(ev, function(){ touched = true; }, true);
+  });
+  function restorePending(){
+    if (touched) return;
+    var api = window.HameshiPWA;
+    if (!api || !api.latest) return;
+    var p = api.latest(NOTE.id);
+    if (!p) return;
+    var pageEmpty = !(paper.textContent || '').trim() && !paper.querySelector('img,table,.code');
+    var titleEmpty = !(ttl.textContent || '').trim();
+    if (!NOTE.id && !pageEmpty && !titleEmpty) return;   /* الصفحة فيها شغل جديد: مانلغبطهاش */
+    if (p.title && titleEmpty) ttl.textContent = p.title;
+    if (p.html && (pageEmpty || NOTE.id)){
+      var ink = $('inkLayer');
+      paper.innerHTML = p.html;
+      if (ink && !paper.contains(ink)) paper.insertBefore(ink, paper.firstChild);
+      if (window.__edRenderCode) { try { window.__edRenderCode(); } catch (e) {} }
+      if (window.__edInkLoad && p.settings && p.settings.ink) { try { window.__edInkLoad(p.settings.ink); } catch (e) {} }
+    }
+    if (p.tags && p.tags.length) NOTE.tags = p.tags;
+    statusEl.classList.remove('saved');
+    stxt.textContent = T('Kept on this device • uploads when the net is back');
+    toast(T('Restored the draft that was not uploaded'));
+    if (typeof updateWc === 'function') updateWc();
+  }
+  /* ---------- النسخة المحلية على الجهاز ---------- */
+  function mirrorLocal(dirty){
+    if (!window.HameshiLocal || !NOTE.id) return;
+    try {
+      var rec = payload();
+      rec.id = NOTE.id;
+      rec.dirty = !!dirty;
+      rec.at = new Date().toISOString();
+      window.HameshiLocal.put(rec);
+    } catch (e) {}
+  }
+  var mirrorTimer = null;
+  function mirrorSoon(){
+    clearTimeout(mirrorTimer);
+    mirrorTimer = setTimeout(function(){ mirrorLocal(true); }, 800);
+  }
+  ['input','keydown','paste'].forEach(function(ev){
+    paper.addEventListener(ev, mirrorSoon, true);
+    ttl.addEventListener(ev, mirrorSoon, true);
+  });
+
+  /* نوتة مفتوحة والنت مقفول: الصفحة ممكن تبقى فاضية أو قديمة — نجيبها من الجهاز */
+  function localFirst(){
+    var api = window.HameshiLocal;
+    if (!api || !NOTE.id) return;
+    var pageEmpty = !(paper.textContent || '').trim() && !paper.querySelector('img,table,.code');
+    var pageAt = window.NOTE_AT ? Date.parse(window.NOTE_AT) : 0;
+    function apply(rec){
+      if (!rec || !rec.html || touched) return;
+      var recAt = rec.at ? Date.parse(rec.at) : 0;
+      if (!pageEmpty && !(recAt > pageAt)) return;
+      var ink = $('inkLayer');
+      paper.innerHTML = rec.html;
+      if (ink && !paper.contains(ink)) paper.insertBefore(ink, paper.firstChild);
+      if (rec.title) ttl.textContent = rec.title;
+      if (rec.tags && rec.tags.length) NOTE.tags = rec.tags;
+      if (window.__edRenderCode) { try { window.__edRenderCode(); } catch (e) {} }
+      if (window.__edInkLoad && rec.settings && rec.settings.ink) { try { window.__edInkLoad(rec.settings.ink); } catch (e) {} }
+      if (typeof updateWc === 'function') updateWc();
+    }
+    api.get(NOTE.id).then(apply);
+    if (navigator.onLine) api.syncNote(NOTE.id);
+  }
+  window.addEventListener('load', localFirst);
+  setTimeout(localFirst, 900);
+
+  /* لما الطابور يرفع نوتة جديدة، العميل بيدينا رقمها: نتبناه عشان ما نعملش نوتة تانية بنفس الكلام */
+  window.__edAdoptNote = function (id) {
+    if (!id || NOTE.id) return;
+    NOTE.id = id;
+    clearTimeout(saveTimer);
+    NOTE.busy = false;
+    NOTE.dirty = false;
+    try { sessionStorage.removeItem('hameshi.draftKey'); window.__draftKey = null; } catch (e) {}
+    try { history.replaceState({ hameshiEditor: 1 }, '', '/new/editor/' + id + '/'); } catch (e) {}
+    statusEl.classList.add('saved');
+    stxt.textContent = T('Auto Saved') + ' • ' + fmt(new Date());
+    mirrorLocal(false);
+  };
+  document.addEventListener('hameshi:flushed', function () {
+    if (NOTE.id) { statusEl.classList.add('saved'); stxt.textContent = T('Auto Saved') + ' • ' + fmt(new Date()); }
+  });
+  /* pwa.js بيحمّل بعد السكربت ده، فبنسأل تاني بعد التحميل */
+  window.addEventListener('load', restorePending);
+  setTimeout(restorePending, 700);
+  setTimeout(restorePending, 2000);
   /* ---------- حافة شريط الأدوات: باهتة على الجهة اللي لسه فيها أدوات ---------- */
   (function(){
     var t = $('tools'); if (!t) return;

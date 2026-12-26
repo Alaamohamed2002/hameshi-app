@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>هامشي — {% block title %}مشكلة صغيرة{% endblock %}</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
+<style>
+  html,body{height:100%;margin:0}
+  body{display:grid;place-items:center;background:#f6ecdc;color:#2b2118;
+    font-family:"Cairo","Segoe UI",Tahoma,sans-serif;text-align:center;padding:24px}
+  .c{max-width:400px}
+  .b{font-family:"Baloo 2","Cairo",sans-serif;font-weight:800;font-size:26px;margin:0 0 8px}
+  p{color:#6b5844;line-height:1.75;margin:0 0 8px;font-size:15px}
+  .en{direction:ltr;font-size:13.5px;color:#8a7460;margin-top:14px}
+  button{margin-top:18px;border:0;border-radius:14px;padding:13px 22px;font:inherit;font-weight:800;
+    font-size:16px;background:linear-gradient(180deg,#f59a2e,#ef8317);color:#fff;cursor:pointer;
+    box-shadow:0 10px 22px #ef831740}
+  svg{width:52px;height:52px;color:#c26a12;margin:0 0 10px}
+</style>
+</head>
+<body><div class="c">
+  <svg viewBox="0 0 24 24" fill="none"><path d="M12 6.4C9.6 4.5 6.4 4 3.4 4.7v13.6c3-.7 6.2-.2 8.6 1.7 2.4-1.9 5.6-2.4 8.6-1.7V4.7C17.6 4 14.4 4.5 12 6.4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 6.4v13.6" stroke="currentColor" stroke-width="1.7"/></svg>
+  <p class="b">{% block head %}حاجة صغيرة وقعت{% endblock %}</p>
+  {% block body %}{% endblock %}
+  <button onclick="location.reload()">جرّبي تاني</button>
+</div></body>
+</html>
