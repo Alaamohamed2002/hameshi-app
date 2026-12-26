@@ -1157,6 +1157,7 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
           src._t = setTimeout(function(){
             var ink = $('inkLayer');
             paper.innerHTML = src.value;
+            if (window.__edRenderCode) { try { window.__edRenderCode(); } catch (e) {} }
             if (ink && !paper.contains(ink)) paper.insertBefore(ink, paper.firstChild);
             if (window.__edInkLoad && window.__edInkData) window.__edInkLoad(window.__edInkData());
             scheduleSave();

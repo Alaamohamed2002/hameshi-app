@@ -45,7 +45,7 @@ SW = r"""
    بيخلي التطبيق يفتح من غير نت، وبيسيب أي حاجة بتاعة الحساب أو الـAPI على الشبكة.
    الصفحات: الشبكة الأول، ولو مفيش نت نرجّع آخر نسخة متخزنة.
    الملفات الساكنة: الكاش الأول. */
-const VERSION = 'new-3';
+const VERSION = 'new-4';
 const CACHE = 'hameshi-new-v' + VERSION;
 const SHELL = ['/new/', '/new/login/', '/new/notes/', '/new/editor/', '/new/settings/',
                '/assets/icons/icon-192.png', '/assets/icons/icon-512.png'];

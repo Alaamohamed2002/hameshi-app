@@ -8,6 +8,9 @@ from django.contrib.auth.decorators import login_required
 from django import forms
 from django.forms.utils import ErrorList
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from . import reset as reset_link
 from functools import wraps
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse, HttpResponseBadRequest
@@ -1447,3 +1450,93 @@ def export_note(request, client_id):
     resp = HttpResponse(text, content_type='text/plain; charset=utf-8')
     resp['Content-Disposition'] = "attachment; filename*=UTF-8''%s" % quote(filename)
     return resp
+
+
+# ---------- استعادة كلمة السر: صفحة اللينك الموقّع ----------
+_RESET_TXT = {
+    'en': {
+        'title': 'Choose a new password',
+        'sub': 'Set a new password for your account, then sign in with it.',
+        'pw1': 'New password',
+        'pw2': 'Type it again',
+        'btn': 'Save the new password',
+        'hint': 'At least 8 characters. Something you will remember and nobody can guess.',
+        'short': 'Use at least 8 characters.',
+        'mismatch': "The two passwords don't match.",
+        'common': 'That password is too common. Pick something less guessable.',
+        'numeric': "Don't use numbers only.",
+        'similar': 'That is too close to your email. Pick something else.',
+        'done_t': 'The new password is saved',
+        'done_s': 'Sign in with it now. This link is finished and cannot be used again.',
+        'done_btn': 'Go to sign in',
+        'dead_t': 'This link is finished',
+        'dead_used': 'It was already used, or the password changed after it was made. Ask for a new link.',
+        'dead_expired': 'It has expired. Ask for a new link.',
+        'dead_bad': "This link doesn't work. Ask for a new link.",
+    },
+    'ar': {
+        'title': 'اختاري كلمة سر جديدة',
+        'sub': 'اكتبي كلمة سر جديدة لحسابك، وبعدين ادخلي بيها عادي.',
+        'pw1': 'كلمة السر الجديدة',
+        'pw2': 'اكتبيها تاني',
+        'btn': 'احفظي كلمة السر',
+        'hint': '٨ حروف على الأقل، وحاجة تفتكريها ومحدش يخمّنها.',
+        'short': 'خليها ٨ حروف على الأقل.',
+        'mismatch': 'كلمتين السر مش زي بعض.',
+        'common': 'كلمة السر دي شائعة أوي. اختاري حاجة أصعب في التخمين.',
+        'numeric': 'متخليهاش أرقام بس.',
+        'similar': 'قريبة أوي من الإيميل. اختاري حاجة تانية.',
+        'done_t': 'كلمة السر الجديدة اتحفظت',
+        'done_s': 'ادخلي بيها دلوقتي. اللينك ده خلص ومش هيتستخدم تاني.',
+        'done_btn': 'روحي للدخول',
+        'dead_t': 'اللينك ده خلص',
+        'dead_used': 'اتستخدم قبل كده، أو كلمة السر اتغيّرت بعد ما اتعمل. اطلبي لينك جديد.',
+        'dead_expired': 'صلاحيته خلصت. اطلبي لينك جديد.',
+        'dead_bad': 'اللينك ده مش شغال. اطلبي لينك جديد.',
+    },
+}
+
+
+def _reset_err_code(exc):
+    codes = set(getattr(exc, 'codes', []) or [])
+    if 'password_too_short' in codes:
+        return 'short'
+    if 'password_entirely_numeric' in codes:
+        return 'numeric'
+    if 'password_too_similar' in codes:
+        return 'similar'
+    return 'common'
+
+
+def new_reset(request, token):
+    pick = _lang_redirect(request)
+    if pick:
+        resp = redirect(request.path)
+        resp.set_cookie('hameshi_lang', pick, max_age=31536000, samesite='Lax')
+        return resp
+    lang = _new_lang(request)
+    txt = _RESET_TXT.get(lang) or _RESET_TXT['en']
+    user, info = reset_link.read_token(token)
+    if user is None:
+        key = {'used': 'dead_used', 'expired': 'dead_expired'}.get(info, 'dead_bad')
+        return render(request, 'new/reset.html',
+                      {'lang': lang, 'state': 'dead', 'txt': txt, 'msg': txt[key]}, status=410)
+    err = ''
+    if request.method == 'POST':
+        pw1 = (request.POST.get('pw1') or '').strip()
+        pw2 = (request.POST.get('pw2') or '').strip()
+        if len(pw1) < 8:
+            err = 'short'
+        elif pw1 != pw2:
+            err = 'mismatch'
+        else:
+            try:
+                validate_password(pw1, user)
+            except ValidationError as exc:
+                err = _reset_err_code(exc)
+        if not err:
+            user.set_password(pw1)
+            user.save(update_fields=['password'])
+            return render(request, 'new/reset.html', {'lang': lang, 'state': 'done', 'txt': txt})
+    return render(request, 'new/reset.html',
+                  {'lang': lang, 'state': 'form', 'txt': txt, 'err': txt.get(err, '') if err else ''})

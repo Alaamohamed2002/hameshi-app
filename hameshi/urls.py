@@ -14,6 +14,7 @@ urlpatterns = [
     path('new/login/', views.new_login, name='new-login'),
     path('new/register/', views.new_signup, name='new-register'),
     path('new/logout/', views.new_logout, name='new-logout'),
+    path('new/reset/<str:token>/', views.new_reset, name='new-reset'),
     path('new/editor/', views.new_editor, name='new-editor'),
     path('new/editor/<str:note_id>/', views.new_editor, name='new-editor-open'),
     path('new/api/save/', views.new_editor_save, name='new-editor-save'),
