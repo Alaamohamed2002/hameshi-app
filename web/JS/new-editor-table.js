@@ -31,13 +31,25 @@
     var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
     paper.focus({ preventScroll: true });
   }
+  var lastTable = null, lastCell = null;
+  function liveTable() { return caretInTable() || lastTable; }
+  function liveCell(t) { return (cell && t && t.contains(cell)) ? cell : lastCell; }
   function sync() {
     var table = caretInTable();
     cell = table ? currentCell(table) : null;
-    /* الشريط بقى سطر ثابت تحت التولبار: بيظهر ويختفي بس، ومفيش أي حاجة فوق الورقة */
-    bar.hidden = !table;
+    if (table && cell) { lastTable = table; lastCell = cell; }
+    /* الشريط ما يختفيش والضغطة عليه لسه بتحصل: على اللمس التركيز بيسيب الخلية
+       فالشريط كان بيختفي من تحت الصباع والزرار ما بيتضغطش */
+    var onBar = bar.contains(document.activeElement) || bar._touching;
+    bar.hidden = !(table || (onBar && lastTable));
   }
   document.addEventListener('selectionchange', sync);
+  /* اللمس على شريط الجدول ما ياخدش التركيز من الخلية */
+  bar.addEventListener('touchstart', function () { bar._touching = true; }, {passive: true});
+  bar.addEventListener('pointerdown', function () { bar._touching = true; });
+  ['touchend', 'touchcancel', 'pointerup', 'pointercancel'].forEach(function (ev) {
+    bar.addEventListener(ev, function () { setTimeout(function () { bar._touching = false; sync(); }, 400); });
+  });
   document.addEventListener('hameshi:close-menus', function () { bar.hidden = true; });
   paper.addEventListener('keyup', sync);
   paper.addEventListener('click', sync);
@@ -143,7 +155,8 @@
   }
 
   function addRow() {
-    var table = caretInTable(); if (!table || !cell) return;
+    var table = liveTable(); cell = liveCell(table);
+    if (!table || !cell) return;
     var tr = cell.parentNode;
     var cols = tr.children.length;
     var inHead = tr.parentNode.tagName === 'THEAD';
@@ -165,7 +178,8 @@
   }
 
   function addCol() {
-    var table = caretInTable(); if (!table || !cell) return;
+    var table = liveTable(); cell = liveCell(table);
+    if (!table || !cell) return;
     var idx = cell.cellIndex;
     [].forEach.call(table.rows, function (tr) {
       var isHead = tr.parentNode.tagName === 'THEAD';
@@ -191,7 +205,8 @@
   }
 
   function delRow() {
-    var table = caretInTable(); if (!table || !cell) return;
+    var table = liveTable(); cell = liveCell(table);
+    if (!table || !cell) return;
     var tr = cell.parentNode;
     var body = tr.parentNode;
     tr.remove();
@@ -204,7 +219,8 @@
   }
 
   function delCol() {
-    var table = caretInTable(); if (!table || !cell) return;
+    var table = liveTable(); cell = liveCell(table);
+    if (!table || !cell) return;
     var idx = cell.cellIndex;
     [].forEach.call(table.rows, function (tr) { if (tr.children[idx]) tr.children[idx].remove(); });
     var any = table.querySelector('th,td');
@@ -216,13 +232,34 @@
   }
 
   function delTable() {
-    var table = caretInTable(); if (!table) return;
+    var table = liveTable(); if (!table) return;
     dropTable(table);
+    lastTable = null; lastCell = null;
   }
 
+  var lastTbBar = 0;
+  function runBar(b) {
+    lastTbBar = Date.now();
+    var a = b.dataset.t;
+    if (a === 'row') addRow();
+    else if (a === 'col') addCol();
+    else if (a === 'delrow') delRow();
+    else if (a === 'delcol') delCol();
+    else if (a === 'deltable') delTable();
+  }
   [].forEach.call(bar.querySelectorAll('button'), function (b) {
+    b.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      runBar(b);
+    });
+    b.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (Date.now() - lastTbBar < 400) return;
+      runBar(b);
+    });
     b.addEventListener('mousedown', function (e) {
       e.preventDefault();
+      if (Date.now() - lastTbBar < 400) return;
       var a = b.dataset.t;
       if (a === 'row') addRow();
       else if (a === 'col') addCol();
@@ -265,9 +302,9 @@
   /* ---------- اختيار عدد الصفوف والأعمدة، ولون الجدول ---------- */
   var PICK_R = 3, PICK_C = 3, PICK_COL = '';
   var COLS = ['', '#e8851f', '#5f8a4e', '#2f7f76', '#8d5a3c', '#3d4f63'];
-  var bar = document.createElement('div');
-  bar.className = 'tpbar';
-  bar.innerHTML =
+  var pickBar = document.createElement('div');
+  pickBar.className = 'tpbar';
+  pickBar.innerHTML =
     '<div class="tprow"><span>' + T('Rows') + '</span>' +
     '<button type="button" class="tpstep" data-k="r" data-d="-1" aria-label="Fewer rows">−</button>' +
     '<b class="tpnum" data-k="r">3</b>' +
@@ -282,14 +319,14 @@
         'style="background:' + (c || '#fffdf9') + '" aria-label="' + (c ? T('Table colour') + ' ' + i : T('No colour')) + '"></button>';
     }).join('') + '</span></div>' +
     '<button type="button" class="tpgo">' + T('Insert table') + '</button>';
-  pick.insertBefore(bar, pick.firstChild);
+  pick.insertBefore(pickBar, pick.firstChild);
   function syncPick() {
     paintGrid(PICK_R, PICK_C);
-    [].forEach.call(bar.querySelectorAll('.tpnum'), function (b) {
+    [].forEach.call(pickBar.querySelectorAll('.tpnum'), function (b) {
       b.textContent = b.dataset.k === 'r' ? PICK_R : PICK_C;
     });
   }
-  bar.addEventListener('click', function (e) {
+  pickBar.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (!b) return;
     e.preventDefault();
@@ -303,7 +340,7 @@
     }
     if (b.dataset.col !== undefined){
       PICK_COL = b.dataset.col;
-      [].forEach.call(bar.querySelectorAll('.tpswatch'), function (x) { x.classList.toggle('on', x === b); });
+      [].forEach.call(pickBar.querySelectorAll('.tpswatch'), function (x) { x.classList.toggle('on', x === b); });
       /* لو المؤشر جوه جدول موجود، اللون بيتطبق عليه على طول */
       var host = caretInTable();
       if (host) { paintTable(host, PICK_COL); if (window.__edSave) window.__edSave(); }
@@ -322,9 +359,9 @@
     hidePick();
     /* كل مرة بتفتح نبدأ نضيف: ٣ × ٣ ومن غير لون */
     PICK_R = 3; PICK_C = 3; PICK_COL = '';
-    if (bar){
-      [].forEach.call(bar.querySelectorAll('.tpswatch'), function (x, i) { x.classList.toggle('on', i === 0); });
-      [].forEach.call(bar.querySelectorAll('.tpnum'), function (b) {
+    if (pickBar){
+      [].forEach.call(pickBar.querySelectorAll('.tpswatch'), function (x, i) { x.classList.toggle('on', i === 0); });
+      [].forEach.call(pickBar.querySelectorAll('.tpnum'), function (b) {
         b.textContent = b.dataset.k === 'r' ? PICK_R : PICK_C;
       });
     }

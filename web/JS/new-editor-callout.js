@@ -64,12 +64,25 @@
   }
   window.__insertCallout = insert;
 
+  var lastIrm = 0;
+  function killCallout(b) {
+    lastIrm = Date.now();
+    var c = b.closest('.icallout');
+    if (c) { c.remove(); save(); }
+  }
+  /* نفس درس بلوك الكود: الضغطة بتتمسك من pointerdown عشان اللمس ما يبلعها المحرر */
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest ? e.target.closest('.icallout .irm') : null;
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    killCallout(b);
+  }, true);
   paper.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.irm') : null;
     if (!b) return;
     e.preventDefault();
-    var c = b.closest('.icallout');
-    if (c) { c.remove(); save(); }
+    if (Date.now() - lastIrm < 600) return;
+    killCallout(b);
   });
 
   paper.addEventListener('input', function (e) {

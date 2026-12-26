@@ -177,6 +177,7 @@ body{display:flex;flex-direction:column;height:100%}
   background:transparent;color:#a8631a;cursor:pointer;opacity:.45;display:grid;place-items:center;padding:0}
 .icallout .irm svg{width:13px;height:13px}
 .icallout:hover .irm{opacity:1}
+@media (pointer:coarse){ .icallout .irm{opacity:.85} }
 
 /* ---------- كارت PDF جوه النوتة ---------- */
 .pdfcard{display:flex;align-items:center;gap:12px;margin:0 0 var(--rule,28px);padding:10px 12px;
@@ -252,7 +253,16 @@ body{display:flex;flex-direction:column;height:100%}
 
 /* هيدر بلوك الكود: تلات نقط ملوّنة على الشمال زي نافذة كود، واللغة جنبها، والقائمة على اليمين */
 .code .codeh{display:flex;align-items:center;gap:8px;direction:ltr}
-.code .codeh .cdot{display:inline-flex;gap:5px;flex:none;margin-right:2px}
+.code .codeh .cdot{display:inline-flex;gap:5px;flex:none;margin-right:2px;
+  border:0;background:transparent;padding:6px 4px;border-radius:7px;cursor:pointer;touch-action:manipulation}
+.code .codeh .cdot:hover{background:#ffffff1f}
+.code .codeh .cdot:active{background:#ffffff2e}
+.code .codeh .cmore,.code .codeh .copy{min-height:26px;touch-action:manipulation}
+@media (pointer:coarse){
+  .code .codeh .cdot{padding:9px 6px}
+  .code .codeh .cmore{padding:6px 10px;font-size:16px;line-height:1}
+  .code .codeh .copy{min-height:32px;padding:6px 12px}
+}
 .code .codeh .cdot i{display:block;width:9px;height:9px;border-radius:50%}
 .code .codeh .cdot i:nth-child(1){background:#ff5f57}
 .code .codeh .cdot i:nth-child(2){background:#febc2e}

@@ -156,6 +156,7 @@ AR = {
     "Copy": "نسخ",
     "Auto detect": "تحديد تلقائي",
     "Plain text": "نص عادي",
+    "Delete block": "امسحي البلوك",
     "Table colour": "لون الجدول",
     "No colour": "من غير لون",
     "Rows": "صفوف",

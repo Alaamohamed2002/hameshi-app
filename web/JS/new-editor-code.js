@@ -315,7 +315,7 @@
     var block = area.closest ? area.closest('.code') : null;
     if (block) {
       var lab = block.querySelector('.lang');
-      if (lab) lab.textContent = langLabel(lang, text);
+      if (lab) lab.textContent = T(langLabel(lang, text));
       paintGutter(block, text);
     }
   }
@@ -347,9 +347,36 @@
     block.parentNode.replaceChild(fresh, block);
     return fresh;
   }
+  function ensureHeader(block) {
+    var head = block.querySelector('.codeh');
+    if (!head) return;
+    if (!head.querySelector('.cdot')) {
+      var d = document.createElement('button');
+      d.type = 'button'; d.className = 'cdot'; d.tabIndex = -1;
+      d.setAttribute('aria-label', 'Code options'); d.title = 'Code options';
+      d.innerHTML = '<i></i><i></i><i></i>';
+      head.insertBefore(d, head.firstChild);
+    }
+    if (!head.querySelector('.lang')) {
+      var l = document.createElement('span'); l.className = 'lang'; l.textContent = 'Plain text';
+      head.appendChild(l);
+    }
+    if (!head.querySelector('.copy')) {
+      var c = document.createElement('button');
+      c.type = 'button'; c.className = 'copy'; c.tabIndex = -1; c.textContent = T('Copy');
+      head.appendChild(c);
+    }
+    if (!head.querySelector('.cmore')) {
+      var m = document.createElement('button');
+      m.type = 'button'; m.className = 'cmore'; m.tabIndex = -1;
+      m.setAttribute('aria-label', 'Code options'); m.title = 'Code options'; m.textContent = '···';
+      head.appendChild(m);
+    }
+  }
   function renderAll() {
     [].forEach.call(paper.querySelectorAll('.code'), function (block) {
       var b = migrateBlock(block) || block;
+      ensureHeader(b);
       var area = b.querySelector('.codearea');
       if (!area) return;
       if (!area.dataset.wired) wire(area);
@@ -478,7 +505,8 @@
     block.contentEditable = 'false';
     block.innerHTML =
       '<div class="codeh">' +
-      '<span class="cdot" aria-hidden="true"><i></i><i></i><i></i></span>' +
+      '<button class="cdot" type="button" tabindex="-1" aria-label="Code options" title="Code options">' +
+      '<i></i><i></i><i></i></button>' +
       '<span class="lang">code</span>' +
       '<button class="copy" type="button" tabindex="-1">' +
       '<svg viewBox="0 0 24 24" fill="none"><rect x="8.4" y="8.4" width="11.2" height="11.2" rx="2" stroke="currentColor" stroke-width="1.7"/>' +
@@ -497,8 +525,8 @@
   document.body.appendChild(menu);
   function openMenu(btn, block){
     menu.innerHTML = LANGS.map(function (l) {
-      return '<button type="button" data-l="' + l + '"' + (block.dataset.lang === l ? ' class="on"' : '') + '>' + l + '</button>';
-    }).join('') + '<button type="button" data-del="1" class="cdel">Delete block</button>';
+      return '<button type="button" data-l="' + l + '"' + (block.dataset.lang === l ? ' class="on"' : '') + '>' + T(l) + '</button>';
+    }).join('') + '<button type="button" data-del="1" class="cdel">' + T('Delete block') + '</button>';
     menu.hidden = false;
     menu._block = block;
     menu.style.maxHeight = '';
@@ -514,12 +542,33 @@
     menu.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w))) + 'px';
     menu.style.top = Math.round(top) + 'px';
   }
+  /* زرار «···» والنقط التلاتة التانيين بيفتحوا نفس القايمة.
+     بنمسك pointerdown (بيشتغل باللمس وبالماوس) قبل أي هاندلر تاني، عشان المحرر ما يبلعش الضغطة. */
+  var lastOpen = 0;
+  function openFrom(target) {
+    var btn = target && target.closest ? target.closest('.cmore, .cdot') : null;
+    if (!btn) return false;
+    var block = btn.closest('.code');
+    if (!block) return false;
+    lastOpen = Date.now();
+    openMenu(btn, block);
+    return true;
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (openFrom(e.target)) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  document.addEventListener('touchstart', function (e) {
+    if (openFrom(e.target)) { e.preventDefault(); e.stopPropagation(); }
+  }, { capture: true, passive: false });
   document.addEventListener('click', function (e) {
-    var more = e.target.closest ? e.target.closest('.cmore') : null;
-    if (more){ e.preventDefault(); e.stopPropagation(); openMenu(more, more.closest('.code')); return; }
+    if (Date.now() - lastOpen < 600) {
+      /* الضغطة اللي فتحت القايمة ما تقفلهاش */
+      if (e.target.closest && (e.target.closest('.cmore') || e.target.closest('.cdot'))) { e.preventDefault(); e.stopPropagation(); return; }
+    }
+    if (openFrom(e.target)) { e.preventDefault(); e.stopPropagation(); return; }
     if (!menu.hidden && !(e.target.closest && e.target.closest('.cmenu'))) menu.hidden = true;
   });
-  menu.addEventListener('click', function (e) {
+  function menuPick(e) {
     var b = e.target.closest ? e.target.closest('button') : null;
     if (!b) return;
     var block = menu._block;
@@ -532,6 +581,13 @@
       menu.hidden = true;
       if (window.__edSave) window.__edSave();
     }
+  }
+  menu.addEventListener('pointerdown', function (e) {
+    if (e.target.closest && e.target.closest('button')) { e.preventDefault(); e.stopPropagation(); menuPick(e); }
+  }, true);
+  menu.addEventListener('click', function (e) {
+    e.stopPropagation();
+    menuPick(e);
   });
 
   function insertCodeBlock(text, lang) {
@@ -560,10 +616,26 @@
   }
 
   /* ---------------- النسخ ---------------- */
+  var lastCopy = 0;
+  function doCopy(cp) {
+    lastCopy = Date.now();
+    var block = cp.closest('.code');
+    var area = block && block.querySelector('.codearea');
+    var txt = area ? area.textContent : '';
+    function ok() { cp.classList.add('done'); setTimeout(function () { cp.classList.remove('done'); }, 1400); }
+    try { navigator.clipboard.writeText(txt).then(ok, ok); } catch (err) { ok(); }
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var cp = e.target.closest ? e.target.closest('.code .copy') : null;
+    if (!cp) return;
+    e.preventDefault(); e.stopPropagation();
+    doCopy(cp);
+  }, true);
   paper.addEventListener('click', function (e) {
     var cp = e.target.closest && e.target.closest('.code .copy');
     if (!cp) return;
     e.preventDefault();
+    if (Date.now() - lastCopy < 600) return;
     var block = cp.closest('.code');
     var area = block && block.querySelector('.codearea');
     var txt = area ? area.textContent : '';
