@@ -45,15 +45,23 @@ SW = r"""
    بيخلي التطبيق يفتح من غير نت، وبيسيب أي حاجة بتاعة الحساب أو الـAPI على الشبكة.
    الصفحات: الشبكة الأول، ولو مفيش نت نرجّع آخر نسخة متخزنة.
    الملفات الساكنة: الكاش الأول. */
-const VERSION = 'new-1';
+const VERSION = 'new-3';
 const CACHE = 'hameshi-new-v' + VERSION;
-const SHELL = ['/new/', '/new/notes/', '/new/editor/', '/new/settings/',
+const SHELL = ['/new/', '/new/login/', '/new/notes/', '/new/editor/', '/new/settings/',
                '/assets/icons/icon-192.png', '/assets/icons/icon-512.png'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil((async function () {
     const cache = await caches.open(CACHE);
-    for (const u of SHELL) { try { await cache.add(new Request(u, {credentials: 'same-origin'})); } catch (e) {} }
+    for (const u of SHELL) {
+      try {
+        const res = await fetch(new Request(u, {credentials: 'same-origin', redirect: 'follow'}));
+        if (res && (res.ok || res.type === 'opaqueredirect')) {
+          await cache.put(new Request(u), res.clone());
+          if (res.url) { try { await cache.put(new Request(res.url), res.clone()); } catch (e) {} }
+        }
+      } catch (e) {}
+    }
     await self.skipWaiting();
   })());
 });
@@ -115,13 +123,30 @@ self.addEventListener('fetch', function (event) {
     const cache = await caches.open(CACHE);
     try {
       const res = await fetch(req, {credentials: 'same-origin'});
-      if (res && res.ok) cache.put(req, res.clone());
+      if (res && res.ok) {
+        cache.put(req, res.clone());
+        if (res.url) { try { cache.put(new Request(res.url), res.clone()); } catch (e) {} }
+      }
       return res;
     } catch (e) {
-      const hit = await cache.match(req, {ignoreSearch: true});
+      /* مفيش نت: نرجّع الصفحة نفسها لو متخزنة، بأي شكل من أشكال العنوان */
+      let hit = await cache.match(req, {ignoreSearch: true});
       if (hit) return hit;
-      const shell = await cache.match('/new/');
-      if (shell) return shell;
+      const bare = new URL(req.url);
+      bare.search = '';
+      hit = await cache.match(bare.href, {ignoreSearch: true});
+      if (hit) return hit;
+      for (const u of ['/new/login/', '/new/', '/new/notes/', '/new/editor/']) {
+        hit = await cache.match(u, {ignoreSearch: true});
+        if (hit) return hit;
+      }
+      /* آخر أمل: أي صفحة HTML متخزنة من /new/ */
+      const keys = await cache.keys();
+      for (const k of keys) {
+        if (new URL(k.url).pathname.indexOf('/new/') !== 0) continue;
+        const r = await cache.match(k);
+        if (r && ((r.headers.get('content-type') || '').indexOf('text/html') >= 0)) return r;
+      }
       return new Response('Hameshi is offline', {status: 503, headers: {'Content-Type': 'text/plain'}});
     }
   })());
