@@ -514,6 +514,15 @@ img{max-width:100%}
     </div>
 
     <div class="scard">
+      <div class="stext">
+        <b>{% t "Reset the app" "إعادة ضبط التطبيق" %}</b>
+        <p class="sh">{% t "Clears what the app keeps on this device (pages and the local copy of your notes) and starts it fresh. Your notes on the server are not touched." "بتمسح اللي التطبيق خزّنه على الجهاز (الصفحات ونسخة نوتاتك المحلية) وتبدأه من جديد. نوتاتك على السيرفر مش هتتأثر." %}</p>
+      </div>
+      <button class="sbtn danger" type="button" id="appReset">{% t "Reset the app" "إعادة ضبط التطبيق" %}</button>
+      <p class="sh" id="appResetMsg" hidden></p>
+    </div>
+
+    <div class="scard">
       <div class="srow">
         <div class="stext"><b>{% t "Export notes" "تصدير النوتات" %}</b><p class="sh">{% t "Every note in one file, yours to keep." "كل النوتات في ملف واحد، يفضل معاكي." %}</p></div>
         <a class="nbtn add" href="/api/export/">
@@ -553,5 +562,14 @@ img{max-width:100%}
 <script src="/JS/new-theme.js?v=20261225a" defer></script>
 <script src="/JS/new-settings.js?v=20261224g" defer></script>
 <script src="/new/pwa.js?v={{ av }}"></script>
+<script>
+  (function () {
+    var b = document.getElementById('appReset');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      if (window.HameshiReset) window.HameshiReset();
+    });
+  })();
+</script>
 </body>
 </html>

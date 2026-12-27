@@ -44,14 +44,14 @@ SW = r"""
 /* هامشي — عامل خدمة الواجهة الجديدة (/new/).
    القاعدة الأولى: أي تنقّل جوه /new/ لازم يرجع صفحة حقيقية، مش شاشة خطأ من المتصفح.
    الشبكة الأول بمهلة قصيرة، وبعدها الكاش، وبعدها صفحة «مفيش نت» بتاعتنا. */
-const VERSION = 'new-7';
+const VERSION = 'new-8';
 const CACHE = 'hameshi-new-v' + VERSION;
 const NAV_TIMEOUT = 5000;
 
 /* صفحات التطبيق اللي بتتفتح وهي مسجّلة الدخول — بتتحضّر أول ما العامل يتثبت */
-const SHELL = ['/new/', '/new/login/', '/new/notes/', '/new/favorites/', '/new/trash/',
-               '/new/tags/', '/new/editor/', '/new/settings/', '/new/workspaces/',
-               '/assets/icons/icon-192.png', '/assets/icons/icon-512.png'];
+/* بس صفحة الدخول والأيقونات: صفحاتها المسجّلة مش بتتحضّر هنا،
+   عشان ما تفضلش مقروءة من الكاش على جهاز مشترك بعد الخروج. */
+const SHELL = ['/new/login/', '/assets/icons/icon-192.png', '/assets/icons/icon-512.png'];
 
 const OFFLINE_HTML = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -147,6 +147,14 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('message', function (event) {
   const data = event.data || {};
   if (data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (data.type === 'PURGE') {
+    event.waitUntil((async function () {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+      const clients = await self.clients.matchAll({type: 'window'});
+      clients.forEach(function (c) { c.postMessage({type: 'PURGED'}); });
+    })());
+  }
   if (data.type === 'KILL') {
     event.waitUntil((async function () {
       const keys = await caches.keys();
@@ -272,13 +280,32 @@ async function staticStrategy(req) {
   }
 }
 
+/* رد الـAPI: بنفرّق بين تلات حالات، لأن «مفيش نت» و«الجلسة خلصت» و«النت بطيء» مش حاجة واحدة.
+   - جلسة خلصت: السيرفر حوّل الطلب على صفحة الدخول، أو رد 401/403.
+   - بطيء: عدّت المهلة.
+   - مفيش نت: الطلب نفسه فشل. */
 async function apiStrategy(req) {
+  var res;
   try {
-    return await withTimeout(fetch(req, {credentials: 'same-origin'}), 8000);
+    res = await withTimeout(fetch(req, {credentials: 'same-origin', redirect: 'follow'}), 8000);
   } catch (e) {
-    return new Response(JSON.stringify({ok: false, offline: true}),
-      {status: 503, headers: {'Content-Type': 'application/json'}});
+    var timedOut = e && e.message === 'timeout';
+    return new Response(JSON.stringify(timedOut ? {ok: false, slow: true} : {ok: false, offline: true}),
+      {status: timedOut ? 504 : 503, headers: {'Content-Type': 'application/json'}});
   }
+  if (res) {
+    var bounced = res.redirected && (res.url || '').indexOf('/new/login/') >= 0;
+    var isHtml = ((res.headers.get('Content-Type') || '').indexOf('text/html') >= 0);
+    if (bounced || isHtml) {
+      return new Response(JSON.stringify({ok: false, auth: true, login: '/new/login/'}),
+        {status: 401, headers: {'Content-Type': 'application/json'}});
+    }
+    if (res.status === 401 || res.status === 403) {
+      return new Response(JSON.stringify({ok: false, auth: true, login: '/new/login/'}),
+        {status: 401, headers: {'Content-Type': 'application/json'}});
+    }
+  }
+  return res;
 }
 
 self.addEventListener('fetch', function (event) {
@@ -362,21 +389,61 @@ CLIENT_JS = r"""
     installEvt = null;
   });
 
-  /* ---------- حالة الاتصال ---------- */
-  function netChip() {
+  /* ---------- حالة التطبيق: مفيش نت / الجلسة خلصت / النت بطيء / شغل مستني ----------
+     تلات حاجات مختلفة تمامًا، وكل واحدة ليها كلام مختلف. ما ينفعش نقول «أوفلاين»
+     لمجرد إن الجلسة خلصت أو الطلب اتأخر. */
+  var appState = {auth: false, slow: false, slowT: null};
+  function paintChip() {
     var c = makeChip();
-    if (navigator.onLine) {
-      if (installEvt) { showInstall(); } else { c.style.display = 'none'; }
+    if (appState.auth) {
+      c.textContent = T('الجلسة خلصت — سجّلي الدخول تاني', 'Session ended — sign in again');
+      c.style.background = '#a33b2a';
+      c.style.display = 'block';
+      c.onclick = function () {
+        location.href = '/new/login/?next=' + encodeURIComponent(location.pathname + location.search);
+      };
       return;
     }
-    c.textContent = T('غير متصل — شغلك محفوظ على الجهاز', 'Offline — your work is saved here');
-    c.style.background = '#8d4706';
-    c.style.display = 'block';
-    c.onclick = null;
+    if (appState.slow) {
+      c.textContent = T('النت بطيء… بنحاول تاني', 'The connection is slow — retrying');
+      c.style.background = '#6b5644';
+      c.style.display = 'block';
+      c.onclick = function () { appState.slow = false; paintChip(); location.reload(); };
+      return;
+    }
+    if (!navigator.onLine) {
+      c.textContent = T('غير متصل — شغلك محفوظ على الجهاز', 'Offline — your work is saved here');
+      c.style.background = '#8d4706';
+      c.style.display = 'block';
+      c.onclick = null;
+      return;
+    }
+    if (readQ().length) {
+      c.textContent = T('فيه تعديلات محفوظة هنا — هتترفع لما النت يرجع',
+                        'Changes saved here — they upload when you are back online');
+      c.style.background = '#8d4706';
+      c.style.display = 'block';
+      c.onclick = function () { flush(); };
+      return;
+    }
+    if (installEvt) { showInstall(); } else { c.style.display = 'none'; }
   }
-  window.addEventListener('online', function () { flush(); netChip(); syncList(); syncState(); });
-  window.addEventListener('offline', function () { syncState(); });
-  window.addEventListener('offline', netChip);
+  function netChip() { paintChip(); }
+  function noteAuth() { appState.auth = true; appState.slow = false; paintChip(); }
+  function noteSlow() {
+    if (appState.auth) return;
+    appState.slow = true;
+    paintChip();
+    clearTimeout(appState.slowT);
+    appState.slowT = setTimeout(function () { appState.slow = false; paintChip(); }, 7000);
+  }
+  function noteOk() {
+    appState.auth = false;
+    appState.slow = false;
+    paintChip();
+  }
+  window.addEventListener('online', function () { flush(); noteOk(); syncList(); syncState(); });
+  window.addEventListener('offline', function () { paintChip(); syncState(); });
 
   /* ---------- طابور الحفظ ---------- */
   var QKEY = 'hameshi_offline_queue';
@@ -399,15 +466,7 @@ CLIENT_JS = r"""
     writeQ(q);
     pendingChip(q.length);
   }
-  function pendingChip(n) {
-    if (!n) { netChip(); return; }
-    var c = makeChip();
-    c.textContent = T('فيه تعديلات محفوظة هنا — هتترفع لما النت يرجع',
-                      'Changes saved here — they upload when you are back online');
-    c.style.background = '#8d4706';
-    c.style.display = 'block';
-    c.onclick = function () { flush(); };
-  }
+  function pendingChip() { paintChip(); }
   function csrf() {
     var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
     return m ? decodeURIComponent(m[1]) : '';
@@ -466,8 +525,18 @@ CLIENT_JS = r"""
   window.fetch = function (input, init) {
     var url = (typeof input === 'string') ? input : ((input && input.url) || '');
     var isSave = url.indexOf('/new/api/save/') >= 0;
+    var isApi = url.indexOf('/new/api/') >= 0;
     var body = isSave && init && init.body ? init.body : null;
     var p = origFetch.apply(this, arguments);
+    if (isApi) {
+      p.then(function (r) {
+        if (!r) return;
+        var bounced = r.redirected && (r.url || '').indexOf('/new/login/') >= 0;
+        if (bounced || r.status === 401) noteAuth();
+        else if (r.status === 504) noteSlow();
+        else if (r.ok) noteOk();
+      }).catch(function () {});
+    }
     if (isSave) {
       p.then(function (r) {
         if (r && r.ok) { var q = readQ().filter(function (x) { return keyOf(x) !== keyOf(body); }); writeQ(q); pendingChip(q.length); }
@@ -494,6 +563,12 @@ CLIENT_JS = r"""
 
   /* ---------- خروج: امسحي نسخ الصفحات والنوتات من الجهاز ---------- */
   function wipeLocal() {
+    /* الخروج بيمسح الكاش ويفصل العامل، عشان نوتاتها ما تفضلش مقروءة من الكاش على جهاز مشترك */
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({type: 'KILL'});
+      }
+    } catch (e) {}
     try { localStorage.removeItem('hameshi_offline_queue'); } catch (e) {}
     try { localStorage.removeItem('hameshi.lastSync'); } catch (e) {}
     try {
@@ -623,6 +698,39 @@ CLIENT_JS = r"""
     clearTimeout(syncChip._t);
     syncChip._t = setTimeout(function () { syncChipHide(); }, 4000);
   }
+
+  /* ---------- إعادة ضبط التطبيق: مسح كل اللي على الجهاز والبدء من جديد ---------- */
+  function resetApp() {
+    var ok = window.confirm(T('هيمسح اللي التطبيق خزّنه على الجهاز ويبدأ من جديد. نوتاتك على السيرفر زي ما هي. نكمّل؟',
+                              'This clears what the app keeps on this device and starts fresh. Your notes on the server stay. Continue?'));
+    if (!ok) return;
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({type: 'KILL'});
+      }
+    } catch (e) {}
+    var done = function () { location.replace('/new/login/'); };
+    try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+    var jobs = [];
+    try {
+      if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) {
+        return Promise.all(ks.map(function (k) { return caches.delete(k); }));
+      }));
+    } catch (e) {}
+    try {
+      jobs.push(new Promise(function (res) {
+        var r = indexedDB.deleteDatabase('hameshi');
+        r.onsuccess = r.onerror = r.onblocked = function () { res(); };
+      }));
+    } catch (e) {}
+    try {
+      jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+        return Promise.all(rs.map(function (r) { return r.unregister(); }));
+      }));
+    } catch (e) {}
+    Promise.all(jobs).then(done, done);
+  }
+  window.HameshiReset = resetApp;
 
   window.HameshiLocal = {
     get: localGet, put: localPut, all: localAll,

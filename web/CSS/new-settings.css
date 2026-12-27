@@ -100,3 +100,11 @@ html[data-theme="dark"] .switch.off{background:#4a3b32}
 .slang.on{background:#fbe6c9;border-color:#e8a13c;color:#c26a12}
 html[data-theme="dark"] .slang{background:#2f2520;border-color:#3d3029;color:#f4e9db}
 html[data-theme="dark"] .slang.on{background:#3a3128;border-color:#e8a13c;color:#f2a23e}
+
+/* ---------- إعادة ضبط التطبيق ---------- */
+.sbtn{border:1px solid var(--line,#e3d5c2);background:#fffdf8;color:var(--ink,#2b2118);
+  border-radius:11px;padding:10px 16px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.sbtn:hover{background:#fbf1dd}
+.sbtn.danger{border-color:#e6c3bd;color:#a33b2a;background:#fdf3f1}
+.sbtn.danger:hover{background:#fbe8e4}
+#appResetMsg{margin-top:8px}
