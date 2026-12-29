@@ -358,26 +358,65 @@ CLIENT_JS = r"""
 
   /* ---------- زر التثبيت ---------- */
   var installEvt = null, chip = null;
+  /* زرار الحالة / التثبيت: على اللابتوب بيقف جنب الشريط مش فوقه،
+     وعلى الموبايل بينزل جوه الشريط نفسه كأيقونة — عشان ما يغطّيش المحتوى. */
+  function chipCss() {
+    if (document.getElementById('pwaChipCss')) return;
+    var st = document.createElement('style');
+    st.id = 'pwaChipCss';
+    st.textContent =
+      '#pwaChip{position:fixed;z-index:9999;border:0;border-radius:999px;padding:10px 16px;' +
+      'font:600 13px/1 "Segoe UI",Tahoma,sans-serif;cursor:pointer;background:#c26a12;color:#fff;' +
+      'box-shadow:0 10px 24px #7a4d1f40;display:none;max-width:calc(100vw - 32px);' +
+      'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '@media (min-width:861px){#pwaChip{inset-inline-start:calc(var(--sbw, 326px) + 34px);bottom:18px}}' +
+      '@media (max-width:860px){#pwaChip{inset-inline-start:12px;bottom:12px;padding:9px 13px;font-size:12px}}' +
+      '#pwaChip.in-rail{position:static;inset:auto;margin:8px auto 2px;width:30px;height:30px;padding:0;' +
+      'box-sizing:border-box;border-radius:10px;font-size:15px;line-height:30px;text-align:center;box-shadow:0 6px 14px #7a4d1f33}';
+    document.head.appendChild(st);
+  }
   function makeChip() {
     if (chip) return chip;
+    chipCss();
     chip = document.createElement('button');
     chip.type = 'button';
     chip.id = 'pwaChip';
-    chip.style.cssText = 'position:fixed;inset-inline-start:16px;bottom:16px;z-index:9999;border:0;border-radius:999px;' +
-      'padding:10px 16px;font:600 13px/1 "Segoe UI",Tahoma,sans-serif;cursor:pointer;' +
-      'background:#c26a12;color:#fff;box-shadow:0 10px 24px #7a4d1f40;display:none';
     document.body.appendChild(chip);
     return chip;
   }
+  function placeChip(c) {
+    if (!c) return;
+    var mobile = window.matchMedia('(max-width:860px)').matches;
+    var sb = document.querySelector('.sb');
+    var full = c.getAttribute('data-label') || c.textContent || '';
+    if (!c.getAttribute('data-label')) c.setAttribute('data-label', full);
+    if (mobile && sb) {
+      var foot = sb.querySelector('.sbfoot') || sb;
+      if (c.parentNode !== foot) foot.appendChild(c);
+      c.classList.add('in-rail');
+      c.textContent = '⤓';
+      c.title = full;
+      c.setAttribute('aria-label', full);
+    } else {
+      if (c.parentNode !== document.body) document.body.appendChild(c);
+      c.classList.remove('in-rail');
+      if (full) c.textContent = full;
+      c.title = '';
+    }
+  }
+  window.addEventListener('resize', function () { if (chip) placeChip(chip); });
   function showInstall() {
     var c = makeChip();
     c.textContent = T('ثبّت التطبيق', 'Install app');
+    c.setAttribute('data-label', c.textContent);
+    c.style.background = '#c26a12';
     c.style.display = 'block';
     c.onclick = function () {
       if (!installEvt) return;
       installEvt.prompt();
       installEvt.userChoice.then(function () { installEvt = null; c.style.display = 'none'; });
     };
+    placeChip(c);
   }
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
@@ -396,7 +435,7 @@ CLIENT_JS = r"""
   function paintChip() {
     var c = makeChip();
     if (appState.auth) {
-      c.textContent = T('الجلسة خلصت — سجّلي الدخول تاني', 'Session ended — sign in again');
+      setChipText(c, T('الجلسة خلصت — سجّلي الدخول تاني', 'Session ended — sign in again'));
       c.style.background = '#a33b2a';
       c.style.display = 'block';
       c.onclick = function () {
@@ -405,28 +444,33 @@ CLIENT_JS = r"""
       return;
     }
     if (appState.slow) {
-      c.textContent = T('النت بطيء… بنحاول تاني', 'The connection is slow — retrying');
+      setChipText(c, T('النت بطيء… بنحاول تاني', 'The connection is slow — retrying'));
       c.style.background = '#6b5644';
       c.style.display = 'block';
       c.onclick = function () { appState.slow = false; paintChip(); location.reload(); };
       return;
     }
     if (!navigator.onLine) {
-      c.textContent = T('غير متصل — شغلك محفوظ على الجهاز', 'Offline — your work is saved here');
+      setChipText(c, T('غير متصل — شغلك محفوظ على الجهاز', 'Offline — your work is saved here'));
       c.style.background = '#8d4706';
       c.style.display = 'block';
       c.onclick = null;
       return;
     }
     if (readQ().length) {
-      c.textContent = T('فيه تعديلات محفوظة هنا — هتترفع لما النت يرجع',
-                        'Changes saved here — they upload when you are back online');
+      setChipText(c, T('فيه تعديلات محفوظة هنا — هتترفع لما النت يرجع',
+                        'Changes saved here — they upload when you are back online'));
       c.style.background = '#8d4706';
       c.style.display = 'block';
       c.onclick = function () { flush(); };
       return;
     }
     if (installEvt) { showInstall(); } else { c.style.display = 'none'; }
+  }
+  function setChipText(c, txt) {
+    c.textContent = txt;
+    c.setAttribute('data-label', txt);
+    placeChip(c);
   }
   function netChip() { paintChip(); }
   function noteAuth() { appState.auth = true; appState.slow = false; paintChip(); }
