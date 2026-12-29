@@ -50,8 +50,16 @@ def app_shell(request):
 
 
 @ensure_csrf_cookie
+def root_redirect(request):
+    """الجذر بقى تحويل على البناء الجديد /new/ — بلا تغيير في مساراته ولا في عامله.
+
+    القديم (/old/) لسه شغال كخطة احتياطية، وapp_shell_v2 تحت زي ما هي للرجوع بسطر واحد.
+    """
+    return redirect('/new/')
+
+
 def app_shell_v2(request):
-    """النسخة الجديدة بقت هي الموقع نفسه. القديمة عايشة على /old/ كخطة احتياطية."""
+    """النسخة القديمة (v2) — مش بتتخدم على الجذر خلاص، سايبينها للرجوع بس."""
     if not request.user.is_authenticated:
         return redirect('/accounts/login/?next=/')
     html = (settings.WEB_DIR / 'v2.html').read_text(encoding='utf-8')
@@ -304,13 +312,21 @@ def manifest_view(request):
 
 
 def service_worker(request):
-    # الخدمة دي لازم تخدم من الجذر عشان تتحكم في كل صفحات التطبيق
-    return _web_file('sw.js', 'text/javascript; charset=utf-8', {'Service-Worker-Allowed': '/'})
+    """مفتاح إيقاف: العامل القديم اللي على الجذر بيتشال، مبقاش له لازمة.
+
+    الجذر بقى تحويل على /new/، و/new/ له عامله الخاص على scope /new/. أي جهاز لسه
+    فيه العامل القديم بيسحب الملف ده، يمسح كاشه، ويفصل نفسه.
+    """
+    from .pwa import KILL_SW
+    resp = HttpResponse(KILL_SW, content_type='text/javascript; charset=utf-8')
+    resp['Service-Worker-Allowed'] = '/'
+    resp['Cache-Control'] = 'no-cache'
+    return resp
 
 
 def v2_service_worker(request):
-    """عامل خدمة نسخة v2: بيفتح الصفحة من غير نت، والنوتات دايمًا من السيرفر."""
-    return _web_file('JS/sw-v2.js', 'text/javascript; charset=utf-8', {'Service-Worker-Allowed': '/'})
+    """نفس مفتاح الإيقاف: عامل نسخة v2 القديم بيتشال برضه."""
+    return service_worker(request)
 
 
 
@@ -1326,7 +1342,8 @@ def new_note_open(request, client_id):
     """نوتة من القائمة بتفتح في المحرر (المحرر الجديد هو الصفحة الجاية)."""
     if not request.user.notes.filter(client_id=client_id, deleted_at__isnull=True).exists():
         return redirect('/new/')
-    return redirect('/?devopen=%s' % client_id)
+    # المحرر الجديد على /new/ مباشرة: الجذر بقى تحويل، فمينفعش نعدّي عليه
+    return redirect('/new/editor/%s/' % client_id)
 
 
 def new_login(request):

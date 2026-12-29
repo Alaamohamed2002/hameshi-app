@@ -41,3 +41,10 @@
   .nbtn.add{padding:0 12px}
   .nbtn.add span{display:none}
 }
+
+/* ---------- على اللابتوب: الفورم في سطر واحد، والمربع مش بيمطّ للآخر ---------- */
+@media (min-width:861px){
+  .nnew{flex-wrap:nowrap;align-items:center}
+  .nnewin{flex:1 1 300px;max-width:520px}
+  .nnew .nbtn.add{flex:none}
+}

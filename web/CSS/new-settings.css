@@ -108,3 +108,10 @@ html[data-theme="dark"] .slang.on{background:#3a3128;border-color:#e8a13c;color:
 .sbtn.danger{border-color:#e6c3bd;color:#a33b2a;background:#fdf3f1}
 .sbtn.danger:hover{background:#fbe8e4}
 #appResetMsg{margin-top:8px}
+
+/* ---------- على اللابتوب: عمود الإعدادات ميمدّش للآخر وميبقاش متعلّق في نص فاضي ---------- */
+@media (min-width:861px){
+  .panel.wspanel .spanel{max-width:680px}
+  .panel.wspanel .snamein{max-width:100%}
+  .panel.wspanel .sh{max-width:640px}
+}

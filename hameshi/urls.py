@@ -5,7 +5,7 @@ from notes import views
 from notes import pwa as pwa_views
 
 urlpatterns = [
-    path('', views.app_shell_v2, name='app-v2'),
+    path('', views.root_redirect, name='app-v2'),
     path('old/', views.app_shell, name='app'),
     path('new/manifest.webmanifest', pwa_views.manifest, name='new-manifest'),
     path('new/sw.js', pwa_views.service_worker, name='new-sw'),

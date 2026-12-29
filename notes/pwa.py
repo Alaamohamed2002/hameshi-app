@@ -44,7 +44,7 @@ SW = r"""
 /* هامشي — عامل خدمة الواجهة الجديدة (/new/).
    القاعدة الأولى: أي تنقّل جوه /new/ لازم يرجع صفحة حقيقية، مش شاشة خطأ من المتصفح.
    الشبكة الأول بمهلة قصيرة، وبعدها الكاش، وبعدها صفحة «مفيش نت» بتاعتنا. */
-const VERSION = 'new-8';
+const VERSION = 'new-9';
 const CACHE = 'hameshi-new-v' + VERSION;
 const NAV_TIMEOUT = 5000;
 
@@ -561,6 +561,38 @@ CLIENT_JS = r"""
     return null;
   }
 
+  /* ---------- تقاعد عامل الجذر القديم ----------
+     الجذر بقى تحويل على /new/، فالعامل القديم اللي كان على scope / مبقاش له لازمة.
+     بنسحب نسخته الجديدة (مفتاح الإيقاف) وبنسيبها تفصل نفسها، ولو ما فيش نت بنفصلها بإيدينا
+     ونمسح كاشها القديم بس (كاش /new/ ما بيتمسش). */
+  function retireOldWorkers() {
+    if (!navigator.serviceWorker || !navigator.serviceWorker.getRegistrations) return;
+    navigator.serviceWorker.getRegistrations().then(function (rs) {
+      rs.forEach(function (r) {
+        var path = '';
+        try { path = new URL(r.scope).pathname; } catch (e) { path = r.scope || ''; }
+        if (path !== '/') return;                 /* /new/ بتاعنا، بنسيبه */
+        try { r.update(); } catch (e) {}
+        setTimeout(function () {
+          navigator.serviceWorker.getRegistrations().then(function (still) {
+            var old = still.filter(function (x) {
+              try { return new URL(x.scope).pathname === '/'; } catch (e) { return false; }
+            });
+            if (!old.length) return;
+            Promise.all(old.map(function (x) { return x.unregister(); })).catch(function () {});
+            if (window.caches && caches.keys) {
+              caches.keys().then(function (ks) {
+                ks.filter(function (k) {
+                  return k.indexOf('hameshi-shell-') === 0 || k.indexOf('hameshi-v2-') === 0;
+                }).forEach(function (k) { caches.delete(k); });
+              }).catch(function () {});
+            }
+          }).catch(function () {});
+        }, 2500);
+      });
+    }).catch(function () {});
+  }
+
   /* ---------- خروج: امسحي نسخ الصفحات والنوتات من الجهاز ---------- */
   function wipeLocal() {
     /* الخروج بيمسح الكاش ويفصل العامل، عشان نوتاتها ما تفضلش مقروءة من الكاش على جهاز مشترك */
@@ -744,6 +776,7 @@ CLIENT_JS = r"""
     else if (q.length) pendingChip(q.length);
     setTimeout(function () { flush(); }, 1200);
     setTimeout(function () { syncList(); syncState(); }, 900);
+    setTimeout(retireOldWorkers, 1500);
     /* النت بيرجع من غير حدث online أحيانًا: نحاول كل نص دقيقة طول ما فيه حاجة مستنية */
     setInterval(function () { if (readQ().length && navigator.onLine) flush(); }, 30000);
   });
@@ -756,3 +789,26 @@ def client_js(request):
     resp = HttpResponse(CLIENT_JS, content_type="application/javascript")
     resp["Cache-Control"] = "no-cache"
     return resp
+
+# مفتاح إيقاف عامل الخدمة القديم اللي كان على الجذر (scope /).
+# أي جهاز لسه فيه العامل القديم بيسحب النسخة دي في أول زيارة، فتمسح كاشات النسخة القديمة،
+# تفصل نفسها، وتعيد تحميل الصفحات اللي كانت تحت إيدها. كاش /new/ ما بيتمسش.
+KILL_SW = r"""
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (event) {
+  event.waitUntil((async function () {
+    try {
+      var keys = await caches.keys();
+      await Promise.all(keys.filter(function (k) {
+        return k.indexOf('hameshi-shell-') === 0 || k.indexOf('hameshi-v2-') === 0;
+      }).map(function (k) { return caches.delete(k); }));
+    } catch (e) {}
+    try { await self.registration.unregister(); } catch (e) {}
+    try {
+      var clients = await self.clients.matchAll({type: 'window'});
+      clients.forEach(function (c) { try { c.navigate(c.url); } catch (e) {} });
+    } catch (e) {}
+  })());
+});
+"""
+

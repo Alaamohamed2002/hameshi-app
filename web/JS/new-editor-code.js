@@ -39,8 +39,8 @@
   var STRONG_LANG = [
     ['JSON', [/^\s*[\[{][\s\S]*[\]}]\s*$/, /"\s*:\s*/]],
     ['HTML', [/<!DOCTYPE|<html[\s>]|<\/(div|span|p|body|head|ul|li|table|section|h[1-6]|a|button|form)>|<div\s+[^>]*class=/i]],
-    ['CSS', [/(^|\n)\s*[.#][\w-]+[^{}\n]*\{[^}]*:[^}]*\}|@media[^{]*\{|@keyframes\s/]],
-    ['Python', [/(^|\n)\s*(def|class)\s+\w+[^\n]*:\s*($|\n)|(^|\n)\s*(import|from)\s+[A-Za-z_][\w.]*(\s+import\s|$)|(^|\n)\s*print\(|__init__\s*\(|\bself\.\w+|(^|\n)\s*(if|elif|for|while|try|except|with)\b[^\n]*:\s*($|\n)/]],
+    ['CSS', [/(^|\n)\s*[.#][\w-]+[^{}\n]*\{[^}]*:[^}]*\}|@media[^{]*\{|@keyframes\s|(^|\n)\s*(?:[.#][\w-]+|[a-z][a-z0-9]*)\s*\{[^}\n]*:/]],
+    ['Python', [/(^|\n)\s*(def|class)\s+\w+[^\n]*:\s*($|\n)|(^|\n)\s*(import|from)\s+[A-Za-z_][\w.]*(\s+import\s|$)|(^|\n)\s*print\(|__init__\s*\(|\bself\.\w+|(^|\n)\s*(if|elif|for|while|try|except|with)\b[^\n]*:\s*($|\n)|(^|\n)\s*(def|class)\s+[A-Za-z_]\w*/]],
     ['Ruby', [/(^|\n)\s*def\s+\w+[\s\S]*?(^|\n)\s*end\b|\bputs\s+['"]|\brequire\s+['"][\w\/]+['"]/]],
     ['TypeScript', [/\b(interface|type)\s+\w+\s*[={<]|:\s*(string|number|boolean|any|void)\b|\breadonly\s+\w+|\benum\s+\w+/]],
     ['JavaScript', [/\b(const|let|var)\s+\w+\s*=|=>|console\.(log|error|warn)\(|\bfunction\b\s*\w*\s*\(|\bdocument\.|\bwindow\.|\brequire\(|\bmodule\.exports|\bexport\s+(default|const|function)/]],
@@ -698,6 +698,13 @@
     insertCode();
     var pop = document.getElementById('popMore');
     if (pop) pop.hidden = true;
+  });
+  /* زرار الكود في الشريط نفسه (مش مستخبي في ···) — على الموبايل الشريط بيتسحب،
+     فالزرار ده أول حاجة تشوفها الإيد. */
+  var btnTop = document.getElementById('tbCodeTop');
+  if (btnTop) btnTop.addEventListener('mousedown', function (e) {
+    e.preventDefault();
+    insertCode();
   });
 
   renderAll();

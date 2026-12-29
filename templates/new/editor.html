@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#c26a12">
 <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Hameshi — {{ title }}</title>
+<title>{% t "Hameshi" "هامشي" %} — {{ title }}</title>
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png">
 <link rel="stylesheet" href="/assets/fonts/gf.css">
 <link rel="stylesheet" href="/assets/fonts/extra.css">
@@ -410,6 +410,7 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
   <div class="tg">
     <button type="button" data-act="image" title="{% t "Image" "صورة" %}"><svg viewBox="0 0 24 24" fill="none"><rect x="3.4" y="5" width="17.2" height="14" rx="2.4" stroke="currentColor" stroke-width="1.8"/><circle cx="8.6" cy="10" r="1.6" stroke="currentColor" stroke-width="1.6"/><path d="M4.4 17.4l4.6-4.4 3.4 3.2 3-2.6 4.2 3.8" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
     <button type="button" data-act="link" title="{% t "Link" "لينك" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M10.2 13.8a3.6 3.6 0 0 0 5.1 0l2.4-2.4a3.6 3.6 0 0 0-5.1-5.1L11.4 7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13.8 10.2a3.6 3.6 0 0 0-5.1 0l-2.4 2.4a3.6 3.6 0 0 0 5.1 5.1l1.2-1.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button type="button" id="tbCodeTop" title="{% t "Code block" "بلوك كود" %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8.6 8.4-4 3.6 4 3.6M15.4 8.4l4 3.6-4 3.6M13.2 6.4l-2.4 11.2"/></svg></button>
     <button type="button" data-act="pen" id="btnPen" title="{% t "Pen" "قلم" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.7 7.3l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <button type="button" data-act="note" id="btnNote" title="{% t "Important note" "ملحوظة مهمة" %}"><svg viewBox="0 0 24 24" fill="none"><rect x="4.6" y="4" width="14.8" height="16" rx="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.6v4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1" fill="currentColor"/></svg></button>
   </div>
