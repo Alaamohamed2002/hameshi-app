@@ -44,7 +44,7 @@ SW = r"""
 /* هامشي — عامل خدمة الواجهة الجديدة (/new/).
    القاعدة الأولى: أي تنقّل جوه /new/ لازم يرجع صفحة حقيقية، مش شاشة خطأ من المتصفح.
    الشبكة الأول بمهلة قصيرة، وبعدها الكاش، وبعدها صفحة «مفيش نت» بتاعتنا. */
-const VERSION = 'new-9';
+const VERSION = 'new-10';
 const CACHE = 'hameshi-new-v' + VERSION;
 const NAV_TIMEOUT = 5000;
 
@@ -352,7 +352,19 @@ CLIENT_JS = r"""
   /* ---------- تسجيل عامل الخدمة ---------- */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/new/sw.js', {scope: '/new/'}).catch(function () {});
+      navigator.serviceWorker.register('/new/sw.js', {scope: '/new/', updateViaCache: 'none'})
+        .then(function (reg) {
+          try { reg.update(); } catch (e) {}
+          /* لو نسخة جديدة من العامل مسكت الصفحة، نعمل reload مرة واحدة بس
+             عشان التحديث يوصلها لوحدها من غير ما تمسح أي حاجة */
+          var reloaded = false;
+          navigator.serviceWorker.addEventListener('controllerchange', function () {
+            if (reloaded) return;
+            reloaded = true;
+            try { location.reload(); } catch (e) {}
+          });
+        })
+        .catch(function () {});
     });
   }
 
