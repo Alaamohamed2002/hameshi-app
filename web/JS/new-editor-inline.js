@@ -118,6 +118,9 @@
       if (Date.now() - last < 600) return;
       last = Date.now();
       if (e && e.cancelable) e.preventDefault();
+      /* الضغطة على الزرار نفسه متوصلش لمستمع الضغط بره،
+         وإلا بيقفل البوب-أب في نفس اللحظة اللي بيتفتح فيها */
+      if (e && e.stopPropagation) e.stopPropagation();
       window.__openLink();
     };
     var grab = function () {

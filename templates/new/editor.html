@@ -1309,7 +1309,8 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
     if (!t.closest) return;
     /* ضغطة على زرار البوب-أب نفسه أو على اللوحة بتاعته ما تقفلوش */
     if (t.closest('.morewrap') || t.closest('.pop') || t.closest('.fontpop') || t.closest('.tblpick') ||
-        t.closest('#btnPen') || t.closest('.drawpop') || t.closest('.hipop') || t.closest('.linkpop')) return;
+        t.closest('#btnPen') || t.closest('.drawpop') || t.closest('.hipop') || t.closest('.linkpop') ||
+        t.closest('[data-act="link"]')) return;
     closePops();
   });
 
