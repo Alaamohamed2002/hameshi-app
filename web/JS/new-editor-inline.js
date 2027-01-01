@@ -494,3 +494,62 @@
   panel.addEventListener('touchend',end);
   panel.addEventListener('touchcancel',end);
 })();
+
+/* ---------- السطر الجديد ما يورّثش لون السطر اللي قبله ----------
+   لما الكلام كله متلوّن وبتدوس Enter في آخر السطر، المتصفح بيكمّل جوه نفس الـspan،
+   فالسطر الجديد يطلع بنفس اللون. هنا بنطلع من الـspan ونبدأ سطر نضيف بلون النص الافتراضي. */
+(function () {
+  var paper = document.getElementById('paper');
+  if (!paper) return;
+
+  function colourSpanOf(node) {
+    var el = node && node.nodeType === 3 ? node.parentElement : node;
+    if (!el || !el.closest) return null;
+    var span = el.closest('span[style*="color"],font[color]');
+    if (!span || !paper.contains(span)) return null;
+    /* لون الورقة نفسه مش لون سطر: لو اللون جاي من .paper نسيبه */
+    return span;
+  }
+
+  function restIsEmpty(span) {
+    var blk = span.parentElement;
+    if (!blk) return true;
+    var seen = false, empty = true;
+    for (var n = blk.firstChild; n; n = n.nextSibling) {
+      if (n === span) { seen = true; continue; }
+      if (!seen) continue;
+      if (n.nodeType === 3) { if (n.textContent.trim()) return false; }
+      else if (n.nodeName === 'BR') { continue; }
+      else return false;
+    }
+    return empty;
+  }
+
+  paper.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    var s = window.getSelection();
+    if (!s || !s.rangeCount || !s.isCollapsed) return;
+    var n = s.anchorNode;
+    if (!n || !paper.contains(n)) return;
+    var span = colourSpanOf(n);
+    if (!span) return;
+
+    var caret = s.getRangeAt(0).cloneRange();
+    var contents = document.createRange();
+    contents.selectNodeContents(span);
+    var atEnd = false;
+    try { atEnd = caret.compareBoundaryPoints(Range.END_TO_END, contents) === 0; } catch (err) {}
+    if (!atEnd && !restIsEmpty(span)) return;
+
+    e.preventDefault();
+    var blk = span.closest('p,div,li,h1,h2,h3,blockquote') || span;
+    var tag = /^(H1|H2|H3|LI|BLOCKQUOTE)$/.test(blk.tagName) ? 'p' : blk.tagName.toLowerCase();
+    var np = document.createElement(tag);
+    np.innerHTML = '<br>';
+    blk.after(np);
+    var r = document.createRange();
+    r.setStart(np, 0); r.collapse(true);
+    s.removeAllRanges(); s.addRange(r);
+    if (window.__edSave) window.__edSave();
+  }, true);
+})();

@@ -1,0 +1,21 @@
+/* هامشي — خط اليد سايت-وايد: Playpen Sans Arabic، مستضاف عندنا (مفيش ربط بجوجل وقت التشغيل).
+   القاعدة بتغلب قواعد الصفحات بس مابيغلبش الستايل اللي المحرر بيحطه بنفسه لخط النوتة. */
+@font-face{font-family:'Hameshi Pen';font-style:normal;font-weight:400;font-display:swap;
+  src:url('/assets/fonts/playpen-ar.woff2') format('woff2');
+  unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFC}
+@font-face{font-family:'Hameshi Pen';font-style:normal;font-weight:400;font-display:swap;
+  src:url('/assets/fonts/playpen-latin.woff2') format('woff2');
+  unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+
+html body *:not(#__hameshi_hand_off__){font-family:'Hameshi Pen','Inter','Cairo',system-ui,-apple-system,'Segoe UI',sans-serif}
+
+/* الكود بيفضل مونوسبيس */
+html body pre:not(#__hameshi_hand_off__),
+html body code:not(#__hameshi_hand_off__),
+html body kbd:not(#__hameshi_hand_off__),
+html body samp:not(#__hameshi_hand_off__),
+html body .code:not(#__hameshi_hand_off__),
+html body .code *:not(#__hameshi_hand_off__),
+html body .codeh:not(#__hameshi_hand_off__),
+html body .codeh *:not(#__hameshi_hand_off__),
+html body .tpl-code:not(#__hameshi_hand_off__){font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}

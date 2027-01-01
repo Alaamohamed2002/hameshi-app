@@ -24,6 +24,7 @@ from django.utils import translation
 from urllib.parse import quote
 from .models import Note, Category, DraftNote, Tag, WritingTime, UserPref, plain_preview
 from . import home_data
+from . import lang_icon
 from .home_data import L
 from .i18n import DEFAULT_LANG, COOKIE as LANG_COOKIE, COOKIE_AGE as LANG_COOKIE_AGE, clean_lang
 
@@ -562,6 +563,8 @@ def _note_card(note, now=None, lang='en'):
         'chip': home_data._colour(cat, home_data.CHIPS) if cat else '',
         'fav': note.fav,
         'kind': _note_kind(note),
+        'langtags': [{'name': t.name, 'src': lang_icon.icon_for('', [t.name])['src']}
+                     for t in note.tags.all()],
         'when': home_data.relative_time(note.updated_at, now, lang),
         'at': timezone.localtime(note.updated_at).strftime('%d %b %Y · %H:%M'),
     }
@@ -791,7 +794,7 @@ def new_workspace_detail(request, name):
     now = timezone.now()
     qs = (request.user.notes
           .filter(category=cat, archived=False, deleted_at__isnull=True)
-          .select_related('category').order_by('-updated_at'))
+          .select_related('category').prefetch_related('tags').order_by('-updated_at'))
     lang = pick_lang(request)
     cards = [_note_card(n, now, lang) for n in qs[:300]]
     return render(request, 'new/notes.html', {
@@ -894,7 +897,7 @@ def new_notes(request, mode='all'):
     if kind in [k for k, _, _ in NOTE_KINDS] and mode not in ('trash', 'tags'):
         qs = qs.filter(kind=kind)
     lang = pick_lang(request)
-    cards = [] if mode == 'tags' else [_note_card(n, now, lang) for n in qs.select_related('category')[:300]]
+    cards = [] if mode == 'tags' else [_note_card(n, now, lang) for n in qs.select_related('category').prefetch_related('tags')[:300]]
     title_en, sub_en, title_ar, sub_ar = PAGE_TEXT.get(mode, PAGE_TEXT['all'])
     title, sub = (title_ar, sub_ar) if lang == 'ar' else (title_en, sub_en)
     tree = [{'name': c.name, 'dot': home_data._colour(c.name, home_data.DOTS), 'open': False, 'kids': []}
@@ -954,7 +957,7 @@ def new_search(request):
         return JsonResponse({'q': '', 'total': 0, 'items': [], 'more': False})
     notes = (home_data.live_notes(request.user)
              .filter(Q(title__icontains=q) | Q(doc__html__icontains=q))
-             .select_related('category').order_by('-updated_at'))
+             .select_related('category').prefetch_related('tags').order_by('-updated_at'))
     total = notes.count()
     items = []
     for note in notes[:SEARCH_LIMIT]:
@@ -1139,6 +1142,7 @@ def new_editor(request, note_id=None):
                 'av': denied_av,
             }, status=403 if exists_elsewhere else 404)
     ctx = _editor_ctx(request, note)
+    ctx['langs'] = lang_icon.LANGS
     ctx['av'] = _asset_v('JS/new-editor-heartbeat.js', 'JS/new-editor-focus.js',
                              'JS/new-editor-table.js', 'CSS/new-editor-table.css',
                              'JS/new-editor-format.js', 'JS/new-editor-list.js',

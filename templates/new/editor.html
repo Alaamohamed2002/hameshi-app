@@ -31,6 +31,10 @@ body{margin:0;background:var(--cream);color:var(--ink);overflow:hidden;
   font-family:'Inter','Cairo',system-ui,-apple-system,"Segoe UI",sans-serif}
 button{font:inherit;color:inherit}
 a{color:inherit;text-decoration:none}
+/* selection stays a light tint so the text's own colour shows through while it is selected */
+::selection{background:rgba(233,130,32,.22)}
+::-moz-selection{background:rgba(233,130,32,.22)}
+.paper.dark ::selection,.paper.dark ::-moz-selection{background:rgba(242,162,62,.30)}
 
 /* ---------- top bar ---------- */
 .top{display:flex;align-items:center;gap:14px;height:64px;padding:0 20px;background:#fae9d6;
@@ -38,12 +42,24 @@ a{color:inherit;text-decoration:none}
 .back{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;color:#2f231b}
 .back:hover{background:#0000000d}
 .back svg{width:20px;height:20px}
-.ttl{margin:0;font-family:'Baloo 2','Inter',sans-serif;font-weight:700;font-size:20px;line-height:1.2;
+.ttl{margin:0;font-family:'Baloo 2','Inter',sans-serif;font-weight:700;font-size:26px;line-height:1.16;
   color:#2a1d14;outline:0;max-width:34vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
   padding:2px 4px;border-radius:6px}
+/* لوجو اللغة جنب العنوان، والخط البرتقالي المرسوم تحته */
+.notehead{display:flex;align-items:center;gap:11px;min-width:0;flex:0 1 auto}
+.langlogo{width:38px;height:38px;flex:none;display:grid;place-items:center}
+.langlogo img{width:100%;height:100%;display:block}
+.hgroup{display:inline-flex;flex-direction:column;justify-content:center;min-width:0;max-width:34vw}
+.hgroup .ttl{max-width:100%}
+.scribble{display:block;width:min(212px,58%);height:9px;margin:1px 0 0 2px;transform:rotate(-.5deg);pointer-events:none}
 .ttl:focus{background:#fff8ee;box-shadow:0 0 0 2px #e9822033}
 .tagchips{display:inline-flex;gap:6px;margin-inline-start:8px;vertical-align:middle}
-.tagchips .tchip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#f0e6d6;color:#7a6350}
+.tagchips .tchip{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#f0e6d6;color:#7a6350;
+  display:inline-flex;align-items:center;gap:5px}
+.tchip .ticon{width:14px;height:14px;flex:none;display:block}
+.ptag .ticon{width:13px;height:13px;flex:none;display:block}
+.ptag .ticon img{width:100%;height:100%;display:block}
+.tchip .ticon img{width:100%;height:100%;display:block}
 .chip{font-size:12px;font-weight:700;padding:4px 11px;border-radius:20px;background:#ded1f7;color:#4b2f8a;
   white-space:nowrap;flex:none}
 .topr{margin-left:auto;display:flex;align-items:center;gap:10px}
@@ -177,6 +193,46 @@ html[dir="rtl"] .iquote{padding:8px 2px 8px 0}
 .callout .clab{display:block;font-family:'Cairo','Inter',sans-serif;font-weight:700;color:#a8631a;
   font-size:12.5px;margin-bottom:2px;direction:rtl;text-align:right}
 .paper.dark .callout{background:#3a3128;color:#f6e7d3}
+/* ---------- ورقة ستيكي ---------- */
+.isticky{position:relative;width:min(300px,80%);min-height:126px;margin:calc(var(--rule)*.25) auto calc(var(--rule)*.8);
+  padding:20px 18px 30px;background:#fbeecb;color:#241c17;border-radius:3px;font-size:1em;line-height:1.6;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%);
+  filter:drop-shadow(0 6px 10px rgba(122,80,26,.16));
+  transform:rotate(var(--rot,-1.5deg)) translate(var(--dx,0px),var(--dy,0px));
+  transition:filter .18s ease;-webkit-user-select:none;user-select:none;--sk-rule:#e8d8ae}
+.isticky[data-c="pink"]{background:#f9dde0;color:#2c1a20;--sk-rule:#ecc9ce}
+.isticky:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:repeating-linear-gradient(to bottom,transparent 0 calc(1em*1.6 - 1px),var(--sk-rule) calc(1em*1.6 - 1px) calc(1em*1.6));
+  background-position:0 20px;background-repeat:repeat}
+.isticky:after{content:"";position:absolute;right:0;bottom:0;width:22px;height:22px;
+  background:linear-gradient(315deg,#e6cfa1 48%,#f7e8c6 48%);border-top-left-radius:2px}
+.isticky[data-c="pink"]:after{background:linear-gradient(315deg,#e3bcc0 48%,#fbeaec 48%)}
+.isticky .ibody{position:relative;z-index:1;outline:0;min-height:1.4em;white-space:pre-wrap;word-break:break-word;
+  -webkit-user-select:text;user-select:text}
+.isticky .ibody.is-empty:before{content:attr(data-ph);color:#a8875a}
+.isticky .igrip,.isticky .irm{position:absolute;top:6px;width:22px;height:22px;display:grid;place-items:center;
+  border:0;background:none;color:#8a6c40;opacity:0;transition:opacity .15s ease}
+.isticky .igrip{left:4px;cursor:grab}
+.isticky .irm{right:4px;cursor:pointer}
+.isticky .igrip svg,.isticky .irm svg{width:15px;height:15px}
+.isticky:hover .igrip,.isticky:hover .irm,.isticky:hover .idots,.isticky.dragging .igrip,.isticky.dragging .irm,.isticky.dragging .idots{opacity:.9}
+.isticky.dragging{filter:drop-shadow(0 12px 18px rgba(122,80,26,.24))}
+.isticky .idots{position:absolute;left:10px;bottom:7px;display:flex;gap:7px;opacity:0;transition:opacity .15s ease}
+.isticky .idot{width:15px;height:15px;border-radius:50%;border:1.5px solid rgba(90,60,30,.3);padding:0;cursor:pointer}
+.isticky .idot[data-c="yellow"]{background:#fbeecb}
+.isticky .idot[data-c="pink"]{background:#f9dde0}
+.isticky .idot.on{box-shadow:0 0 0 2px rgba(90,60,30,.4)}
+.paper.dark .isticky{background:#27912f;color:#f2fbef;--sk-rule:#1f5c26}
+.paper.dark .isticky[data-c="pink"]{background:#6f4852;color:#f7e9d6;--sk-rule:#614049}
+.paper.dark .isticky:after{background:linear-gradient(315deg,#1c6922 48%,#2fb13a 48%)}
+.paper.dark .isticky[data-c="pink"]:after{background:linear-gradient(315deg,#553540 48%,#875a65 48%)}
+.paper.dark .isticky .ibody.is-empty:before{color:#bfe0bd}
+.paper.dark .isticky .igrip,.paper.dark .isticky .irm{color:#d2e5cd}
+.paper.dark .isticky .idot{border-color:rgba(235,245,230,.35)}
+.paper.dark .isticky .idot[data-c="yellow"]{background:#27912f}
+.paper.dark .isticky .idot[data-c="pink"]{background:#6f4852}
+@media (hover:none){.isticky .igrip,.isticky .irm,.isticky .idots{opacity:.75}}
+@media (max-width:860px){.isticky{width:min(260px,86%)}}
 .code{background:#26262b;border-radius:12px;overflow:hidden;contain:paint;max-width:100%;margin:0 0 var(--rule);
   font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;line-height:1.65}
 .codeh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;
@@ -313,7 +369,13 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
 @media (max-width:860px){
   .top{position:fixed;top:0;left:0;right:0;z-index:60;height:50px;padding:0 10px;gap:8px}
   .back{width:34px;height:34px}
-  .ttl{font-size:16px;max-width:none;flex:1;min-width:0}
+  .ttl{font-size:17px;max-width:none;min-width:0}
+  .notehead{gap:6px;flex:1 1 auto;min-width:0}
+  .langlogo{width:24px;height:24px}
+  .hgroup{flex:1 1 auto;min-width:0;max-width:none}
+  .scribble{height:6px;width:min(120px,60%)}
+  /* الشريط على الموبايل ضيق: الوسوم وعدد الكلمات موجودين في البانل، والعنوان بياخد مكانه */
+  .top .tagchips,.top .wc{display:none}
   .chip{font-size:11px;padding:3px 9px}
   .topr{gap:6px}
   .status{display:none}
@@ -366,6 +428,9 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
 <link rel="stylesheet" href="/CSS/new-editor-export.css?v={{ av }}">
 <link rel="stylesheet" href="/CSS/new-theme.css?v=20261225c">
 {% if is_ar %}<link rel="stylesheet" href="/CSS/new-rtl.css?v={{ av }}">{% endif %}
+<link rel="stylesheet" href="/CSS/new-hand-font.css?v={{ av }}">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/playpen-ar.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/playpen-latin.woff2">
 </head>
 <body>
 {{ HT|json_script:"hameshi-strings" }}
@@ -375,7 +440,17 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
   <a class="back" href="/new/" aria-label="{% t "Back to Home" "رجوع للرئيسية" %}">
     <svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5m0 0 6.4-6.4M5 12l6.4 6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </a>
-  <h1 class="ttl" id="ttl" contenteditable="true" spellcheck="false">{{ title }}</h1>
+  <div class="notehead">
+    <span class="langlogo" id="langLogo" aria-hidden="true"></span>
+    <div class="hgroup">
+      <h1 class="ttl" id="ttl" contenteditable="true" spellcheck="false">{{ title }}</h1>
+      <svg class="scribble" viewBox="0 0 330 18" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M5 11c52-6 104-8 156-6 44 1.6 88 4 132 1.6" fill="none" stroke="#e8851f" stroke-width="4.6" stroke-linecap="round"/>
+        <path d="M9 15.4c50-4.4 100-5.6 150-4 40 1.4 78 3.2 118 1" fill="none" stroke="#e8851f" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+        <path d="M300 6.5c7-1.4 13-3 19-5.4M303 12.4c7-.6 14-2 21-4.6" fill="none" stroke="#e8851f" stroke-width="3.4" stroke-linecap="round"/>
+      </svg>
+    </div>
+  </div>
   <span class="chip" id="catChip"{% if not cat %} hidden{% endif %}>{{ cat }}</span>
   <span class="tagchips" id="tagChips"></span>
   <div class="topr">
@@ -413,6 +488,7 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
     <button type="button" id="tbCodeTop" title="{% t "Code block" "بلوك كود" %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8.6 8.4-4 3.6 4 3.6M15.4 8.4l4 3.6-4 3.6M13.2 6.4l-2.4 11.2"/></svg></button>
     <button type="button" data-act="pen" id="btnPen" title="{% t "Pen" "قلم" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M4.4 19.6l4.3-1.1 9.3-9.3a2.1 2.1 0 0 0-3-3L5.7 15.5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.7 7.3l3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <button type="button" data-act="note" id="btnNote" title="{% t "Important note" "ملحوظة مهمة" %}"><svg viewBox="0 0 24 24" fill="none"><rect x="4.6" y="4" width="14.8" height="16" rx="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.6v4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1" fill="currentColor"/></svg></button>
+    <button type="button" data-act="sticky" id="btnSticky" title="{% t "Sticky note" "ورقة ستيكي" %}"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4.6h14v9.6L14.4 19.4H5V4.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M19 14.2h-4.6v5.2" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
   </div>
   <span class="sep"></span>
   <div class="tg">
@@ -593,6 +669,69 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
 <div class="toast" id="toast"></div>
 <input type="file" id="imgIn" accept="image/*" hidden>
 <input type="file" id="pdfIn" accept="application/pdf" hidden>
+<script>
+/* ---------- لوجو اللغة: من التاج الأول، وبعده من العنوان، وإلا كتاب ---------- */
+(function(){
+  var BASE = '/assets/lang/';
+  var MAP = [
+    {key:'react',      src:'react.svg',      words:['react','reactjs','react js','react (jsx)','رياكت','رياكت جي اس']},
+    {key:'python',     src:'python.svg',     words:['python','python3','py','بايثون']},
+    {key:'javascript', src:'javascript.svg', words:['javascript','java script','js','جافاسكريبت','جافا سكريبت']},
+    {key:'html',       src:'html.svg',       words:['html','html5','اتش تي ام ال']},
+    {key:'css',        src:'css.svg',        words:['css','css3','سي اس اس']}
+  ];
+  var BOOK = {key:'book', src:'book.svg'};
+  function norm(v){ return (v || '').toString().toLowerCase().replace(/[\u200e\u200f]/g, '').replace(/\s+/g, ' ').trim(); }
+  function fromTag(tag){
+    var t = norm(tag);
+    if (!t) return null;
+    for (var i = 0; i < MAP.length; i++) if (MAP[i].words.indexOf(t) >= 0) return MAP[i];
+    return null;
+  }
+  function esc(re){ return re.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function fromTitle(title){
+    var t = norm(title);
+    if (!t) return null;
+    for (var i = 0; i < MAP.length; i++){
+      var words = MAP[i].words;
+      for (var j = 0; j < words.length; j++){
+        var w = words[j];
+        /* الكلمة اللاتينية لازم تيجي لوحدها، عشان reaction ما تبقاش react */
+        if (/^[\x20-\x7e]+$/.test(w)){
+          if (new RegExp('(^|[^a-z0-9+#.])' + esc(w) + '($|[^a-z0-9+#.])').test(t)) return MAP[i];
+        } else if (t.indexOf(w) >= 0) return MAP[i];
+      }
+    }
+    return null;
+  }
+  function detect(tags, title){
+    for (var i = 0; i < (tags || []).length; i++){ var m = fromTag(tags[i]); if (m) return m; }
+    return fromTitle(title) || BOOK;
+  }
+  function img(m, cls){ return '<span class="' + cls + '"><img src="' + BASE + m.src + '" alt=""></span>'; }
+  window.HameshiLang = {
+    detect: detect,
+    icon: function(tag){ return fromTag(tag); },
+    chip: function(el, tag){ var m = fromTag(tag); if (m && el) el.insertAdjacentHTML('afterbegin', img(m, 'ticon')); }
+  };
+  function paint(){
+    var logo = document.getElementById('langLogo');
+    if (!logo) return;
+    var box = document.getElementById('tagChips'), tags = [];
+    if (box) [].forEach.call(box.children, function(c){ tags.push((c.textContent || '').trim()); });
+    var ttl = document.getElementById('ttl');
+    var m = detect(tags, ttl ? ttl.textContent : '');
+    if (logo.dataset.key === m.key) return;
+    logo.dataset.key = m.key;
+    logo.innerHTML = '<img src="' + BASE + m.src + '" alt="">';
+  }
+  window.__paintLang = paint;
+  var ttl = document.getElementById('ttl');
+  if (ttl) ttl.addEventListener('input', function(){ clearTimeout(paint._t); paint._t = setTimeout(paint, 180); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paint);
+  else paint();
+})();
+</script>
 <script>window.NOTE_BG = "{{ paper_hex }}"; window.NOTE_ID = {{ note_id|safe }}; window.NOTE_SET = {{ note_set|safe }}; window.NOTE_AT = "{{ note_at }}"; window.NOTE_TAGS = {{ note_tags|safe }}; window.NOTE_PINNED = {{ note_pinned|yesno:"true,false" }};</script>
 <script>
 (function(){
@@ -600,6 +739,7 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
   var paper = $('paper'), ttl = $('ttl'), alt = $('alt'), stage = $('stage'), wrap = $('paperwrap');
   var SIZES = [12,13,14,15,16,17,18,20,22,26,30];
   var FAMS = [
+    {n:'Hameshi Pen', v:"'Hameshi Pen','Inter','Cairo',sans-serif"},
     {n:'Inter', v:"'Inter','Cairo',sans-serif"},
     {n:'Cairo', v:"'Cairo','Inter',sans-serif"},
     {n:'Tajawal', v:"'Tajawal','Inter',sans-serif"},
@@ -696,8 +836,11 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
     var box = $('tagChips'); if (!box) return;
     box.innerHTML = '';
     (NOTE.tags || []).forEach(function(name){
-      var s = document.createElement('span'); s.className = 'tchip'; s.textContent = name; box.appendChild(s);
+      var s = document.createElement('span'); s.className = 'tchip'; s.textContent = name;
+      if (window.HameshiLang) window.HameshiLang.chip(s, name);
+      box.appendChild(s);
     });
+    if (window.__paintLang) window.__paintLang();
   }
   renderTags();
 
@@ -714,6 +857,7 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
     box.innerHTML = '';
     (NOTE.tags || []).forEach(function(name, i){
       var s2 = document.createElement('span'); s2.className = 'ptag';
+      if (window.HameshiLang) window.HameshiLang.chip(s2, name);
       s2.appendChild(document.createTextNode(name));
       var x = document.createElement('button');
       x.type = 'button'; x.className = 'ptagx';
@@ -1065,6 +1209,7 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
       else if (a === 'link') { return; }   /* الرابط بيتفتح من new-editor-inline.js، عشان اللمس يشتغل */
       else if (a === 'pen') { return; }   /* القلم بيتفتح من new-editor-draw.js، عشان ما يتفتحش ويتقفل مرتين */
       else if (a === 'note') { if (window.__insertCallout) window.__insertCallout(); }
+      else if (a === 'sticky') { if (window.__insertSticky) window.__insertSticky(); }
       else if (a === 'hi') { if (window.__openHighlight) window.__openHighlight(); }
       else if (a === 'align') { cmd(ALIGN[alignIdx][0]); }
       else if (a === 'color') { togglePop(popColor); }
@@ -1085,15 +1230,27 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
   });
 
   /* ---------- colour ---------- */
+  /* أداة الشريط: لون على التحديد بس */
   function applyColor(i){
     if (window.__markColour) window.__markColour(COLORS[i]);
-    /* لون النص بيتطبق على التحديد بس؛ لون النوتة كله من إعدادات النوتة */
     if (window.__applyColour) window.__applyColour(COLORS[i]);
     else cmd('foreColor', COLORS[i]);
     closePops(); scheduleSave();
   }
+  /* بانل إعدادات النوتة: لون النص إعداد على مستوى النوتة، زي الخلفية بالظبط —
+     الدايرة بتتحرك على اللون المختار ولون النوتة بيتغير وبيتحفظ في settings.color */
+  function setNoteColour(i){
+    colorIdx = i;
+    if (window.__markColour) window.__markColour(COLORS[i]);
+    /* لو في نص متحدد بيتلوّن على طول، والباقي بياخد اللون من applyState */
+    if (selectedRange()){
+      if (window.__applyColour) window.__applyColour(COLORS[i]);
+      else cmd('foreColor', COLORS[i]);
+    }
+    applyState(); closePops(); scheduleSave();
+  }
   [].forEach.call(colorDots.children, function(b){
-    b.addEventListener('mousedown', function(e){ e.preventDefault(); applyColor(+b.dataset.i); });
+    b.addEventListener('mousedown', function(e){ e.preventDefault(); setNoteColour(+b.dataset.i); });
   });
   [].forEach.call(popColor.children, function(b){
     b.addEventListener('mousedown', function(e){ e.preventDefault(); applyColor(+b.dataset.i); });
@@ -1429,6 +1586,7 @@ html[data-theme="dark"] .pswitch[aria-checked="true"]{background:#e8851f;border-
 <script src="/JS/new-editor-inline.js?v={{ av }}" defer></script>
 <script src="/JS/new-editor-draw.js?v={{ av }}" defer></script>
 <script src="/JS/new-editor-callout.js?v={{ av }}" defer></script>
+<script src="/JS/new-editor-sticky.js?v={{ av }}" defer></script>
 <script src="/JS/new-editor-quote.js?v={{ av }}" defer></script>
 <script src="/JS/new-editor-pdf.js?v={{ av }}" defer></script>
 <script src="/JS/new-editor-outline.js?v={{ av }}" defer></script>

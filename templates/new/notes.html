@@ -361,6 +361,14 @@ html[data-theme="dark"] .kchip.k-note{background:#3a3128;color:#e9d8c4}
 html[data-theme="dark"] .kchip.k-task{background:#4a3418;color:#f2b673}
 html[data-theme="dark"] .kchip.k-idea{background:#332a4a;color:#cdbcf5}
 html[data-theme="dark"] .kchip.k-ref{background:#26351c;color:#b6d79b}
+/* شيب اللغة مكان كلمة النوع — اللون في متغيرين، يتغيروا من سطر واحد */
+.nfoot{--lchip-bg:#f8e7d0;--lchip-ink:#7b4a15}
+.lchip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 9px;
+  border-radius:20px;background:var(--lchip-bg);color:var(--lchip-ink);white-space:nowrap;
+  min-width:0;max-width:46%;overflow:hidden;line-height:1.35}
+.lchip img{width:14px;height:14px;flex:none;display:block}
+.lchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* الكارت في الوضع الغامق بيفضل كريمي، فالشيب بيفضل بلونه الفاتح */
 .taggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:12px}
 .tagcard{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
   border-radius:14px;padding:14px 14px;text-decoration:none;color:inherit;box-shadow:0 6px 18px #8a5c2e0d}
@@ -389,6 +397,9 @@ html[data-theme="dark"] .crow .cyes{background:#e8851f;border-color:#e8851f;colo
 <link rel="stylesheet" href="/CSS/new-notes.css?v={{ av }}">
 <link rel="stylesheet" href="/CSS/new-theme.css?v=20261225c">
 {% if is_ar %}<link rel="stylesheet" href="/CSS/new-rtl.css?v={{ av }}">{% endif %}
+<link rel="stylesheet" href="/CSS/new-hand-font.css?v={{ av }}">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/playpen-ar.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/playpen-latin.woff2">
 </head>
 <body>
 {{ HT|json_script:"hameshi-strings" }}
@@ -536,7 +547,7 @@ html[data-theme="dark"] .crow .cyes{background:#e8851f;border-color:#e8851f;colo
         </span>
       </a>
       <div class="nfoot">
-        <span class="kchip k-{{ n.kind }}">{{ n.kind_label }}</span>
+        {% if n.langtags %}{% for lt in n.langtags %}<span class="lchip"><img src="/assets/lang/{{ lt.src }}" alt=""><span>{{ lt.name }}</span></span>{% endfor %}{% else %}<span class="kchip k-{{ n.kind }}">{{ n.kind_label }}</span>{% endif %}
         {% if n.cat %}<span class="nchip {{ n.chip }}">{{ n.cat }}</span>{% endif %}
         <span class="nwhen" title="{{ n.at }}">{{ n.when }}</span>
         <span class="nacts">
